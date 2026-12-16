@@ -517,7 +517,7 @@ $('#mapov').onclick=e=>{if(e.target.id==='mapov')toggleMap()};
 $('#mapc').addEventListener('click',e=>{const c=$('#mapc'),r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const[a,b]=nearWalk(Math.floor(x),Math.floor(y));
  if(S.wp&&Math.hypot(S.wp.x/T-a,S.wp.y/T-b)<4){S.wp=null;toast('Отметка снята.')}else{S.wp={x:(a+.5)*T,y:(b+.5)*T};toast('Отметка поставлена. Стрелка ведёт к ней.')}goalNow=curGoal();drawMap()});
 
-let camSnap=true;
+let camSnap=true,camD=11,camSnapD=true,camDir=null,camPe=.62;
 /* ---------- Удобство: настройки, цели, мини-карта, метро ---------- */
 const SETK='petlya3d-settings';
 const SET=Object.assign({q:'high',ts:1,autocam:true,sound:true,tips:true,route:true,view:'tp',run:false,sens:1},(()=>{try{return JSON.parse(localStorage.getItem(SETK))||{}}catch(e){return{}}})());
@@ -1164,15 +1164,23 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  // камера
  CAM.yaw+=((keys.KeyQ?1:0)-(keys.KeyR?1:0))*dt*2.2;
  if((FP?AUTO.on:SET.autocam&&P.inF&&!document.pointerLockElement)&&P.moving&&!camDrag&&!keys.KeyQ&&!keys.KeyR){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*(AUTO.on?2.5:1.6))}
- if(camSnap){camT.set(px,.9,pz);camSnap=false}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*9));
+ if(camSnap){camT.set(px,.9,pz);camSnap=false;camSnapD=true}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*9));
   const sh=shake>0?(Math.random()-.5)*shake*.6:0;const cp=Math.cos(CAM.pitch),tx=camT.x,ty=.9,tz=camT.z;
  if(FP){const ey=1.5+P.jy+(P.moving&&P.jy<=0?Math.abs(Math.sin(playerM.userData.ph))*.04:0),cf=Math.cos(CAM.fpp);cam.position.set(px+Math.sin(CAM.yaw)*.15+sh,ey,pz+Math.cos(CAM.yaw)*.15+sh);cam.lookAt(px+Math.sin(CAM.yaw)*cf*10,ey+Math.sin(CAM.fpp)*10,pz+Math.cos(CAM.yaw)*cf*10)}
- else{cam.position.set(tx-Math.sin(CAM.yaw)*CAM.dist*cp+sh,ty+P.jy*.5+CAM.dist*Math.sin(CAM.pitch),tz-Math.cos(CAM.yaw)*CAM.dist*cp+sh);cam.lookAt(tx,ty+P.jy*.5,tz)}
- {const nc=new Set(),c=cam.position;if(!FP)for(let s=0;s<=1;s+=.02){const x=tx+(c.x-tx)*s,y=ty,z=tz+(c.z-tz)*s;const X=Math.floor(x/U),Z=Math.floor(z/U);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!inb(X+dx,Z+dz))continue;const k=bIdx[I(X+dx,Z+dz)];if(k>=0)nc.add(k)}}
-  let ch=false;const m=new THREE.Matrix4();const setH=(k,hh)=>{const bm=BIMS[bMesh[k]],l=bLoc[k];bm.getMatrixAt(l,m);const e=m.elements;e[5]=hh;e[13]=hh/2;bm.setMatrixAt(l,m);roofIm.getMatrixAt(k,m);m.elements[13]=hh+.02;roofIm.setMatrixAt(k,m);const ci=chimOf[k];if(ci>=0){chimIm.getMatrixAt(ci,m);m.elements[13]=hh+.45;chimIm.setMatrixAt(ci,m)}ch=true};
-  cutSet.forEach(k=>{if(!nc.has(k))setH(k,bH[k])});nc.forEach(k=>{if(!cutSet.has(k))setH(k,.35)});cutSet=nc;if(ch){BIMS.forEach(b=>b.instanceMatrix.needsUpdate=true);roofIm.instanceMatrix.needsUpdate=true;chimIm.instanceMatrix.needsUpdate=true}
-  const hits=new Set();if(!FP)for(const s of[0,.25,.5,.75]){const tv=new THREE.Vector3(tx+(c.x-tx)*s,ty,tz+(c.z-tz)*s),dir=tv.clone().sub(c);const len=dir.length();rayc.set(c,dir.normalize());rayc.far=Math.max(0,len-1.2);rayc.intersectObjects(LMM,false).forEach(h=>hits.add(h.object))}
-  fadedLM.forEach(o=>{if(!hits.has(o)){o.material.opacity=1;o.material.transparent=false;o.material.needsUpdate=true}});hits.forEach(o=>{if(!fadedLM.has(o)){o.material.transparent=true;o.material.opacity=.22;o.material.needsUpdate=true}});fadedLM=hits}
+ else{// камера не прячет дома: если сзади стена, она поднимается и смотрит в улицу сверху, а если и это не помогает — подъезжает ближе
+  const ty2=ty+P.jy*.5;if(!camDir)camDir=new THREE.Vector3();
+  let useLM=true;const clear=pt=>{const c2=Math.cos(pt),dx=-Math.sin(CAM.yaw)*c2,dy=Math.sin(pt),dz=-Math.cos(CAM.yaw)*c2;let lim=CAM.dist;
+   for(let s=.3;s<=CAM.dist;s+=.15){const x=tx+dx*s,y=ty2+dy*s,z=tz+dz*s;let hit=false;
+    for(const[ox,oz]of[[.3,.3],[-.3,.3],[.3,-.3],[-.3,-.3]]){const X=Math.floor((x+ox)/U),Z=Math.floor((z+oz)/U);if(!inb(X,Z))continue;const k=bIdx[I(X,Z)];if(k>=0&&y<bH[k]+.8){hit=true;break}}
+    if(hit){lim=s-.25;break}}
+   if(useLM){rayc.set(tmpV.set(tx,ty2,tz),camDir.set(dx,dy,dz));rayc.far=lim;const hh=rayc.intersectObjects(LMM,false);if(hh.length)lim=Math.min(lim,hh[0].distance-.35)}return Math.max(.5,lim)};
+  const want=Math.min(CAM.dist,6);let bp,bl;
+  const search=()=>{bp=CAM.pitch;bl=clear(bp);if(bl<want)for(let pt=CAM.pitch+.12;pt<=1.54;pt=pt<1.4&&pt+.12>1.4?1.4:pt+.12){const l=clear(pt);if(l>bl){bl=l;bp=pt}if(l>=want)break}};
+  search();if(bl<2){useLM=false;search()}// под колоннадой собора: смотрим сквозь неё, а не упираемся в колонну
+  if(camSnapD){camPe=bp;camD=bl;camSnapD=false}else{camPe+=(bp-camPe)*Math.min(1,dt*(bp>camPe?8:2));const lim=clear(camPe);camD=lim<camD?lim:camD+(Math.min(bl,lim)-camD)*Math.min(1,dt*4)}
+  const c2=Math.cos(camPe);cam.position.set(tx-Math.sin(CAM.yaw)*c2*camD+sh,ty2+Math.sin(camPe)*camD,tz-Math.cos(CAM.yaw)*c2*camD+sh);cam.lookAt(tx,ty2,tz);if(camD<1.1)playerM.visible=false;
+  const fade=new Set();if(!useLM){rayc.set(cam.position,camDir.set(tx,ty2,tz).sub(cam.position).normalize());rayc.far=camD;rayc.intersectObjects(LMM,false).forEach(h=>fade.add(h.object))}
+  fadedLM.forEach(o=>{if(!fade.has(o)){o.material.opacity=1;o.material.transparent=false;o.material.needsUpdate=true}});fade.forEach(o=>{if(!fadedLM.has(o)){o.material.transparent=true;o.material.opacity=.35;o.material.needsUpdate=true}});fadedLM=fade}
  R3.render(scene,cam);
  // надписи и эффекты поверх
  oc.setTransform(DPR,0,0,DPR,0,0);oc.clearRect(0,0,VW,VH);oc.textAlign='center';oc.font='italic 17px Oranienbaum, Georgia, serif';
@@ -1227,7 +1235,7 @@ fontsReady.then(()=>{
  drawStatic.ground=false;sc.clearRect(0,0,stat.width,stat.height);drawStatic();
  try{buildWorld(gc);applySet();updViewBtn()}catch(e){$('#title .card').insertAdjacentHTML('beforeend','<p style="color:#e88">WebGL недоступен: '+String(e.message).replace(/[<>&]/g,'')+'</p>');return}
  requestAnimationFrame(loop)});
-window.__dbg={get S(){return S},get CAM(){return CAM},g,W,H,T,stat,NPC,BR,RIDER,NOSE,startNew,set paused(v){paused=v}};
+window.__dbg={get S(){return S},get CAM(){return CAM},get cam(){return cam},g,W,H,T,stat,NPC,BR,RIDER,NOSE,startNew,set paused(v){paused=v}};
 }
 </script>
 </body>
