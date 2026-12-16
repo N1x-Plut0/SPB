@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Петля — город, из которого нельзя уйти</title>
+<meta name="claude:search" content="Браузерная приключенческая игра с видом сверху: герой заперт в городе, построенном по плану Петербурга, и ищет семь тайн, чтобы вырваться. Острова, Нева, разводные мосты, ночной Медный всадник, Нос майора Ковалёва, сфинксы, грифоны и Чижик-Пыжик. Похоже на атмосферный пиксельный квест-исследование с картой, журналом и сменой дня и ночи.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d141c;--ink:#ece4cf;--mute:#a7a596;--gold:#d9a93c;--panel:#16212c;--line:#2c3a47;--damp:#6f9fc0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "PT Sans",system-ui,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:1px solid var(--line);background:#0a1017;flex-wrap:wrap}
+header h1{font:400 30px/1.05 Oranienbaum,Georgia,serif;margin:0;color:var(--gold)}
+header p{margin:0;color:var(--mute);font-size:14px;flex:1}
+header button,.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
+header button:hover,.btn:hover{border-color:var(--gold)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#stage{position:relative;flex:1;overflow:hidden;background:#0b1118}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;pointer-events:none;font-size:14px}
+#tl{left:12px;top:12px;background:rgba(10,16,23,.78);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:220px}
+#clock{font:400 24px/1.1 Oranienbaum,Georgia,serif;color:var(--ink)}
+#wx{color:var(--mute)}
+.meter{display:flex;align-items:center;gap:8px;margin-top:5px}
+.meter span{width:72px;color:var(--mute)}
+.meter i{flex:1;height:7px;background:#26313c;border-radius:4px;overflow:hidden;display:block}
+.meter b{display:block;height:100%;background:var(--gold);width:50%}
+#mDamp b{background:var(--damp)}#mStam b{background:#b7b1a0}
+#coins{margin-top:6px;color:var(--mute)}
+#arts{right:12px;top:12px;display:flex;gap:6px;background:rgba(10,16,23,.78);border:1px solid var(--line);border-radius:8px;padding:6px}
+#arts div{width:34px;height:34px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;color:#3a4652}
+#arts div.on{color:var(--gold);border-color:var(--gold);background:#2a2414}
+#arts svg{width:22px;height:22px}
+#prompt{left:50%;bottom:22px;transform:translateX(-50%);background:rgba(10,16,23,.85);border:1px solid var(--gold);border-radius:20px;padding:6px 16px;display:none;white-space:nowrap}
+#toast{left:50%;top:64px;transform:translateX(-50%);text-align:center;max-width:min(560px,90%)}
+#toast div{background:rgba(10,16,23,.88);border-left:3px solid var(--gold);padding:8px 14px;margin-bottom:6px;border-radius:4px;animation:fd 5s forwards}
+@keyframes fd{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+#compass{right:22px;top:66px;width:46px;height:46px;border-radius:50%;background:rgba(10,16,23,.8);border:1px solid var(--gold);display:none;place-items:center}
+#compass svg{width:28px;height:28px;color:var(--gold);transition:transform .2s}
+.ov{position:absolute;inset:0;background:rgba(6,10,15,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.ov[hidden],#dlg[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 24px;max-width:640px;width:100%;max-height:100%;overflow:auto}
+.card h2{font:400 40px/1.05 Oranienbaum,Georgia,serif;margin:0 0 12px;color:var(--gold)}
+.card h3{font:400 22px/1.2 Oranienbaum,Georgia,serif;margin:18px 0 6px;color:var(--gold)}
+.card p{margin:0 0 10px}
+.keys{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn.gold{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:700}
+#dlg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));background:rgba(17,26,35,.96);border:1px solid var(--gold);border-radius:10px;padding:14px 18px;z-index:4}
+#dwho{font:400 22px/1.1 Oranienbaum,Georgia,serif;color:var(--gold);margin-bottom:6px}
+#dtext{margin-bottom:10px}
+#dtext em{color:var(--mute)}
+#dch{display:flex;flex-direction:column;gap:6px}
+#dch button{text-align:left;font:inherit;color:var(--ink);background:#1d2a36;border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer}
+#dch button:hover{border-color:var(--gold)}
+.bar{position:relative;height:26px;background:#26313c;border-radius:13px;margin:6px 0 12px;overflow:hidden}
+.bar b{position:absolute;left:44%;width:12%;top:0;bottom:0;background:rgba(217,169,60,.35);border-left:1px solid var(--gold);border-right:1px solid var(--gold)}
+.bar i{position:absolute;top:3px;bottom:3px;width:6px;margin-left:-3px;background:var(--ink);border-radius:3px}
+#mapov canvas{max-width:100%;max-height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:6px;display:block;margin:auto}
+#mapov .card{max-width:1100px}
+#jl li{margin-bottom:6px}#jl li.done{color:var(--mute);text-decoration:line-through}
+.lore{border-left:2px solid var(--line);padding-left:10px;margin-bottom:10px;font-size:15px}
+.lore b{color:var(--ink)}
+.artl{display:grid;grid-template-columns:34px 1fr;gap:4px 10px;align-items:center;margin-bottom:8px}
+.artl svg{width:24px;height:24px;color:var(--gold)}
+#touch{position:absolute;inset:auto 0 0 0;height:180px;display:none;z-index:3;pointer-events:none}
+#stick{position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;border:1px solid rgba(236,228,207,.3);background:rgba(10,16,23,.4);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(217,169,60,.6)}
+#tbtn{position:absolute;right:20px;bottom:30px;display:flex;gap:12px;pointer-events:auto}
+#tbtn button{width:64px;height:64px;border-radius:50%;font:700 15px "PT Sans";color:var(--ink);background:rgba(10,16,23,.6);border:1px solid var(--gold);touch-action:none}
+@media (pointer:coarse){#touch{display:block}#prompt{bottom:200px}}
+@media(max-width:600px){header p{display:none}#tl{min-width:0;padding:6px 8px}#arts div{width:28px;height:28px}#arts svg{width:18px;height:18px}#arts{top:auto;bottom:200px;right:8px;flex-direction:column}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Петля</h1>
+  <p>Город, построенный по плану Петербурга. Выйти из него нельзя — можно только договориться.</p>
+  <button id="bMap" type="button">Карта · M</button>
+  <button id="bJour" type="button">Журнал · J</button>
+</header>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud" id="tl">
+    <div id="clock">День 1 · 11:00</div>
+    <div id="wx">Дождь</div>
+    <div class="meter" id="mSan"><span>Рассудок</span><i><b></b></i></div>
+    <div class="meter" id="mDamp"><span>Сырость</span><i><b></b></i></div>
+    <div class="meter" id="mStam"><span>Дыхание</span><i><b></b></i></div>
+    <div id="coins">Копейки: 0</div>
+  </div>
+  <div class="hud" id="arts"></div>
+  <div class="hud" id="compass" title="Нос чует тайну"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l5 14-5-3-5 3z"/></svg></div>
+  <div class="hud" id="prompt"></div>
+  <div class="hud" id="toast"></div>
+  <div id="dlg" hidden><div id="dwho"></div><div id="dtext"></div><div id="dextra"></div><div id="dch"></div></div>
+  <div id="touch"><div id="stick"><div id="knob"></div></div><div id="tbtn"><button id="tRun" type="button">Бег</button><button id="tAct" type="button">E</button></div></div>
+
+  <div class="ov" id="title">
+    <div class="card">
+      <h2>Петля</h2>
+      <p>Ты приехал на три дня — посмотреть, как разводят мосты. Сколько прошло с тех пор, по часам не понять: каждый раз, когда ты уходишь за черту города, туман выводит тебя обратно на Сенатскую площадь, к Медному всаднику.</p>
+      <p>В кармане — билет на «Красную стрелу». Кассиры смеются: все поезда идут только в Петербург.</p>
+      <p>Город построен на болоте и на снах. Говорят, у него семь тайн, рассыпанных по островам. Кто соберёт все семь и придёт в полдень к пушке Петропавловской крепости — сможет с Городом договориться.</p>
+      <p class="keys">WASD или стрелки — идти · Shift — бежать · E или пробел — говорить · M — карта · J — журнал. С часу до пяти ночи мосты разведены. С полуночи не попадайся Всаднику.</p>
+      <div class="row"><button class="btn gold" id="bNew" type="button">Новая игра</button><button class="btn" id="bCont" type="button" hidden>Продолжить</button></div>
+    </div>
+  </div>
+  <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><canvas id="mapc"></canvas><p class="keys" style="margin-top:8px">Тёмное — ещё не исхожено. Золотая точка — ты. M или Esc — закрыть.</p></div></div>
+  <div class="ov" id="jourov" hidden><div class="card" id="jour"></div></div>
+  <div class="ov" id="endov" hidden><div class="card" id="endc"></div></div>
+</div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const W=200,H=140,T=16;
+const WATER=0,BUILD=1,STREET=2,PARK=3,BRIDGE=4,SQUARE=5,EMB=6,EDGE=7,DRAW=8,SPEC=9,YARD=10;
+const g=new Uint8Array(W*H).fill(BUILD);
+const riv=new Int8Array(W*H).fill(-1);
+const bId=new Int16Array(W*H).fill(-1);
+const col=new Uint8Array(W*H);
+const I=(x,y)=>y*W+x;
+const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+const hash=(x,y)=>{let h=(x*374761393+y*668265263)^0x5bd1e995;h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967296};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=clamp(t,0,1);const x=ax+t*dx-px,y=ay+t*dy-py;return Math.hypot(x,y)}
+function polyD(px,py,p){let m=1e9;for(let i=0;i<p.length-1;i++)m=Math.min(m,segD(px,py,p[i][0],p[i][1],p[i+1][0],p[i+1][1]));return m}
+function paint(p,hw,fn){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[a,b]of p){x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,a);y1=Math.max(y1,b)}
+  for(let y=Math.max(0,Math.floor(y0-hw-1));y<=Math.min(H-1,Math.ceil(y1+hw+1));y++)for(let x=Math.max(0,Math.floor(x0-hw-1));x<=Math.min(W-1,Math.ceil(x1+hw+1));x++)if(polyD(x+.5,y+.5,p)<=hw)fn(I(x,y),x,y)}
+function rect(x0,y0,x1,y1,fn){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inb(x,y))fn(I(x,y),x,y)}
+
+/* ---------- Реки и каналы ---------- */
+const RIV=[
+ {n:'Нева',p:[[204,76],[185,64],[165,57],[140,54],[118,53]],hw:5.5},
+ {n:'Большая Нева',p:[[118,53],[100,57],[86,59],[66,61],[40,62],[15,63],[-4,64]],hw:4.5},
+ {n:'',p:[[118,53],[104,50]],hw:4.5},
+ {n:'Малая Нева',p:[[102,49],[92,47],[84,42],[70,37],[45,35],[20,35],[-4,36]],hw:2.5},
+ {n:'Кронверкский пролив',p:[[97,47],[101,42.5],[108,41.5],[115,42.5],[119,47]],hw:1.3},
+ {n:'Большая Невка',p:[[124,52],[124,40],[126,25],[122,12],[114,0],[110,-4]],hw:3},
+ {n:'Фонтанка',p:[[128,56],[129,68],[131,82],[127,98],[114,110],[90,116],[62,116],[40,110],[24,100],[14,86],[8,72],[6,62]],hw:1.2,c:1},
+ {n:'Мойка',p:[[128.5,63],[118,66.5],[108,68.5],[98,73.5],[88,75.5],[76,78],[62,79],[46,77],[32,72],[20,66],[14,64]],hw:1,c:1},
+ {n:'канал Грибоедова',p:[[110.5,68.5],[109,78],[112,86],[103,92],[92,90],[82,95],[70,102],[56,106],[44,102],[36,95],[21,95]],hw:1,c:1},
+];
+RIV.forEach((r,k)=>paint(r.p,r.hw,i=>{g[i]=WATER;riv[i]=k}));
+// Заячий остров
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x+.5-108)/7,dy=(y+.5-46.6)/2.9;if(dx*dx+dy*dy<=1){g[I(x,y)]=SQUARE;riv[I(x,y)]=-1}}
+
+/* ---------- Улицы ---------- */
+function street(p,hw){paint(p,hw,i=>{if(g[i]===WATER){if(RIV[riv[i]].c)g[i]=BRIDGE}else if(g[i]===BUILD)g[i]=STREET})}
+function grid(x0,y0,x1,y1,mx,ox,my,oy){rect(x0,y0,x1,y1,(i,x,y)=>{if(g[i]===BUILD&&(x%mx===ox||y%my===oy))g[i]=STREET})}
+grid(0,37,101,60,5,2,99,99);            // линии Васильевского
+grid(0,0,121,41,8,4,7,3);               // Петроградская
+grid(127,0,199,49,9,0,8,4);             // Выборгская
+grid(0,62,199,139,10,5,9,2);            // центр
+const ST=[
+ {n:'Большой пр. В.О.',p:[[2,53],[95,53]],hw:.9},{n:'Средний пр.',p:[[2,48],[90,48]],hw:.9},{n:'Малый пр.',p:[[2,43],[82,42]],hw:.9},
+ {n:'Каменноостровский пр.',p:[[110,41],[103,20],[98,0]],hw:1.2},{n:'Большой пр. П.С.',p:[[38,33],[70,23],[103,20]],hw:1.1},
+ {n:'Невский проспект',p:[[86,68],[172,93],[197,106]],hw:1.4},{n:'Гороховая ул.',p:[[85,68],[101,139]],hw:.9},{n:'Вознесенский пр.',p:[[82,68],[60,139]],hw:.9},
+ {n:'Садовая ул.',p:[[121,67],[117,80],[106,97],[86,108],[66,120],[50,139]],hw:.9},{n:'Литейный пр.',p:[[138,61],[141,100]],hw:1},
+ {n:'Владимирский пр.',p:[[141,86],[143,110]],hw:.9},{n:'Московский пр.',p:[[90,103],[94,139]],hw:1},{n:'Лиговский пр.',p:[[168,95],[163,139]],hw:1},
+ {n:'Б. Конюшенная',p:[[106,70],[106,76]],hw:.6},{n:'ул. Рубинштейна',p:[[136,84],[137,96]],hw:.6},
+ {n:'Арсенальная наб.',p:[[127,46],[199,46]],hw:.6},{n:'Кронверкский пр.',p:[[96,39],[110,37],[120,40]],hw:.8},
+];
+ST.forEach(s=>street(s.p,s.hw));
+// мостики через каналы — через равные промежутки
+RIV.forEach((r,k)=>{if(!r.c)return;let acc=6;for(let s=0;s<r.p.length-1;s++){const[a,b]=r.p[s],[c,d]=r.p[s+1];const L=Math.hypot(c-a,d-b);for(let t=0;t<L;t+=.5){acc+=.5;if(acc<13)continue;acc=0;const x=a+(c-a)*t/L,y=b+(d-b)*t/L,nx=-(d-b)/L,ny=(c-a)/L;for(let u=-r.hw-1.6;u<=r.hw+1.6;u+=.25)for(const w of[-.35,.35]){const X=Math.floor(x+nx*u+(c-a)/L*w),Y=Math.floor(y+ny*u+(d-b)/L*w);if(!inb(X,Y))continue;const j=I(X,Y);if(g[j]===WATER&&riv[j]===k)g[j]=BRIDGE;else if(g[j]===BUILD)g[j]=STREET}}}});
+
+/* ---------- Набережные ---------- */
+{const e=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=I(x,y);if(g[i]!==BUILD)continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(inb(X,Y)&&g[I(X,Y)]===WATER){e.push(i);dy=dx=9}}}e.forEach(i=>g[i]=EMB)}
+
+/* ---------- Площади, сады, здания ---------- */
+const area=(x0,y0,x1,y1,t)=>rect(x0,y0,x1,y1,i=>{if(g[i]!==WATER)g[i]=t});
+area(63,64,75,71,SQUARE);area(92,67,104,72,SQUARE);area(64,72,77,77,SQUARE);area(158,87,168,93,SQUARE);area(84,99,91,104,SQUARE);area(47,89,59,97,SQUARE);
+area(93,46,101,54,SQUARE);
+area(76,68,91,71,PARK);area(104,61,117,67,PARK);area(119,59,127,65,PARK);area(115,69,118,73,PARK);area(150,64,160,72,PARK);area(103,29,115,37,PARK);area(74,107,82,111,PARK);
+const LM=[
+ {id:'adm',n:'Адмиралтейство',r:[76,65,91,67],c:'#e0c066',f:'От Адмиралтейства расходятся три луча — Невский, Гороховая и Вознесенский. На шпиле — золотой кораблик-флюгер.'},
+ {id:'zimn',n:'Зимний дворец',r:[93,63,104,66],c:'#7fb39b',f:'Зелёно-белый дворец Растрелли на Дворцовой набережной; ныне главное здание Эрмитажа.'},
+ {id:'isaak',n:'Исаакиевский собор',r:[68,73,73,76],c:'#a99b86',f:'Собор Монферрана строили сорок лет, с 1818 по 1858 год. Купол позолочен.'},
+ {id:'kazan',n:'Казанский собор',r:[103,77,109,79],c:'#9c9384',f:'Полукруглая колоннада выходит прямо на Невский проспект.'},
+ {id:'spas',n:'Спас на Крови',r:[112,70,115,72],c:'#b0564a',f:'Храм построен на месте, где в 1881 году был смертельно ранен Александр II.'},
+ {id:'mikh',n:'Михайловский замок',r:[119,69,125,73],c:'#c7714a',f:'Замок Павла I, окружённый водой. Здесь император и погиб в 1801 году, через сорок дней после новоселья.'},
+ {id:'kunst',n:'Кунсткамера',r:[86,51,90,52],c:'#6fa0a0',f:'Первый музей России, основанный Петром I в 1714 году.'},
+ {id:'birzha',n:'Биржа и Ростральные колонны',r:[95,49,98,51],c:'#d8d0c0',f:'Стрелка Васильевского острова. Ростральные колонны когда-то служили маяками.'},
+ {id:'ppk',n:'Петропавловская крепость',r:[106,45,109,46],c:'#d3c28f',f:'Крепость заложена в мае 1703 года — с этого дня считают возраст города. С Нарышкина бастиона в полдень стреляет пушка.'},
+ {id:'mosk',n:'Московский вокзал',r:[163,94,171,97],c:'#d8c27a',f:'Отсюда уходят поезда в Москву. По крайней мере, так говорят.'},
+ {id:'finl',n:'Финляндский вокзал',r:[145,43,154,45],c:'#c9c3b4',f:'Вокзал на Выборгской стороне. Электрички отсюда, по слухам, идут на Карельский перешеек.'},
+ {id:'kresty',n:'Кресты',r:[158,43,166,44],c:'#9a4a3a',f:'Старая тюрьма из красного кирпича на Арсенальной набережной.'},
+ {id:'mechet',n:'Соборная мечеть',r:[98,33,101,35],c:'#4f86a8',f:'Бирюзовый купол напротив Петропавловской крепости.'},
+ {id:'lavra',n:'Александро-Невская лавра',r:[189,104,196,110],c:'#c9a37a',f:'Монастырь в конце Невского проспекта.'},
+ {id:'mari',n:'Мариинский театр',r:[50,92,56,95],c:'#7ba8a0',f:'Бирюзовое здание оперного театра на Театральной площади.'},
+ {id:'gost',n:'Гостиный двор',r:[116,80,123,83],c:'#e1c88e',f:'Старейший торговый ряд города, прямо на Невском.'},
+];
+LM.forEach(l=>area(...l.r,SPEC));
+/* ---------- Мосты через Неву ---------- */
+const BR=[
+ {n:'Благовещенский мост',a:[56,66],b:[56,55],d:1},{n:'Дворцовый мост',a:[92,63],b:[92,53],d:1},{n:'Троицкий мост',a:[115,61],b:[115,43],d:1},
+ {n:'Литейный мост',a:[138,61],b:[138,46],d:1},{n:'Тучков мост',a:[40,39],b:[40,31],d:1},{n:'Биржевой мост',a:[96,47],b:[96,38],d:1},
+ {n:'Сампсониевский мост',a:[118,20],b:[131,20],d:1},{n:'Иоанновский мост',a:[108,44],b:[108,38],d:0},{n:'Гренадерский мост',a:[116,7],b:[128,8],d:0},
+ {n:'Калинкин мост',a:[40,106],b:[40,114],d:0,s:1},{n:'Банковский мост',a:[97,88],b:[97,94],d:0,s:1},
+];
+BR.forEach((b,k)=>{b.tiles=[];b.forced=false;paint([b.a,b.b],b.s?.6:.9,(i,x,y)=>{if(g[i]===WATER){g[i]=b.d?DRAW:BRIDGE;bId[i]=k;b.tiles.push(i)}else if(g[i]===BUILD||g[i]===SPEC)g[i]=STREET});
+  const xs=b.tiles.map(i=>i%W),ys=b.tiles.map(i=>i/W|0);b.cx=(Math.min(...xs)+Math.max(...xs)+1)/2;b.cy=(Math.min(...ys)+Math.max(...ys)+1)/2;b.v=Math.abs(b.b[1]-b.a[1])>Math.abs(b.b[0]-b.a[0])});
+// края — туман
+for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<2||y<2||x>=W-2||y>=H-2)g[I(x,y)]=EDGE;
+// дворы-колодцы
+{const d=new Int16Array(W*H).fill(-1),q=[];for(let i=0;i<W*H;i++)if(g[i]!==BUILD){d[i]=0;q.push(i)}
+ for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=i/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(d[j]<0){d[j]=d[i]+1;q.push(j)}}}
+ for(let i=0;i<W*H;i++)if(g[i]===BUILD&&d[i]>=3&&hash(i%W,i/W|0)<.75)g[i]=YARD}
+// цвета кварталов
+const PAL=['#d6ae5c','#e3c98d','#c98d78','#9fbaa6','#d8cab0','#b99f78','#c59ea6','#8fa9bb','#e0b27a','#a9b48d'];
+{const seen=new Uint8Array(W*H);let n=0;for(let s=0;s<W*H;s++){if(seen[s]||(g[s]!==BUILD&&g[s]!==YARD))continue;const c=Math.floor(hash(s%W,n*7+3)*PAL.length);const q=[s];seen[s]=1;n++;
+ for(let h=0;h<q.length;h++){const i=q[h];col[i]=c;const x=i%W,y=i/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(!seen[j]&&(g[j]===BUILD||g[j]===YARD)){seen[j]=1;q.push(j)}}}}}
+
+const raised=()=>{const h=S.t/60;return h>=1&&h<5};
+function walk(i){const t=g[i];if(t===STREET||t===PARK||t===BRIDGE||t===SQUARE||t===EMB||t===EDGE)return true;if(t===DRAW){const b=BR[bId[i]];return !raised()||b.forced}return false}
+function walkXY(x,y){return inb(x,y)&&walk(I(x,y))}
+function nearWalk(tx,ty){if(walkXY(tx,ty)&&g[I(tx,ty)]!==EDGE)return[tx,ty];for(let r=1;r<20;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const X=tx+dx,Y=ty+dy;if(walkXY(X,Y)&&g[I(X,Y)]!==EDGE&&g[I(X,Y)]!==DRAW)return[X,Y]}return[tx,ty]}
+
+/* ---------- Статичный слой ---------- */
+const stat=document.createElement('canvas');stat.width=W*T;stat.height=H*T;
+const sc=stat.getContext('2d');
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,gg=n>>8&255,b=n&255;r=clamp(Math.round(r*k),0,255);gg=clamp(Math.round(gg*k),0,255);b=clamp(Math.round(b*k),0,255);return`rgb(${r},${gg},${b})`}
+function drawStatic(){
+ const c=sc;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=I(x,y),t=g[i],X=x*T,Y=y*T,h=hash(x,y);
+  if(t===WATER||t===DRAW){c.fillStyle=h<.5?'#2f4a5c':'#31506a';c.fillRect(X,Y,T,T)}
+  else if(t===BUILD||t===YARD){const p=PAL[col[i]];
+   if(t===YARD){c.fillStyle=shade(p,.42);c.fillRect(X,Y,T,T);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(X,Y,T,4)}
+   else{c.fillStyle=shade(p,.62+h*.06);c.fillRect(X,Y,T,T);
+    c.fillStyle='rgba(255,255,255,.05)';c.fillRect(X,Y,T,1);
+    const below=y<H-1?g[I(x,y+1)]:BUILD;
+    if(below!==BUILD&&below!==YARD&&below!==SPEC){c.fillStyle=p;c.fillRect(X,Y+T*.45,T,T*.55);c.fillStyle='rgba(30,34,44,.75)';c.fillRect(X+3,Y+T*.58,3,4);c.fillRect(X+10,Y+T*.58,3,4);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(X,Y+T*.45,T,1)}}}
+  else if(t===STREET){c.fillStyle=h<.5?'#55555a':'#58585e';c.fillRect(X,Y,T,T)}
+  else if(t===SQUARE){c.fillStyle='#7b736a';c.fillRect(X,Y,T,T);c.fillStyle='rgba(0,0,0,.12)';for(let k=0;k<4;k++)c.fillRect(X+(k%2)*8+(y%2)*4,Y+(k>>1)*8,1,8),c.fillRect(X,Y+(k>>1)*8,T,1)}
+  else if(t===EMB){c.fillStyle='#8a7f7a';c.fillRect(X,Y,T,T);c.fillStyle='rgba(0,0,0,.08)';c.fillRect(X+(h*12|0),Y,1,T)}
+  else if(t===PARK){c.fillStyle='#3f5a3c';c.fillRect(X,Y,T,T)}
+  else if(t===BRIDGE){c.fillStyle='#2f4a5c';c.fillRect(X,Y,T,T)}
+  else if(t===EDGE){c.fillStyle='#4a5258';c.fillRect(X,Y,T,T)}
+  else if(t===SPEC){c.fillStyle='#777';c.fillRect(X,Y,T,T)}
+ }
+ // гранитный парапет у воды
+ c.fillStyle='#b4a69c';
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(g[I(x,y)]!==EMB)continue;const X=x*T,Y=y*T;const w=(a,b)=>inb(a,b)&&(g[I(a,b)]===WATER||g[I(a,b)]===DRAW);
+  if(w(x,y-1))c.fillRect(X,Y,T,3);if(w(x,y+1))c.fillRect(X,Y+T-3,T,3);if(w(x-1,y))c.fillRect(X,Y,3,T);if(w(x+1,y))c.fillRect(X+T-3,Y,3,T)}
+ // мостики (несводные)
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(g[I(x,y)]!==BRIDGE)continue;const X=x*T,Y=y*T;c.fillStyle='#6b625c';c.fillRect(X,Y,T,T);c.fillStyle='#3c3633';
+  const n=(a,b)=>inb(a,b)&&(g[I(a,b)]===WATER);if(n(x-1,y))c.fillRect(X,Y,2,T);if(n(x+1,y))c.fillRect(X+T-2,Y,2,T);if(n(x,y-1))c.fillRect(X,Y,T,2);if(n(x,y+1))c.fillRect(X,Y+T-2,T,2)}
+ // деревья
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(g[I(x,y)]!==PARK)continue;const h=hash(x+3,y+9);if(h<.55){const X=x*T+4+h*8,Y=y*T+4+hash(y,x)*8;c.fillStyle='#2b4429';c.beginPath();c.arc(X,Y+2,6,0,7);c.fill();c.fillStyle='#4b6e45';c.beginPath();c.arc(X-1,Y,5,0,7);c.fill()}else if(h>.92){c.fillStyle='#8a836f';c.fillRect(x*T,y*T+7,T,2)}}
+ // края-туман
+ const fg=c.createLinearGradient(0,0,0,1);
+ c.fillStyle='rgba(205,210,214,.5)';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[I(x,y)]===EDGE){c.fillRect(x*T,y*T,T,T)}
+ // достопримечательности
+ LM.forEach(l=>{const[x0,y0,x1,y1]=l.r;const X=x0*T,Y=y0*T,w=(x1-x0+1)*T,h=(y1-y0+1)*T;c.fillStyle=shade(l.c,.7);c.fillRect(X,Y,w,h);c.fillStyle=l.c;c.fillRect(X+2,Y+h*.4,w-4,h*.6-2);c.fillStyle='rgba(255,255,255,.5)';for(let k=X+5;k<X+w-4;k+=6)c.fillRect(k,Y+h*.5,2,h*.4-2);c.strokeStyle='rgba(0,0,0,.4)';c.strokeRect(X+.5,Y+.5,w-1,h-1)});
+ const gold='#e8bd4a';
+ const dome=(x,y,r,cl)=>{c.fillStyle=cl;c.beginPath();c.arc(x*T,y*T,r,0,7);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.arc(x*T-r*.3,y*T-r*.3,r*.35,0,7);c.fill()};
+ // Адмиралтейская игла
+ c.fillStyle='#f0d27a';c.fillRect(83.5*T,64.4*T,2*T,2.6*T);c.strokeStyle=gold;c.lineWidth=3;c.beginPath();c.moveTo(84.5*T,65*T);c.lineTo(84.5*T,61.8*T);c.stroke();dome(84.5,61.8,3,gold);
+ dome(70.5,74.8,22,gold);dome(68.6,73.4,5,gold);dome(72.4,73.4,5,gold);dome(68.6,76.4,5,gold);dome(72.4,76.4,5,gold);
+ c.strokeStyle='#cfc6b6';c.lineWidth=5;c.beginPath();c.arc(106*T,76*T,3.2*T,.15,Math.PI-.15);c.stroke();dome(106,78,12,'#7c8a8c');
+ ['#2f7f6f','#d9b34a','#3f6ea8','#b8483a','#d9b34a'].forEach((cl,k)=>dome(112.6+k*.6,70.6+(k%2)*.9,6,cl));
+ c.strokeStyle=gold;c.lineWidth=3;c.beginPath();c.moveTo(107.5*T,46*T);c.lineTo(107.5*T,42.6*T);c.stroke();dome(107.5,42.6,3,gold);
+ dome(99.5,34,13,'#5aa6c4');dome(53,93.5,0,'#000');
+ c.fillStyle='#8e3b2e';[[94.2,48.4],[94.2,52.6]].forEach(([x,y])=>{c.beginPath();c.arc(x*T,y*T,5,0,7);c.fill()});
+ // Александровская колонна
+ c.fillStyle='#a0464a';c.beginPath();c.arc(98.5*T,70*T,5,0,7);c.fill();c.fillStyle=gold;c.beginPath();c.arc(98.5*T,70*T,2,0,7);c.fill();
+ // крепостные стены
+ c.strokeStyle='#8f8775';c.lineWidth=6;c.beginPath();c.ellipse(108*T,46.6*T,6.5*T,2.5*T,0,0,7);c.stroke();
+ // Аврора
+ c.fillStyle='#55605f';c.beginPath();c.moveTo(121.6*T,31*T);c.lineTo(123*T,29.5*T);c.lineTo(124.4*T,31*T);c.lineTo(124.2*T,37*T);c.lineTo(121.8*T,37*T);c.closePath();c.fill();c.fillStyle='#2b2f30';[32,33.5,35].forEach(y=>c.fillRect(122.6*T,y*T,.8*T,.6*T));
+ // кони Клодта на Аничковом мосту
+ c.fillStyle='#3a3530';[[129.6,79.8],[132.6,80.6],[129.8,82.4],[132.8,83.2]].forEach(([x,y])=>c.fillRect(x*T,y*T,6,6));
+ // подписи
+ c.textAlign='center';c.textBaseline='middle';
+ const lab=(t,x,y,sz,a,rot,cl)=>{c.save();c.translate(x*T,y*T);c.rotate(rot||0);c.font=`italic ${sz}px Oranienbaum, Georgia, serif`;c.fillStyle=cl||`rgba(220,230,240,${a})`;c.fillText(t,0,0);c.restore()};
+ lab('Б о л ь ш а я   Н е в а',40,62.3,22,.45);lab('Н е в а',160,57,26,.45,.18);lab('М а л а я   Н е в а',55,35.6,18,.45,.04);lab('Большая Невка',125,30,16,.45,-1.45);
+ lab('Фонтанка',128.5,92,13,.6,-1.3);lab('Мойка',48,77.4,13,.6,.1);lab('канал Грибоедова',62,104.2,12,.6,-.4);
+ lab('Невский проспект',150,86.4,13,.55,Math.atan2(25,86),'rgba(240,230,200,.6)');lab('Гороховая',93,104,11,.5,Math.atan2(71,16)-Math.PI/2+Math.PI/2*0,'rgba(240,230,200,.5)');
+ lab('ВАСИЛЬЕВСКИЙ ОСТРОВ',40,45.5,30,.22,0,'rgba(255,245,220,.22)');lab('ПЕТРОГРАДСКАЯ СТОРОНА',60,14,32,.2,0,'rgba(255,245,220,.2)');lab('ВЫБОРГСКАЯ СТОРОНА',165,20,32,.2,0,'rgba(255,245,220,.2)');lab('АДМИРАЛТЕЙСКАЯ ЧАСТЬ',60,128,32,.2,0,'rgba(255,245,220,.2)');lab('ЛИТЕЙНАЯ ЧАСТЬ',170,75,28,.2,0,'rgba(255,245,220,.2)');
+}
+
+/* ---------- Состояние ---------- */
+const ART={
+ nose:{n:'Нос майора Ковалёва',d:'Чует тайны: стрелка у края экрана указывает на ближайшую.',s:'<path d="M10 3c0 5-5 9-5 13a3 3 0 0 0 5 2c1 1 3 1 4 0a3 3 0 0 0 3-3c0-2-2-3-3-3"/>'},
+ coat:{n:'Шинель Акакия Акакиевича',d:'Сырость копится вдвое медленнее.',s:'<path d="M8 3 4 7v14h16V7l-4-4-4 5z"/><path d="M12 8v13"/>'},
+ card:{n:'Пиковая дама',d:'На карте открыт весь город и отмечены все тайны.',s:'<path d="M12 3C9 7 5 9 5 13a3.5 3.5 0 0 0 6 2.4L10 20h4l-1-4.6A3.5 3.5 0 0 0 19 13c0-4-4-6-7-10z"/>'},
+ feather:{n:'Золотое перо грифона',d:'Бег без устали.',s:'<path d="M20 4C10 4 5 10 4 20M20 4c0 8-6 13-12 12M9 15l6-6"/>'},
+ eye:{n:'Око сфинкса',d:'Видишь в темноте и в тумане вдвое дальше.',s:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'},
+ bird:{n:'Медный чижик',d:'Свистит, когда рядом Всадник. Всадник скачет медленнее.',s:'<path d="M3 14c3 0 5-5 10-5 3 0 4 2 8 1-1 4-5 6-9 6-4 0-6-2-9-2z"/><path d="M13 9l1-4M9 16l-1 4"/>'},
+ ship:{n:'Кораблик с адмиралтейской иглы',d:'Знает дорогу домой. Без него Город не отпустит.',s:'<path d="M12 2v13M12 4l6 7h-6"/><path d="M4 16h16l-3 4H7z"/>'},
+};
+const AK=Object.keys(ART);
+const svg=s=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
+let S;
+const SAVE='petlya-save-v1';
+function fresh(){const[sx,sy]=nearWalk(72,69);return{t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:2,arts:{},items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0}}
+let disc=new Uint8Array((W/4)*(H/4));
+function save(){try{S.disc=Array.from(disc).join('');localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));return true}}catch(e){}return false}
+
+/* ---------- Персонажи ---------- */
+const NPC=[
+ {id:'akakiy',n:'Призрак титулярного советника',at:[40,109],k:'ghost',when:h=>h>=22||h<5},
+ {id:'germann',n:'Германн, инженер',at:[82,74],k:'officer',when:h=>h>=9&&h<21},
+ {id:'countess',n:'Старая графиня',at:[82,74],k:'ghost2',when:h=>h>=22||h<4},
+ {id:'griffin',n:'Грифоны Банковского моста',at:[97,91],k:'griffin',when:()=>1},
+ {id:'sphinx',n:'Сфинкс с Университетской набережной',at:[67,56],k:'sphinx',when:()=>1},
+ {id:'chizhik',n:'Чижик-Пыжик',at:[127,68],k:'bird',when:()=>1},
+ {id:'lamp',n:'Фонарщик',at:[89,69],k:'lamp',when:h=>h>=17||h<1},
+ {id:'cat',n:'Кот Василеостровский',at:[77,48],k:'cat',when:()=>1},
+ {id:'bridge',n:'Мостовщик',at:[93,64],k:'man',when:()=>1},
+ {id:'pysh',n:'Пышечная на Большой Конюшенной',at:[106,73],k:'shop',when:h=>h>=8&&h<22},
+ {id:'cafe',n:'Кофейня на Рубинштейна',at:[136,90],k:'shop',when:h=>h>=9||h<2},
+ {id:'bulka',n:'Булочная на Большом проспекте',at:[60,53],k:'shop',when:h=>h>=7&&h<23},
+ {id:'chai',n:'Чайная на Петроградской',at:[96,23],k:'shop',when:h=>h>=8&&h<23},
+ {id:'mosk',n:'Кассир Московского вокзала',at:[166,93],k:'man',when:()=>1},
+ {id:'finl',n:'Кассир Финляндского вокзала',at:[150,47],k:'man',when:()=>1},
+ {id:'gun',n:'Пушкарь Нарышкина бастиона',at:[104,48],k:'man',when:()=>1},
+];
+NPC.forEach(n=>{const[x,y]=nearWalk(n.at[0],n.at[1]);n.x=(x+.5)*T;n.y=(y+.5)*T});
+const npc=id=>NPC.find(n=>n.id===id);
+const POI=[...LM.map(l=>({id:l.id,n:l.n,f:l.f,x:(l.r[0]+l.r[2]+1)/2,y:(l.r[1]+l.r[3]+1)/2})),
+ {id:'senat',n:'Сенатская площадь и Медный всадник',f:'Памятник Петру I работы Этьена Фальконе открыт в 1782 году. Постамент — Гром-камень. У Пушкина Всадник гонится за бедным Евгением всю ночь.',x:70,y:67},
+ {id:'sfinx',n:'Сфинксы',f:'Сфинксов привезли из египетских Фив и поставили на Университетской набережной в 1834 году. Им около трёх с половиной тысяч лет.',x:67,y:56},
+ {id:'bank',n:'Банковский мост',f:'Мостик через канал Грибоедова держат четыре грифона с золотыми крыльями. Когда-то за ним стоял Ассигнационный банк.',x:97,y:91},
+ {id:'chizh',n:'Чижик-Пыжик',f:'Крошечный памятник над Фонтанкой. Попасть монеткой на его постамент — к удаче.',x:127,y:68},
+ {id:'kalin',n:'Калинкин мост',f:'По Гоголю, именно здесь по ночам мертвец в чиновничьем виде срывал с прохожих шинели.',x:40,y:110},
+ {id:'pdam',n:'Дом Пиковой дамы',f:'Малая Морская. Здесь жила княгиня Голицына — прототип старой графини из повести Пушкина.',x:82,y:73},
+ {id:'letn',n:'Летний сад',f:'Старейший сад города, разбит по указу Петра в 1704 году.',x:123,y:62},
+ {id:'mars',n:'Марсово поле',f:'Бывший луг для военных парадов.',x:110,y:64},
+ {id:'anich',n:'Аничков мост',f:'Мост через Фонтанку на Невском с четырьмя конными группами Клодта.',x:131,y:81},
+ {id:'strel',n:'Стрелка Васильевского острова',f:'Отсюда видно и Зимний, и крепость. В разведённые мосты сюда приходят смотреть, как поднимаются пролёты.',x:97,y:52},
+];
+
+/* Нос */
+const NOSE={x:0,y:0,tx:0,ty:0,dir:[1,0],flee:0,tired:0,on:false};
+function placeNose(){const[x,y]=nearWalk(140,85);NOSE.x=(x+.5)*T;NOSE.y=(y+.5)*T;NOSE.tx=x;NOSE.ty=y}
+/* Всадник */
+const RIDER={x:0,y:0,tx:0,ty:0,on:false,home:null,ff:null,ffT:0,cool:0};
+{const[x,y]=nearWalk(70,66);RIDER.home=[x,y]}
+/* Прохожие */
+const FOLK=[];
+const PH=['Не подъезд, а парадная. Запомни.','Поребрик, молодой человек. Не бордюр — поребрик.','Опять дождь. А вчера был дождь. И завтра.','Мосты разведут — и до утра не попадёшь домой. Если у тебя есть дом.','Говорят, по ночам Всадник сходит с камня.','Я тоже когда-то пытался уехать. Давно. Не помню, откуда.','Шаверма у метро — лучшая в городе. Только не спрашивай, у какого метро.','Видели нос в мундире? Важный такой, на Невском.','Дворы-колодцы — это чтобы небо было поближе.','В полдень пушка бьёт. Город сверяет часы.','Ты не местный? Здесь все не местные. Вначале.','Сфинксы задают вопросы. Отвечай честно — они знают.','Ночью у Калинкина моста шинели срывают. Одевайся теплее.','Кот на первой линии всё знает. Только не все его понимают.','Если долго идти по Невскому, выйдешь снова на Невский.'];
+function initFolk(){FOLK.length=0;let n=0;while(FOLK.length<70&&n<5000){n++;const x=2+Math.floor(Math.random()*(W-4)),y=2+Math.floor(Math.random()*(H-4));const t=g[I(x,y)];if(t===STREET||t===EMB||t===SQUARE||t===PARK){FOLK.push({x:(x+.5)*T,y:(y+.5)*T,tx:x,ty:y,dir:[1,0],sp:22+Math.random()*16,c:['#2b2f3a','#3a2f2f','#2f3a33','#3d3a45','#4a3d30'][FOLK.length%5],u:['#1d2833','#4a1f22','#22303a','#2f2f2f'][FOLK.length%4],night:Math.random()<.3,ph:Math.floor(Math.random()*PH.length)})}}}
+/* Монетки */
+let COINS=[];
+function spawnCoins(){COINS=COINS.filter(c=>!c.got);let n=0;while(COINS.length<26&&n<5000){n++;const x=2+Math.floor(Math.random()*(W-4)),y=2+Math.floor(Math.random()*(H-4));const t=g[I(x,y)];if(t===STREET||t===EMB||t===SQUARE||t===PARK)COINS.push({x:(x+.5)*T,y:(y+.5)*T})}}
+/* Фонари Невского */
+const NLAMP=[.14,.27,.4,.53,.66,.8].map(f=>{const x=86+(172-86)*f,y=68+(93-68)*f;const[a,b]=nearWalk(Math.round(x),Math.round(y)+2);return{x:(a+.5)*T,y:(b+.5)*T}});
+const LAMPS=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=g[I(x,y)];if(t===EMB&&(x*7+y*13)%17===0)LAMPS.push([(x+.5)*T,(y+.5)*T]);if(t===BRIDGE&&(x+y)%4===0)LAMPS.push([(x+.5)*T,(y+.5)*T])}
+const NEVLAMPS=[];for(let f=0;f<1;f+=.03){NEVLAMPS.push([(86+86*f)*T,(68+25*f-1.6)*T])}
+
+/* ---------- Звук ---------- */
+let AC=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}
+function tone(f,d,type,v,slide){if(!AC)return;const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);gn.gain.value=v||.1;gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+function boom(){if(!AC)return;const n=AC.sampleRate*1.2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),gn=AC.createGain();f.type='lowpass';f.frequency.value=280;gn.gain.value=.9;s.buffer=b;s.connect(f).connect(gn).connect(AC.destination);s.start()}
+const chime=()=>{tone(660,.5,'triangle',.08);setTimeout(()=>tone(990,.7,'triangle',.07),120);setTimeout(()=>tone(1320,.9,'triangle',.05),260)};
+
+/* ---------- Интерфейс ---------- */
+const toastEl=$('#toast');
+function toast(t){const d=document.createElement('div');d.textContent=t;toastEl.appendChild(d);setTimeout(()=>d.remove(),5000);while(toastEl.children.length>3)toastEl.firstChild.remove()}
+let dlgOpen=false,dlgC=[],paused=true;
+function say(who,text,ch,extra){dlgOpen=true;$('#dlg').hidden=false;$('#dwho').textContent=who;$('#dtext').innerHTML=text;dlgC=ch&&ch.length?ch:[{t:'Дальше'}];
+ $('#dch').innerHTML=dlgC.map((c,i)=>`<button type="button" data-i="${i}">${i+1}. ${c.t}</button>`).join('');$('#dextra').innerHTML='';if(extra)extra($('#dextra'))}
+function closeDlg(){dlgOpen=false;$('#dlg').hidden=true;CHZ.on=false}
+function pick(i){const c=dlgC[i];if(!c)return;if(c.keep){c.f&&c.f();return}closeDlg();c.f&&c.f()}
+$('#dch').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
+function giveArt(k,line){S.arts[k]=1;chime();toast('Тайна найдена: '+ART[k].n);addLore('art-'+k,ART[k].n,ART[k].d);drawArts();save();
+ const n=Object.keys(S.arts).length;const v={1:'Голос Города: «Ещё один пытается со мной договориться. Ну-ну.»',3:'Голос Города: «Ты ходишь по моим снам. Осторожнее — в них легко остаться.»',5:'Голос Города: «Я помню всех, кто хотел уйти. Почти никто не ушёл.»',7:'Голос Города: «Семь. Приходи в полдень к пушке. Я буду слушать.»'}[n];if(v)setTimeout(()=>toast(v),1600)}
+function addLore(id,n,f){if(S.seen[id])return;S.seen[id]=1;S.lore.unshift({n,f})}
+function drawArts(){$('#arts').innerHTML=AK.map(k=>`<div class="${S.arts[k]?'on':''}" title="${S.arts[k]?ART[k].n:'?'}">${svg(ART[k].s)}</div>`).join('')}
+const H2=()=>S.t/60;
+const fmt=t=>{const h=Math.floor(t/60)%24,m=Math.floor(t%60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+const WX={rain:'Дождь',fog:'Туман',clear:'Редкое солнце',snow:'Мокрый снег'};
+
+/* ---------- Диалоги ---------- */
+const has=k=>!!S.arts[k];
+function payCoin(n){if(S.coins<n)return false;S.coins-=n;return true}
+function shop(n,name,txt){say(name,txt,[{t:'Взять пышки и кофе из бака (1 копейка)',f:()=>{if(!payCoin(1))return say(name,'<em>Касса молчит. Нужна копейка — они валяются по всему городу, ищи блеск на мостовой.</em>');S.san=Math.min(100,S.san+35);S.damp=Math.max(0,S.damp-45);say(name,'Горячие пышки в сахарной пудре и сладкий кофе с молоком. Мир снова держится на месте.')}},
+ {t:'Взять горячее с собой, в бумажном пакете (1 копейка)',f:()=>{if(!payCoin(1))return say(name,'<em>Нужна копейка.</em>');S.items.pyshka++;toast('С собой: горячее в пакете ('+S.items.pyshka+')')}},{t:'Уйти'}])}
+const TALK={
+ akakiy(){if(has('coat'))return say('Призрак титулярного советника','Тепло… Теперь тепло. Носите шинель бережно — не дайте её снять никому, даже значительному лицу.');
+  if(S.items.pyshka>0)return say('Призрак титулярного советника','Холодно… Ветер с залива… Что это у вас? Тёплое?',[{t:'Отдать горячее из пакета',f:()=>{S.items.pyshka--;say('Призрак титулярного советника','Ах… Горячее. Я сто девяносто лет не держал в руках горячего. Вот — возьмите. Это моя шинель, новая, на кошке. Мне она больше не нужна — я согрелся.',[{t:'Взять шинель',f:()=>giveArt('coat')}])}},{t:'Уйти'}]);
+  S.f.akakiy=1;say('Призрак титулярного советника','Холодно… У меня отняли шинель — здесь, на Калинкином мосту. С тех пор я сам отнимаю шинели у прохожих, но ни одна не греет. <em>Он смотрит на твои руки.</em> Вот если бы что-нибудь горячее… из пышечной…',[{t:'Я принесу',f:()=>toast('Купи горячее с собой в пышечной или кофейне и принеси ночью на Калинкин мост.')}])},
+ germann(){if(has('card'))return say('Германн','<em>Германн сидит на ступенях и бормочет:</em> «Тройка, семёрка, дама… Тройка, семёрка, дама…»');
+  S.f.germann=1;say('Германн','Сыграем в штосс? Я ставлю всё, что у меня есть, — одну карту. Пиковую даму. Вы назовёте три карты подряд. Угадаете — она ваша. Ошибётесь — потеряете кое-что поважнее денег.',[{t:'Играть',f:()=>cards([])},{t:'Не сегодня'}])},
+ countess(){S.f.countess=1;say('Старая графиня','<em>Призрак в белом платье и чепце медленно поворачивает голову.</em> Я пришла к тебе против своей воли… Тройка, семёрка, туз выиграют тебе сряду. Но более одной карты в сутки не ставь. И смотри — не обдёрнись.')},
+ griffin(){if(has('feather'))return say('Грифоны','<em>Золотые крылья чуть шевелятся под дождём.</em> Беги, путник. Теперь ты не устанешь.');
+  say('Грифоны Банковского моста','Мы — грифоны. Мы стережём золото. Потри наше крыло, брось копейку в канал — и ответь: что мы стерегли двести лет назад?',[
+   {t:'Ассигнационный банк',f:()=>{if(!payCoin(1))return say('Грифоны','Без копейки разговора нет. Грифоны — существа финансовые.');say('Грифоны','Верно. Бумажные деньги империи. Держи перо с нашего крыла — с ним бегают, не задыхаясь.',[{t:'Взять перо',f:()=>giveArt('feather')}])}},
+   {t:'Казну в Петропавловской крепости',f:()=>{S.san-=10;say('Грифоны','Нет. Подумай, что стояло за нашими спинами. <em>Рассудок −10</em>')}},
+   {t:'Вход в Летний сад',f:()=>{S.san-=10;say('Грифоны','Летний сад стерегут другие. <em>Рассудок −10</em>')}},{t:'Уйти'}])},
+ sphinx(){if(has('eye'))return say('Сфинкс','Ты знаешь ответы. Иди, ты видишь в темноте.');
+  if(S.f.sphinxNo===S.day*24+Math.floor(H2()))return say('Сфинкс','<em>Сфинкс молчит. Приходи через час.</em>');
+  const Qs=[['Сколько лучей расходится от Адмиралтейства?',['Три','Пять','Семь'],0],['Откуда привезли нас, сфинксов?',['Из египетских Фив','Из Рима','Из Константинополя'],0],['Кто изваял Медного всадника?',['Этьен Фальконе','Огюст Монферран','Карло Росси'],0],['Что на шпиле Адмиралтейства?',['Кораблик','Ангел','Орёл'],0],['Что происходит в полдень у Петропавловской крепости?',['Стреляет пушка','Звонят колокола','Разводят мосты'],0],['Сколько лет строили Исаакиевский собор?',['Сорок','Десять','Сто'],0]];
+  const q=Qs.sort(()=>Math.random()-.5).slice(0,3);let i=0;
+  const ask=()=>{const[t,a,r]=q[i];const opts=a.map((x,k)=>({x,ok:k===r})).sort(()=>Math.random()-.5);
+   say('Сфинкс',`<em>Вопрос ${i+1} из 3.</em> ${t}`,opts.map(o=>({t:o.x,f:()=>{if(o.ok){i++;if(i<3)ask();else say('Сфинкс','Три тысячи лет я ждал того, кто знает этот город. Возьми моё око: тьма и туман больше не спрячут от тебя улиц.',[{t:'Взять око',f:()=>giveArt('eye')}])}else{S.san-=15;S.f.sphinxNo=S.day*24+Math.floor(H2());say('Сфинкс','Неверно. <em>Каменный взгляд давит на виски. Рассудок −15. Приходи через час.</em>')}}})))};
+  say('Сфинкс','Ты хочешь уйти из города, которого не знаешь? Ответь на три вопроса.',[{t:'Спрашивай',f:ask},{t:'Уйти'}])},
+ chizhik(){if(has('bird'))return say('Чижик-Пыжик','<em>Чижик тихо посвистывает с постамента.</em>');
+  say('Чижик-Пыжик','Чижик-пыжик, где ты был? Крошечная птичка сидит на уступе над Фонтанкой. Попади монеткой на постамент — к удаче. Нажми «Бросить», когда метка в золотой полосе.',[{t:'Бросить копейку',keep:1,f:throwCoin},{t:'Уйти'}],el=>{el.innerHTML='<div class="bar"><b></b><i id="chzI"></i></div>';CHZ.on=true})},
+ lamp(){if(has('ship'))return say('Фонарщик','Невский горит. Спасибо тебе.');
+  const lit=S.lamps.filter(Boolean).length;
+  if(!S.f.lamp){S.f.lamp=1;return say('Фонарщик','Шесть фонарей на Невском погасли — и проспект стал как чужой. А у меня ноги не те. Зажги их, а я сниму для тебя со шпиля кое-что. Кораблик. Он всегда знает, где дом.',[{t:'Зажгу',f:()=>toast('Фонари отмечены огоньками на Невском. Подойди и нажми E.')}])}
+  if(lit<6)return say('Фонарщик',`Зажжено ${lit} из 6. Невский длинный — до самой Фонтанки и дальше.`);
+  say('Фонарщик','Светло! Как при Екатерине. Держи — кораблик с адмиралтейской иглы. Не спрашивай, как я его снял.',[{t:'Взять кораблик',f:()=>giveArt('ship')}])},
+ cat(){const today=S.catDay!==S.day;const tips={nose:'Нос в мундире гуляет днём по Невскому. Догоняй бегом, он быстро устаёт.',coat:'Ночью на Калинкином мосту мёрзнет призрак. Принеси ему горячего из пышечной.',card:'Германн играет днём у дома Пиковой дамы на Малой Морской. Ночью там бывает графиня — она знает карты.',feather:'Грифоны на Банковском мосту любят копейки и правильные ответы.',eye:'Сфинксы на Университетской набережной задают вопросы о городе.',bird:'Чижик у Михайловского замка, над Фонтанкой. Бери копейки.',ship:'Фонарщик выходит вечером к Адмиралтейству.'};
+  const left=AK.filter(k=>!S.arts[k]);let t=left.length?'Мрр. '+left.slice(0,2).map(k=>tips[k]).join(' '):'Мрр. Все семь у тебя. В полдень — к пушке в крепости. Или ночью — к Всаднику, если не боишься.';
+  if(today){S.catDay=S.day;S.coins++;t+=' <em>Кот подталкивает к тебе лапой копейку.</em>'}say('Кот Василеостровский',t)},
+ bridge(){say('Мостовщик','Мосты разводят с часу ночи до пяти утра — баржи идут. Кто не успел, тот ночует на острове. За две копейки дам ключ: один раз сведу для тебя любой мост.',[{t:'Купить ключ (2 копейки)',f:()=>{if(!payCoin(2))return say('Мостовщик','Две копейки, не меньше.');S.items.key++;toast('Ключ от разводного моста: '+S.items.key)}},{t:'Уйти'}])},
+ pysh(){shop('pysh','Пышечная на Большой Конюшенной','Очередь, запах жареного теста, кофе со сгущёнкой из алюминиевого бака. Здесь ничего не меняется с 1958 года.')},
+ cafe(){shop('cafe','Кофейня на Рубинштейна','Узкий зал, бариста с бородой, на стене — карта города, на которой нет выезда.')},
+ bulka(){shop('bulka','Булочная на Большом проспекте','Тёплый хлеб и чай в гранёном стакане.')},
+ chai(){shop('chai','Чайная на Петроградской','Самовар, баранки, на подоконнике спит старый кот.')},
+ mosk(){const l=['Билетов нет. Все поезда идут в Петербург.','«Красная стрела»? Отправилась вчера. И позавчера. Вы на неё опоздали навсегда.','Москва? Не слышала. Есть Петербург, Петроград и Ленинград. Выбирайте.'];say('Кассир Московского вокзала',l[S.day%3]+' <em>Табло мигает: «Все направления — Санкт-Петербург».</em>')},
+ finl(){say('Кассир Финляндского вокзала','Электричка? Пожалуйста. До Финляндского вокзала. Других станций у нас нет. <em>Она улыбается так, будто давно ждёт этого вопроса.</em>')},
+ gun(){const n=Object.keys(S.arts).length,h=H2();
+  if(n<7)return say('Пушкарь','Пушка бьёт в полдень — Город сверяет часы. Говорят, в этот миг он слышит того, кто принёс ему все семь тайн. У тебя '+n+' из 7.');
+  if(h<11.5||h>=12.5)return say('Пушкарь','Все семь… Приходи к полудню, с 11:30 до 12:30. Тогда Город будет слушать.');
+  final()},
+};
+function cards(seq){const opts=['Тройка','Семёрка','Туз','Дама'];
+ say('Штосс',`<em>Карта ${seq.length+1} из 3.</em> ${seq.length?'Уже легли: '+seq.join(', ')+'.':''} Назови карту.`,opts.map(o=>({t:o,f:()=>{const s=[...seq,o];if(s.length<3)return cards(s);
+  if(s.join()==='Тройка,Семёрка,Туз'){say('Германн','<em>Германн бледнеет.</em> Туз… Туз выиграл! Не может быть… <em>Он бросает на стол пиковую даму. Тебе кажется, что она прищурилась и усмехнулась.</em>',[{t:'Взять даму',f:()=>giveArt('card')}])}
+  else if(s[2]==='Дама'){S.san-=25;say('Германн','Дама ваша убита. <em>Карта смотрит на тебя глазами старухи. Рассудок −25.</em>')}
+  else{S.san-=15;say('Германн','Проигрыш. <em>Рассудок −15.</em> Кто-то в этом городе знает верные карты. Говорят, их шепчут по ночам.')}}})))}
+const CHZ={on:false,p:0,v:1.6};
+function throwCoin(){if(!payCoin(1)){$('#dtext').innerHTML='Копеек больше нет. Ищи блеск на мостовой.';return}
+ const ok=Math.abs(CHZ.p-.5)<.06;tone(1200,.15,'triangle',.06);
+ if(ok){closeDlg();say('Чижик-Пыжик','Звяк! Монетка легла на постамент. Чижик спрыгивает к тебе на ладонь — медный, тёплый — и насвистывает: «Водку пил на Фонтанке…»',[{t:'Взять чижика',f:()=>giveArt('bird')}])}
+ else $('#dtext').innerHTML=`Плюх — мимо, в Фонтанку. Копеек: ${S.coins}. Попробуй ещё.`}
+
+function final(){paused=true;say('Голос Города','<em>Пушка бьёт. Над крепостью поднимается тишина, в которой слышно, как Нева трётся о гранит.</em> Ты принёс мне мои сны. Чего ты хочешь?',[
+ {t:'Уехать. Отпусти меня домой',f:()=>ending('leave')},{t:'Остаться. Стать хранителем Города',f:()=>ending('stay')}])}
+function ending(k){paused=true;save();const E={
+ leave:['Красная стрела','Туман над Невой расходится, и в нём — перрон. Проводница проверяет твой билет и кивает: «Вчерашний. Годится». Ты засыпаешь под стук колёс, а просыпаешься уже за Бологим, в сером утре. В кармане — медный кораблик. Город отпустил тебя. Но кораблик всё время поворачивается носом на северо-запад.'],
+ stay:['Гений места','Ты кладёшь тайны на брусчатку, и они расходятся по островам, каждая на своё место: нос — на Невский, шинель — на Калинкин мост, чижик — над Фонтанкой. Теперь ты — гений места. Ночами ты стоишь на Стрелке и смотришь, как разводят мосты. А утром на Сенатской площади растерянно оглядывается новый приезжий.'],
+ rider:['Медный всадник','Ты протягиваешь тайны Всаднику. Медь под твоей ладонью теплеет, конь опускает копыто. Пётр сходит с камня, кивает тебе — и уходит пешком по Английской набережной, как обычный усталый человек. Теперь по ночам скачешь ты. И где-то на Сенатской уже стоит новый приезжий, который хочет уйти.']}[k];
+ $('#endc').innerHTML=`<h2>${E[0]}</h2><p>${E[1]}</p><p class="keys">Дней в петле: ${S.day} · Попыток уйти: ${S.attempts} · Всадник догонял: ${S.caught} · Обмороков: ${S.faints}</p><div class="row"><button class="btn gold" id="bAgain" type="button">Начать заново</button><button class="btn" id="bBack" type="button">Вернуться в город</button></div>`;
+ $('#endov').hidden=false;$('#bAgain').onclick=()=>{try{localStorage.removeItem(SAVE)}catch(e){}$('#endov').hidden=true;startNew()};$('#bBack').onclick=()=>{$('#endov').hidden=true;paused=false}}
+
+/* ---------- Ввод ---------- */
+const keys={};let actQ=false;
+addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
+ if(dlgOpen){if(/^[1-9]$/.test(k)){pick(+k-1);e.preventDefault()}else if((k==='enter'||k==='e'||k==='у'||k===' ')){if(CHZ.on)pick(0);else if(dlgC.length===1)pick(0);e.preventDefault()}return}
+ if(k==='m'||k==='ь'){toggleMap();return}if(k==='j'||k==='о'){toggleJour();return}
+ if(k==='escape'){$('#mapov').hidden=true;$('#jourov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false;return}
+ if(k==='e'||k==='у'||k===' '||k==='enter'){actQ=true;e.preventDefault()}
+ keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+const stick={x:0,y:0,id:null},tRun={on:false};
+{const st=$('#stick'),kn=$('#knob');const mv=e=>{const r=st.getBoundingClientRect();let x=e.clientX-r.left-60,y=e.clientY-r.top-60;const m=Math.hypot(x,y);if(m>50){x*=50/m;y*=50/m}stick.x=x/50;stick.y=y/50;kn.style.transform=`translate(${x}px,${y}px)`};
+ st.addEventListener('pointerdown',e=>{audio();stick.id=e.pointerId;st.setPointerCapture(e.pointerId);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)mv(e)});
+ const up=()=>{stick.id=null;stick.x=stick.y=0;kn.style.transform=''};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+ $('#tAct').addEventListener('pointerdown',e=>{audio();e.preventDefault();if(dlgOpen){if(CHZ.on||dlgC.length===1)pick(0)}else actQ=true});
+ $('#tRun').addEventListener('pointerdown',e=>{e.preventDefault();tRun.on=!tRun.on;$('#tRun').style.background=tRun.on?'rgba(217,169,60,.5)':''})}
+
+/* ---------- Карта и журнал ---------- */
+function toggleMap(){const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#jourov').hidden=true;o.hidden=false;paused=true;drawMap()}
+function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.drawImage(stat,0,0,W*k,H*k);
+ if(!has('card')){x.fillStyle='rgba(8,12,18,.86)';x.beginPath();for(let y=0;y<H/4;y++)for(let X=0;X<W/4;X++)if(!disc[y*(W/4)+X])x.rect(X*4*k,y*4*k,4*k,4*k);x.fill()}
+ x.font='14px "PT Sans"';x.textAlign='center';
+ const mark=(px,py,cl,t)=>{x.fillStyle=cl;x.beginPath();x.arc(px/T*k,py/T*k,5,0,7);x.fill();if(t){x.fillStyle='#ece4cf';x.fillText(t,px/T*k,py/T*k-10)}};
+ NPC.forEach(n=>{const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(' ')[0])});
+ if(has('card')&&NOSE.on)mark(NOSE.x,NOSE.y,'#e3c98d','Нос');
+ if(RIDER.on&&has('bird'))mark(RIDER.x,RIDER.y,'#c0392b','Всадник');
+ mark(S.px,S.py,'#d9a93c','Ты')}
+function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#mapov').hidden=true;o.hidden=false;paused=true;
+ const n=Object.keys(S.arts).length;
+ const goals=[['Собрать семь тайн Города ('+n+'/7)',n===7],['Прийти в полдень к пушке Петропавловской крепости',false]];
+ const hints=[];if(S.f.akakiy&&!has('coat'))hints.push('Принести горячее призраку на Калинкин мост (ночью).');if(S.f.germann&&!has('card'))hints.push('Узнать три верные карты для Германна. Ночью у дома Пиковой дамы кто-то бродит.');if(S.f.lamp&&!has('ship'))hints.push(`Зажечь фонари на Невском: ${S.lamps.filter(Boolean).length}/6.`);
+ $('#jour').innerHTML=`<h2 style="font-size:32px">Журнал</h2>
+ <ul id="jl">${goals.map(([t,d])=>`<li class="${d?'done':''}">${t}</li>`).join('')}${hints.map(t=>`<li>${t}</li>`).join('')}</ul>
+ <h3>Тайны</h3>${AK.map(k=>`<div class="artl" style="opacity:${S.arts[k]?1:.35}">${svg(ART[k].s)}<div><b>${S.arts[k]?ART[k].n:'Неизвестная тайна'}</b><br><span class="keys">${S.arts[k]?ART[k].d:'Ещё не найдена.'}</span></div></div>`).join('')}
+ <p class="keys">Копейки: ${S.coins} · Горячее с собой: ${S.items.pyshka} · Ключи от мостов: ${S.items.key} · Попыток уйти из города: ${S.attempts}</p>
+ <h3>Записки о городе</h3>${S.lore.length?S.lore.map(l=>`<div class="lore"><b>${l.n}.</b> ${l.f}</div>`).join(''):'<p class="keys">Пока пусто. Гуляй — город сам расскажет о себе.</p>'}
+ <div class="row"><button class="btn" id="bJc" type="button">Закрыть · J</button></div>`;$('#bJc').onclick=toggleJour}
+$('#bMap').onclick=()=>{audio();if($('#title').hidden)toggleMap()};$('#bJour').onclick=()=>{audio();if($('#title').hidden)toggleJour()};
+$('#mapov').onclick=e=>{if(e.target.id==='mapov')toggleMap()};
+
+/* ---------- Логика ---------- */
+function teleportHome(msg,toT){const[x,y]=RIDER.home;const[a,b]=nearWalk(x+2,y+3);S.px=(a+.5)*T;S.py=(b+.5)*T;if(toT!=null){if(toT<=S.t)S.day++;S.t=toT;lastH=Math.floor(S.t/60)}if(msg)toast(msg);fade=1}
+const EXITS=['Туман сгущается. Ты идёшь долго, очень долго — и выходишь из него на Сенатскую площадь.','Дорога за городом сворачивается в кольцо. Перед тобой снова Медный всадник.','Ты почти видел шоссе. Потом — гранит, Нева и бронзовый конь.','Город не отпускает. Конь на Гром-камне, кажется, усмехается.','Ты оборачиваешься — и это снова Петербург.'];
+let lastH=0,fade=0,shake=0,ffTick=0,saveT=0,hoofT=0;
+function hourEvents(h){
+ if(h===1){toast('Час ночи. Мосты разводят!');BR.forEach(b=>b.forced=false);unstuck()}
+ if(h===5)toast('Пять утра. Мосты сводят.');
+ if(h===0){toast('Полночь. Где-то на Сенатской скрипнула медь…')}
+ if(h===6)spawnCoins();
+ if(h===12){boom();shake=.6;toast('БАХ! Полдень. Пушка Петропавловской крепости.');save()}
+ if(h===17&&!has('ship'))toast('Вечереет. У Адмиралтейства появился фонарщик.');
+}
+function unstuck(){const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);if(!walkXY(tx,ty)){const[x,y]=nearWalk(tx,ty);S.px=(x+.5)*T;S.py=(y+.5)*T;toast('Пролёт моста поднимается — ты едва успеваешь спрыгнуть на берег.')}}
+function tileStep(e,choose){const cx=(e.tx+.5)*T,cy=(e.ty+.5)*T;return[cx,cy]}
+function moveEnt(e,sp,dt,pickNext){const cx=(e.tx+.5)*T,cy=(e.ty+.5)*T;const dx=cx-e.x,dy=cy-e.y,d=Math.hypot(dx,dy);const s=sp*dt;
+ if(d<=s){e.x=cx;e.y=cy;const n=pickNext(e);if(n){e.tx=n[0];e.ty=n[1]}}else{e.x+=dx/d*s;e.y+=dy/d*s}}
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+function wander(e){const opts=DIRS.filter(([dx,dy])=>{const X=e.tx+dx,Y=e.ty+dy;return walkXY(X,Y)&&g[I(X,Y)]!==EDGE});if(!opts.length)return null;let d=opts.find(o=>o[0]===e.dir[0]&&o[1]===e.dir[1]);if(!d||Math.random()<.12)d=opts[Math.floor(Math.random()*opts.length)];e.dir=d;return[e.tx+d[0],e.ty+d[1]]}
+function flow(){const f=new Int16Array(W*H).fill(-1);const sx=Math.floor(S.px/T),sy=Math.floor(S.py/T);if(!walkXY(sx,sy))return f;const q=[I(sx,sy)];f[q[0]]=0;
+ for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=i/W|0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(f[j]<0&&walk(j)&&g[j]!==EDGE){f[j]=f[i]+1;q.push(j)}}}return f}
+
+function update(dt){
+ if(CHZ.on){CHZ.p+=CHZ.v*dt;if(CHZ.p>1){CHZ.p=1;CHZ.v=-Math.abs(CHZ.v)}if(CHZ.p<0){CHZ.p=0;CHZ.v=Math.abs(CHZ.v)}const el=$('#chzI');if(el)el.style.left=(CHZ.p*100)+'%'}
+ if(fade>0)fade=Math.max(0,fade-dt*.8);if(shake>0)shake=Math.max(0,shake-dt);
+ if(paused||dlgOpen)return;
+ S.t+=dt*2;if(S.t>=1440){S.t-=1440;S.day++;toast('День '+S.day+'. Город всё тот же.')}
+ const hN=Math.floor(S.t/60);if(hN!==lastH){lastH=hN;hourEvents(hN)}
+ const h=S.t/60;
+ const tot=S.day*1440+S.t;if(S.wxT<1440)S.wxT+=S.day*1440;if(tot>=S.wxT){const r=Math.random();S.wx=r<.45?'rain':r<.7?'fog':r<.85?'snow':'clear';S.wxT=tot+180+Math.random()*120;toast({rain:'Начинается дождь.',fog:'С залива наползает туман.',clear:'Выглянуло солнце! Петербуржцы щурятся с недоверием.',snow:'Пошёл мокрый снег.'}[S.wx])}
+ // движение
+ let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
+ const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+ const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1&&(S.stam>2||has('feather'));
+ const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*20);else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
+ P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
+ const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;return true};
+ const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny;
+ const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
+ if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
+ for(let dy=-3;dy<=3;dy++)for(let dx=-4;dx<=4;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
+ // монетки
+ for(const c of COINS)if(!c.got&&Math.abs(c.x-S.px)<9&&Math.abs(c.y-S.py)<9){c.got=1;S.coins++;tone(1500,.12,'square',.03);toast('Копейка! Всего: '+S.coins)}
+ // открытия
+ for(const p of POI)if(!S.seen[p.id]&&Math.hypot(p.x*T-S.px,p.y*T-S.py)<6*T){addLore(p.id,p.n,p.f);toast('Новое место: '+p.n+' (в журнале)')}
+ // сырость и рассудок
+ const night=h>=22||h<5;let warm=NPC.some(n=>n.k==='shop'&&n.when(h)&&Math.hypot(n.x-S.px,n.y-S.py)<3*T);
+ let dd={rain:.7,fog:.4,snow:.9,clear:-.4}[S.wx]+(night?.25:0);if(has('coat')&&dd>0)dd*=.5;if(warm)dd=-4;S.damp=clamp(S.damp+dd*dt,0,100);
+ let ds=(S.wx==='clear'&&!night?.35:0)-(night?.12:0)-(S.wx==='fog'?.15:0)-(S.damp>70?.5:0)+(warm?1:0);
+ const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;S.san=clamp(S.san+ds*dt,0,100);
+ if(S.san<=0){S.faints++;S.san=60;S.damp=30;teleportHome('Ты теряешь сознание… и приходишь в себя на скамейке у Сенатской. Утро.',8*60);addLore('faint','Обморок','Когда рассудок кончается, Город возвращает тебя к Медному всаднику. Пышки, кофе и редкое солнце помогают держаться.')}
+ // Нос
+ const noseDay=h>=9&&h<19&&!has('nose');if(noseDay&&!NOSE.on){NOSE.on=true;placeNose()}if(!noseDay)NOSE.on=false;
+ if(NOSE.on){const d=Math.hypot(NOSE.x-S.px,NOSE.y-S.py)/T;NOSE.tired=Math.max(0,NOSE.tired-dt);if(d<4.5&&NOSE.tired<=0){NOSE.flee+=dt;if(NOSE.flee>6){NOSE.tired=3;NOSE.flee=0;toast('Нос запыхался!')}}else if(d>8)NOSE.flee=0;
+  const fleeing=d<4.5&&NOSE.tired<=0;moveEnt(NOSE,fleeing?84:NOSE.tired>0?26:30,dt,e=>{if(!fleeing)return wander(e);let best=null,bd=-1;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!walkXY(X,Y)||g[I(X,Y)]===EDGE)continue;const dd=Math.hypot((X+.5)*T-S.px,(Y+.5)*T-S.py)+Math.random()*6;if(dd>bd){bd=dd;best=[X,Y]}}return best});
+  if(d<.9){NOSE.on=false;S.f.noseGot=1;say('Нос в мундире статского советника','<em>Нос поправляет треуголку с плюмажем и смотрит на тебя свысока, хотя ростом тебе по колено.</em> Милостивый государь, вы, кажется, ошибаетесь: я сам по себе! Впрочем… извольте. Я разыщу для вас любую тайну этого города — лишь бы не возвращаться к майору Ковалёву.',[{t:'Взять Нос',f:()=>giveArt('nose')}])}}
+ // Всадник
+ const riderTime=h<5;if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
+ if(!riderTime&&RIDER.on){RIDER.on=false;toast('Рассвет. Медный всадник вернулся на Гром-камень.')}
+ if(RIDER.on){RIDER.cool=Math.max(0,RIDER.cool-dt);ffTick-=dt;if(ffTick<=0){RIDER.ff=flow();ffTick=.4}
+  const f=RIDER.ff;const near=rd<45&&RIDER.cool<=0;
+  moveEnt(RIDER,near?(has('bird')?66:80):20,dt,e=>{if(!near||!f)return null;let best=null,bv=1e9;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!inb(X,Y))continue;const v=f[I(X,Y)];if(v>=0&&v<bv){bv=v;best=[X,Y]}}const here=f[I(e.tx,e.ty)];return best&&(here<0||bv<here)?best:null});
+  if(near&&rd<18){hoofT-=dt;if(hoofT<=0){hoofT=rd<8?.28:.45;tone(70,.12,'square',.08,40);shake=Math.max(shake,.12)}if(has('bird')&&Math.random()<dt*.6)tone(2200,.08,'sine',.03)}
+  if(rd<.8&&RIDER.cool<=0){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
+   else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
+ // прохожие
+ for(const p of FOLK){if(night&&!p.night)continue;moveEnt(p,p.sp,dt,wander)}
+ // взаимодействие
+ let best=null,bd=1.9*T;const cand=[];
+ NPC.forEach(n=>{if(n.when(h))cand.push({x:n.x,y:n.y,label:n.n,f:()=>TALK[n.id]()})});
+ if(S.f.lamp&&!has('ship'))NLAMP.forEach((l,i)=>{if(!S.lamps[i])cand.push({x:l.x,y:l.y,label:'зажечь фонарь',f:()=>{S.lamps[i]=1;tone(880,.3,'triangle',.06);toast(`Фонарь зажжён: ${S.lamps.filter(Boolean).length}/6`)}})});
+ if(raised()&&S.items.key>0)BR.forEach(b=>{if(b.d&&!b.forced)cand.push({x:b.cx*T,y:b.cy*T,r:Math.max(b.tiles.length/2,4)*T/1.4,label:'свести '+b.n+' ключом',f:()=>{S.items.key--;b.forced=true;toast(b.n+' сведён до утра.')}})});
+ for(const p of FOLK){if(night&&!p.night)continue;cand.push({x:p.x,y:p.y,label:'заговорить с прохожим',f:()=>say('Прохожий',PH[p.ph])})}
+ for(const c of cand){const d=Math.hypot(c.x-S.px,c.y-S.py);if(d<(c.r||bd)&&(!best||d<best.d)){best={...c,d}}}
+ const pr=$('#prompt');if(best){pr.style.display='block';pr.textContent='E — '+best.label}else pr.style.display='none';
+ if(actQ&&best){best.f()}actQ=false;
+ saveT+=dt;if(saveT>20){saveT=0;save()}
+}
+
+/* ---------- Отрисовка ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');const lc=document.createElement('canvas'),lx=lc.getContext('2d');
+let VW=0,VH=0,DPR=1,Z=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);VW=cv.clientWidth;VH=cv.clientHeight;cv.width=VW*DPR;cv.height=VH*DPR;lc.width=cv.width;lc.height=cv.height;Z=clamp(Math.min(VW,VH*1.4)/(40*T),1,2.2)}
+addEventListener('resize',resize);
+const P={face:0,anim:0,moving:false,run:false};
+function person(x,y,body,head,umb,a,sc){const s=sc||1;const b=Math.sin(a)*1.5;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+5*s,5*s,2.5*s,0,0,7);ctx.fill();
+ ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(x,y+b*.3,5*s,6*s,0,0,7);ctx.fill();ctx.fillStyle=head;ctx.beginPath();ctx.arc(x,y-5*s,3.2*s,0,7);ctx.fill();
+ if(umb){ctx.fillStyle=umb;ctx.beginPath();ctx.arc(x+1,y-7*s,8*s,Math.PI,0);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+1,y-7*s);ctx.lineTo(x+1,y+1);ctx.stroke()}}
+function drawNPC(n,t){const x=n.x,y=n.y;
+ switch(n.k){
+ case'ghost':case'ghost2':{ctx.globalAlpha=.55+Math.sin(t*3)*.15;ctx.fillStyle=n.k==='ghost'?'#b9d3e6':'#e8e2f0';ctx.beginPath();ctx.moveTo(x-6,y+7);ctx.quadraticCurveTo(x-7,y-10,x,y-11);ctx.quadraticCurveTo(x+7,y-10,x+6,y+7);ctx.lineTo(x+3,y+4);ctx.lineTo(x,y+7);ctx.lineTo(x-3,y+4);ctx.fill();ctx.fillStyle='#223';ctx.fillRect(x-3,y-6,2,2);ctx.fillRect(x+1,y-6,2,2);ctx.globalAlpha=1;break}
+ case'officer':person(x,y,'#2c3b2e','#e8c9a8',null,0);ctx.fillStyle='#d9a93c';ctx.fillRect(x-5,y-2,10,1.5);ctx.fillStyle='#111';ctx.fillRect(x-4,y-10,8,3);break;
+ case'griffin':[-1,1].forEach(s=>{ctx.fillStyle='#3a3a3a';ctx.beginPath();ctx.ellipse(x+s*7,y,4,6,0,0,7);ctx.fill();ctx.fillStyle='#e8bd4a';ctx.beginPath();ctx.moveTo(x+s*7,y-2);ctx.lineTo(x+s*14,y-10+Math.sin(t*2)*1.5);ctx.lineTo(x+s*10,y+2);ctx.fill()});break;
+ case'sphinx':ctx.fillStyle='#6a6458';ctx.fillRect(x-12,y-4,24,9);ctx.fillStyle='#8a8272';ctx.beginPath();ctx.ellipse(x,y-1,10,4,0,0,7);ctx.fill();ctx.fillStyle='#a39a86';ctx.fillRect(x-11,y-9,6,7);ctx.fillStyle='#4f6e8a';ctx.fillRect(x-11,y-9,6,2);break;
+ case'bird':ctx.fillStyle='#6c6a63';ctx.fillRect(x-4,y-2,8,6);ctx.fillStyle='#b08a4a';ctx.beginPath();ctx.ellipse(x,y-4,3.5,2.2,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(x+3,y-5.5,1.5,0,7);ctx.fill();break;
+ case'lamp':person(x,y,'#3b3226','#e2c09d',null,0);ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+6,y+5);ctx.lineTo(x+9,y-14);ctx.stroke();ctx.fillStyle='#ffcf6a';ctx.beginPath();ctx.arc(x+9,y-15,2.5+Math.sin(t*9)*.5,0,7);ctx.fill();break;
+ case'cat':ctx.fillStyle='#6b6f74';ctx.beginPath();ctx.ellipse(x,y+1,6,3.5,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(x+6,y-2,3,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(x+4,y-4);ctx.lineTo(x+5,y-7);ctx.lineTo(x+6.5,y-4.5);ctx.moveTo(x+6,y-4.5);ctx.lineTo(x+8,y-7);ctx.lineTo(x+8.5,y-3.5);ctx.fill();ctx.strokeStyle='#6b6f74';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-6,y+1);ctx.quadraticCurveTo(x-11,y-2+Math.sin(t*2)*2,x-9,y-6);ctx.stroke();ctx.fillStyle='#d9c24a';ctx.fillRect(x+6,y-3,1,1);break;
+ case'shop':ctx.fillStyle='#3b2c22';ctx.fillRect(x-8,y-9,16,9);ctx.fillStyle='#e7c27a';ctx.font='bold 7px "PT Sans"';ctx.textAlign='center';ctx.fillText('ЧАЙ·КОФЕ',x,y-3);ctx.fillStyle='#fff3';ctx.fillRect(x-6,y+1,12,1);break;
+ default:person(x,y,'#3a3a44','#e3c4a4',null,0);ctx.fillStyle='#1c2230';ctx.fillRect(x-4,y-9,8,2.5)}}
+function drawNose(){const x=NOSE.x,y=NOSE.y+Math.sin(performance.now()/90)*1;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+6,5,2,0,0,7);ctx.fill();ctx.fillStyle='#2f4a34';ctx.fillRect(x-4,y-2,8,8);ctx.fillStyle='#d9a93c';ctx.fillRect(x-4,y,8,1);ctx.fillStyle='#e9b9a0';ctx.beginPath();ctx.moveTo(x-3,y-2);ctx.quadraticCurveTo(x+2,y-12,x+5,y-3);ctx.closePath();ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(x-6,y-9);ctx.lineTo(x+6,y-9);ctx.lineTo(x,y-14);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+2,y-14,2,0,7);ctx.fill()}
+function drawRider(x,y,act,t){const b=act?Math.sin(t*16)*2:0;ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,10,14,5,0,0,7);ctx.fill();
+ if(act){ctx.shadowColor='rgba(120,255,200,.6)';ctx.shadowBlur=14}
+ ctx.fillStyle='#3d6b5a';ctx.beginPath();ctx.ellipse(0,2+b*.3,13,6,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(11,-5+b,4,7,.5,0,7);ctx.fill();
+ ctx.fillStyle='#2f5446';[-9,-4,5,10].forEach((k,i)=>ctx.fillRect(k,6,2.5,6+(i%2?b:-b)));
+ ctx.fillStyle='#4f8a73';ctx.beginPath();ctx.ellipse(-1,-6,4,6,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(-1,-13,3.2,0,7);ctx.fill();ctx.strokeStyle='#4f8a73';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(1,-8);ctx.lineTo(9,-14);ctx.stroke();ctx.restore()}
+function render(t){const zoom=Z;let cx=S.px-VW/zoom/2,cy=S.py-VH/zoom/2;cx=clamp(cx,0,W*T-VW/zoom);cy=clamp(cy,0,H*T-VH/zoom);
+ if(shake>0){cx+=(Math.random()-.5)*shake*10;cy+=(Math.random()-.5)*shake*10}
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0b1118';ctx.fillRect(0,0,VW,VH);
+ ctx.setTransform(DPR*zoom,0,0,DPR*zoom,-cx*DPR*zoom,-cy*DPR*zoom);
+ const sw=VW/zoom+2,sh=VH/zoom+2;const sx=Math.max(0,Math.floor(cx)),sy=Math.max(0,Math.floor(cy));ctx.drawImage(stat,sx,sy,Math.min(sw,W*T-sx),Math.min(sh,H*T-sy),sx,sy,Math.min(sw,W*T-sx),Math.min(sh,H*T-sy));
+ const x0=Math.floor(cx/T),y0=Math.floor(cy/T),x1=Math.ceil((cx+sw)/T),y1=Math.ceil((cy+sh)/T);
+ // блики на воде
+ ctx.strokeStyle='rgba(190,215,235,.22)';ctx.lineWidth=1;ctx.beginPath();
+ for(let y=Math.max(0,y0);y<Math.min(H,y1);y++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){const i=I(x,y);if(g[i]!==WATER&&!(g[i]===DRAW&&raised()&&!BR[bId[i]].forced))continue;const h=hash(x,y);if(h>.45)continue;const o=((t*.012+h*40)%1)*T;ctx.moveTo(x*T+o*.6,y*T+h*14+2);ctx.lineTo(x*T+o*.6+5,y*T+h*14+2)}ctx.stroke();
+ // разводные мосты
+ BR.forEach(b=>{if(!b.d)return;const up=raised()&&!b.forced;const xs=b.tiles.map(i=>i%W),ys=b.tiles.map(i=>i/W|0);const X0=Math.min(...xs)*T,Y0=Math.min(...ys)*T,X1=(Math.max(...xs)+1)*T,Y1=(Math.max(...ys)+1)*T;
+  if(b.v){const L=Y1-Y0,mid=(Y0+Y1)/2;if(!up){ctx.fillStyle='#4a4f57';ctx.fillRect(X0,Y0,X1-X0,L);ctx.fillStyle='#2a2d33';ctx.fillRect(X0,Y0,2,L);ctx.fillRect(X1-2,Y0,2,L);ctx.fillStyle='#6d7480';ctx.fillRect((X0+X1)/2-.5,Y0,1,L)}
+   else{ctx.fillStyle='#4a4f57';ctx.fillRect(X0,Y0,X1-X0,L*.3);ctx.fillRect(X0,Y1-L*.3,X1-X0,L*.3);ctx.fillStyle='#7a8290';ctx.fillRect(X0-2,mid-L*.2-4,X1-X0+4,5);ctx.fillRect(X0-2,mid+L*.2,X1-X0+4,5)}}
+  else{const L=X1-X0,mid=(X0+X1)/2;if(!up){ctx.fillStyle='#4a4f57';ctx.fillRect(X0,Y0,L,Y1-Y0);ctx.fillStyle='#2a2d33';ctx.fillRect(X0,Y0,L,2);ctx.fillRect(X0,Y1-2,L,2)}
+   else{ctx.fillStyle='#4a4f57';ctx.fillRect(X0,Y0,L*.3,Y1-Y0);ctx.fillRect(X1-L*.3,Y0,L*.3,Y1-Y0);ctx.fillStyle='#7a8290';ctx.fillRect(mid-L*.2-4,Y0-2,5,Y1-Y0+4);ctx.fillRect(mid+L*.2,Y0-2,5,Y1-Y0+4)}}});
+ const h=S.t/60;
+ // монетки
+ COINS.forEach(c=>{if(c.got||c.x<cx-10||c.y<cy-10||c.x>cx+sw||c.y>cy+sh)return;const s=1+Math.sin(t/200+c.x)*.4;ctx.fillStyle='#e8bd4a';ctx.beginPath();ctx.ellipse(c.x,c.y,2.5*s,2.5,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,240,180,.5)';ctx.fillRect(c.x-.5,c.y-5,1,3)});
+ // фонари квеста
+ if(S.f.lamp)NLAMP.forEach((l,i)=>{ctx.fillStyle='#222';ctx.fillRect(l.x-1,l.y-12,2,13);ctx.fillStyle=S.lamps[i]?'#ffd47a':(Math.sin(t/250)>0?'#6a5a3a':'#3a3226');ctx.beginPath();ctx.arc(l.x,l.y-13,3,0,7);ctx.fill()});
+ // сущности
+ const ents=[];const vis=(x,y)=>x>cx-30&&y>cy-30&&x<cx+sw+30&&y<cy+sh+30;const night=h>=22||h<5;const umb=S.wx==='rain'||S.wx==='snow';
+ FOLK.forEach(p=>{if(night&&!p.night)return;if(vis(p.x,p.y))ents.push([p.y,()=>person(p.x,p.y,p.c,'#d8b998',umb?p.u:null,t/120+p.x)])});
+ NPC.forEach(n=>{if(n.when(h)&&vis(n.x,n.y))ents.push([n.y,()=>drawNPC(n,t/1000)])});
+ if(NOSE.on&&vis(NOSE.x,NOSE.y))ents.push([NOSE.y,drawNose]);
+ const hx=(RIDER.home[0]+.5)*T,hy=(RIDER.home[1]+.5)*T;
+ if(vis(hx,hy)){ctx.fillStyle='#5b544b';ctx.beginPath();ctx.ellipse(hx,hy+4,17,9,0,0,7);ctx.fill();ctx.fillStyle='#6d665b';ctx.beginPath();ctx.ellipse(hx-2,hy+2,15,7,0,0,7);ctx.fill()}
+ if(!RIDER.on){if(vis(hx,hy))ents.push([hy,()=>drawRider(hx,hy-4,false,t/1000)])}else if(vis(RIDER.x,RIDER.y))ents.push([RIDER.y,()=>drawRider(RIDER.x,RIDER.y,true,t/1000)]);
+ ents.push([S.py,()=>{const a=P.anim;person(S.px,S.py,'#2a2622','#e9c9a6',umb?'#1a1a1a':null,a);ctx.fillStyle='#b8342a';ctx.fillRect(S.px-4,S.py-2.5+Math.sin(a)*.4,8,2.2);ctx.fillRect(S.px+(Math.cos(P.face)<0?2:-4),S.py-1,2,4)}]);
+ ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
+ // освещение
+ let dark=h>=22||h<4.5?.8:h<8?.8-(h-4.5)/3.5*.72:h<17?.08:h<22?.08+(h-17)/5*.72:.8;if(S.wx==='fog')dark=Math.min(.9,dark+.12);if(S.wx==='rain'||S.wx==='snow')dark+=.04;
+ ctx.setTransform(1,0,0,1,0,0);
+ if(dark>.12){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,lc.width,lc.height);lx.fillStyle=`rgba(6,10,26,${dark})`;lx.fillRect(0,0,lc.width,lc.height);lx.globalCompositeOperation='destination-out';
+  const k=DPR*zoom;const hole=(wx,wy,r,a)=>{const X=(wx-cx)*k,Y=(wy-cy)*k,R=r*k;if(X<-R||Y<-R||X>lc.width+R||Y>lc.height+R)return;const gr=lx.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=gr;lx.fillRect(X-R,Y-R,R*2,R*2)};
+  hole(S.px,S.py,(has('eye')?10:5)*T,.95);
+  LAMPS.forEach(([x,y])=>hole(x,y,2.6*T,.75));if(has('ship')||!S.f.lamp||S.lamps.every(Boolean))NEVLAMPS.forEach(([x,y])=>hole(x,y,2.8*T,.8));NLAMP.forEach((l,i)=>{if(S.lamps[i])hole(l.x,l.y-10,4*T,.9)});
+  NPC.forEach(n=>{if(n.k==='shop'&&n.when(h))hole(n.x,n.y,4*T,.9)});hole(84.5*T,62*T,4*T,.6);hole(70.5*T,74.8*T,5*T,.5);hole(107.5*T,43*T,3*T,.6);
+  if(RIDER.on)hole(RIDER.x,RIDER.y,3*T,.7);
+  ctx.drawImage(lc,0,0,VW,VH);
+  ctx.globalCompositeOperation='lighter';ctx.setTransform(k/DPR*DPR,0,0,k,-cx*k,-cy*k);ctx.setTransform(DPR*zoom,0,0,DPR*zoom,-cx*DPR*zoom,-cy*DPR*zoom);
+  const glow=(x,y,r,cl)=>{if(!vis(x,y))return;const gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,cl);gr.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)};
+  const ga=dark*.35;LAMPS.forEach(([x,y])=>glow(x,y,22,`rgba(255,180,90,${ga})`));NPC.forEach(n=>{if(n.k==='shop'&&n.when(h))glow(n.x,n.y,40,`rgba(255,170,80,${ga})`)});NLAMP.forEach((l,i)=>{if(S.lamps[i])glow(l.x,l.y-12,40,`rgba(255,190,100,${ga*1.3})`)});
+  if(RIDER.on)glow(RIDER.x,RIDER.y,40,`rgba(90,255,190,${ga})`);
+  ctx.globalCompositeOperation='source-over';ctx.setTransform(1,0,0,1,0,0)}
+ // туман
+ if(S.wx==='fog'){const k=1;const X=(S.px-cx)*zoom,Y=(S.py-cy)*zoom,R=(has('eye')?12:6)*T*zoom;const gr=ctx.createRadialGradient(X,Y,R*.3,X,Y,R);gr.addColorStop(0,'rgba(190,198,205,0)');gr.addColorStop(1,'rgba(190,198,205,.82)');ctx.fillStyle=gr;ctx.fillRect(0,0,VW,VH)}
+ // осадки
+ if(S.wx==='rain'||S.wx==='snow'){ctx.strokeStyle=S.wx==='rain'?'rgba(180,200,220,.35)':'rgba(240,240,245,.6)';ctx.lineWidth=S.wx==='rain'?1:2.2;ctx.beginPath();for(let i=0;i<140;i++){const s=hash(i,7),x=(s*VW*1.3+t*(S.wx==='rain'?.25:.04)*(1+s))%(VW+40)-20,y=(hash(i,3)*VH+t*(S.wx==='rain'?.9:.08)*(1+s*.5))%VH;ctx.moveTo(x,y);if(S.wx==='rain')ctx.lineTo(x-3,y+12);else ctx.lineTo(x+.5,y+.5)}ctx.stroke()}
+ // виньетка при низком рассудке
+ if(S.san<35){const a=(35-S.san)/35*.6;const gr=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.25,VW/2,VH/2,Math.max(VW,VH)*.7);gr.addColorStop(0,'rgba(60,0,10,0)');gr.addColorStop(1,`rgba(60,0,10,${a})`);ctx.fillStyle=gr;ctx.fillRect(0,0,VW,VH)}
+ if(fade>0){ctx.fillStyle=`rgba(220,224,228,${fade})`;ctx.fillRect(0,0,VW,VH)}
+ // подписи мест рядом
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.font='italic 15px Oranienbaum, Georgia, serif';ctx.textAlign='center';
+ for(const p of POI){const d=Math.hypot(p.x*T-S.px,p.y*T-S.py)/T;if(d<9){ctx.fillStyle=`rgba(236,228,207,${Math.min(.85,(9-d)/4)})`;ctx.fillText(p.n,(p.x*T-cx)*zoom,(p.y*T-cy)*zoom-18)}}
+ // HUD
+ $('#clock').textContent=`День ${S.day} · ${fmt(S.t)}`;
+ const br=raised()?'мосты разведены':(h>=0.5&&h<1)?'скоро разведут мосты':'';$('#wx').textContent=WX[S.wx]+(br?' · '+br:'')+(RIDER.on?' · Всадник не спит':'');
+ $('#mSan b').style.width=S.san+'%';$('#mDamp b').style.width=S.damp+'%';$('#mStam b').style.width=(has('feather')?100:S.stam)+'%';
+ $('#coins').textContent=`Копейки: ${S.coins}`+(S.items.pyshka?` · горячее: ${S.items.pyshka}`:'')+(S.items.key?` · ключ моста: ${S.items.key}`:'');
+ const cp=$('#compass');if(has('nose')){const tgt=target();if(tgt){cp.style.display='grid';cp.querySelector('svg').style.transform=`rotate(${Math.atan2(tgt[1]-S.py,tgt[0]-S.px)+Math.PI/2}rad)`}}else cp.style.display='none';
+}
+function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:'sphinx',bird:'chizhik',ship:'lamp'};let best=null,bd=1e9;
+ for(const k of AK){if(S.arts[k])continue;let p=k==='nose'?(NOSE.on?[NOSE.x,NOSE.y]:null):[npc(map[k]).x,npc(map[k]).y];if(!p)continue;const d=Math.hypot(p[0]-S.px,p[1]-S.py);if(d<bd){bd=d;best=p}}
+ if(!best){const n=npc('gun');best=[n.x,n.y]}return best}
+
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(S){update(dt);render(t)}requestAnimationFrame(loop)}
+
+function startNew(){S=fresh();disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
+ setTimeout(()=>say('Сенатская площадь','<em>Ты стоишь у Медного всадника. Мелкий дождь. Где-то бьют часы.</em> Ты уже пробовал уйти из этого города. Не вышло. Попробуй ещё раз — или поищи тех, кто знает его тайны. Говорят, на Первой линии Васильевского живёт кот, который знает всё.'),400)}
+function cont(){if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
+$('#bNew').onclick=()=>{audio();startNew()};$('#bCont').onclick=()=>{audio();cont()};
+try{if(localStorage.getItem(SAVE))$('#bCont').hidden=false}catch(e){}
+addEventListener('pagehide',()=>{if(S)save()});
+
+initFolk();placeNose();resize();
+S=fresh();spawnCoins();drawArts();
+const fontsReady=Promise.race([document.fonts?document.fonts.load('20px Oranienbaum'):Promise.resolve(),new Promise(r=>setTimeout(r,1500))]);
+fontsReady.then(()=>{drawStatic();requestAnimationFrame(loop)});
+window.__dbg={get S(){return S},g,W,H,T,stat,NPC,BR,RIDER,NOSE,startNew,set paused(v){paused=v}};
+}
+</script>
+</body>
+</html>
