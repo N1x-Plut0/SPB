@@ -78,6 +78,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 #tbtn button{width:64px;height:64px;border-radius:50%;font:700 15px "PT Sans";color:var(--ink);background:rgba(10,16,23,.6);border:1px solid var(--gold);touch-action:none}
 @media (pointer:coarse){#touch{display:block}#prompt{bottom:200px}}
 @media(max-width:600px){#mini{width:112px;height:112px;top:auto;bottom:200px;left:12px;right:auto}#trk{max-width:200px}header p{display:none}#tl{min-width:0;padding:6px 8px}#arts div{width:28px;height:28px}#arts svg{width:18px;height:18px}#arts{top:auto;bottom:200px;right:8px;flex-direction:column}}
+#bAuto{grid-column:1/-1;margin-top:6px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(217,169,60,.6);background:rgba(30,26,18,.75);color:#ffcf4a;font:600 13px 'PT Sans',sans-serif;cursor:pointer;pointer-events:auto}#bAuto.on{background:#d9a93c;color:#1a1405}
 </style>
 </head>
 <body>
@@ -99,6 +100,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
     <div class="meter" id="mStam"><span>Дыхание</span><i><b></b></i></div>
     <div id="coins">Копейки: 0</div>
     <div id="trk"><svg id="trkA" viewBox="0 0 24 24"><path d="M12 2l6 17-6-4-6 4z" fill="currentColor"/></svg><div><b id="trkT">Цель</b><span id="trkD"></span></div></div>
+    <button type="button" id="bAuto">Идти к цели · G</button>
   </div>
   <div class="hud" id="arts"></div>
   <canvas class="hud" id="mini" width="170" height="170" title="Мини-карта: нажми, чтобы открыть большую"></canvas>
@@ -106,7 +108,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
   <div class="hud" id="prompt"></div>
   <div class="hud" id="toast"></div>
   <div id="dlg" hidden><div id="dwho"></div><div id="dtext"></div><div id="dextra"></div><div id="dch"></div></div>
-  <div id="touch"><div id="stick"><div id="knob"></div></div><div id="tbtn"><button id="tRun" type="button">Бег</button><button id="tAct" type="button">E</button></div></div>
+  <div id="touch"><div id="stick"><div id="knob"></div></div><div id="tbtn"><button id="tAuto" type="button">Идти</button><button id="tRun" type="button">Бег</button><button id="tAct" type="button">E</button></div></div>
 
   <div class="ov" id="title">
     <div class="card">
@@ -114,7 +116,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
       <p>Ты приехал на три дня — посмотреть, как разводят мосты. Сколько прошло с тех пор, по часам не понять: каждый раз, когда ты уходишь за черту города, туман выводит тебя обратно на Сенатскую площадь, к Медному всаднику.</p>
       <p>В кармане — билет на «Красную стрелу». Кассиры смеются: все поезда идут только в Петербург.</p>
       <p>Город построен на болоте и на снах. Говорят, у него семь тайн, рассыпанных по островам. Кто соберёт все семь и придёт в полдень к пушке Петропавловской крепости — сможет с Городом договориться.</p>
-      <p class="keys">WASD или ↑↓ — идти · ←→ или мышь — камера · колесо — приблизить · Shift — бежать · Esc — пауза и настройки. Золотой ромб всегда ведёт к ближайшей цели · E или пробел — говорить · M — карта · J — журнал. С часу до пяти ночи мосты разведены. С полуночи не попадайся Всаднику.</p>
+      <p class="keys">WASD или стрелки — идти · мышь (потяни) или Q / R — повернуть камеру · колесо — приблизить · Shift — бежать · G — идти к цели самому · Esc — пауза и настройки. Золотой ромб всегда ведёт к ближайшей цели · E или пробел — говорить · M — карта · J — журнал. С часу до пяти ночи мосты разведены. С полуночи не попадайся Всаднику.</p>
       <div class="row"><button class="btn gold" id="bNew" type="button">Новая игра</button><button class="btn" id="bCont" type="button" hidden>Продолжить</button></div>
     </div>
   </div>
@@ -361,8 +363,7 @@ const RIDER={x:0,y:0,tx:0,ty:0,on:false,home:null,ff:null,ffT:0,cool:0};
 /* Прохожие */
 const FOLK=[];
 const PH=['Не подъезд, а парадная. Запомни.','Поребрик, молодой человек. Не бордюр — поребрик.','Опять дождь. А вчера был дождь. И завтра.','Мосты разведут — и до утра не попадёшь домой. Если у тебя есть дом.','Говорят, по ночам Всадник сходит с камня.','Я тоже когда-то пытался уехать. Давно. Не помню, откуда.','Шаверма у метро — лучшая в городе. Только не спрашивай, у какого метро.','Видели нос в мундире? Важный такой, на Невском.','Дворы-колодцы — это чтобы небо было поближе.','В полдень пушка бьёт. Город сверяет часы.','Ты не местный? Здесь все не местные. Вначале.','Сфинксы задают вопросы. Отвечай честно — они знают.','Ночью у Калинкина моста шинели срывают. Одевайся теплее.','Кот на первой линии всё знает. Только не все его понимают.','Если долго идти по Невскому, выйдешь снова на Невский.'];
-function initFolk(){FOLK.length=0;let n=0;while(FOLK.length<64&&n<5000){n++;const x=2+Math.floor(Math.random()*(W-4)),y=2+Math.floor(Math.random()*(H-4));const t=g[I(x,y)];if(t===STREET||t===EMB||t===SQUARE||t===PARK){const ty=PTW_[Math.floor(Math.random()*PTW_.length)];FOLK.push({x:(x+.5)*T,y:(y+.5)*T,tx:x,ty:y,dir:[1,0],sp:20+Math.random()*16,type:ty,night:Math.random()<PNIGHT[ty],ph:Math.floor(Math.random()*20)})}}}
-const PNIGHT=[.2,0,.6,.6,.3,.4,.2,.7,.3,.2],PTW_=[0,0,0,1,1,2,2,2,3,3,3,4,4,5,6,7,7,8,8,9,9];
+function initFolk(){FOLK.length=0;let n=0;while(FOLK.length<64&&n<5000){n++;const x=2+Math.floor(Math.random()*(W-4)),y=2+Math.floor(Math.random()*(H-4));const t=g[I(x,y)];if(t===STREET||t===EMB||t===SQUARE||t===PARK){const PW=PTYPES.flatMap((p,i)=>Array(p.w).fill(i));const ty=PW[Math.floor(Math.random()*PW.length)];FOLK.push({x:(x+.5)*T,y:(y+.5)*T,tx:x,ty:y,dir:[1,0],sp:(ty===1?14:20)+Math.random()*14,type:ty,night:Math.random()<PTYPES[ty].night,ph:Math.floor(Math.random()*20),wait:0})}}}
 /* Монетки */
 let COINS=[];
 function spawnCoins(){COINS=COINS.filter(c=>!c.got);let n=0;while(COINS.length<26&&n<5000){n++;const x=2+Math.floor(Math.random()*(W-4)),y=2+Math.floor(Math.random()*(H-4));const t=g[I(x,y)];if(t===STREET||t===EMB||t===SQUARE||t===PARK)COINS.push({x:(x+.5)*T,y:(y+.5)*T})}}
@@ -466,7 +467,7 @@ const keys={};let actQ=false;
 addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
  if(!$('#pauseov').hidden){if(k==='escape')togglePause();return}
  if(dlgOpen){if(k==='escape'){const i=dlgC.findIndex(c=>/^(Уйти|Не сегодня|Нет, пойду|Остаться наверху|Дальше)/.test(c.t));if(i>=0)pick(i);else if(dlgC.length===1)pick(0);return}if(/^[1-9]$/.test(k)){pick(+k-1);e.preventDefault()}else if((k==='enter'||k==='e'||k==='у'||k===' ')){if(CHZ.on)pick(0);else if(dlgC.length===1)pick(0);e.preventDefault()}return}
- if(k==='m'||k==='ь'){toggleMap();return}if(k==='j'||k==='о'){toggleJour();return}
+ if(k==='m'||k==='ь'){toggleMap();return}if(k==='g'||k==='п'){toggleAuto();return}if(k==='j'||k==='о'){toggleJour();return}
  if(k==='escape'){if(!$('#mapov').hidden||!$('#jourov').hidden){$('#mapov').hidden=true;$('#jourov').hidden=true;paused=false}else togglePause();return}
  if(k==='e'||k==='у'||k===' '||k==='enter'){actQ=true;e.preventDefault()}
  keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault()});
@@ -477,6 +478,7 @@ const stick={x:0,y:0,id:null},tRun={on:false};
  st.addEventListener('pointerdown',e=>{audio();stick.id=e.pointerId;st.setPointerCapture(e.pointerId);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)mv(e)});
  const up=()=>{stick.id=null;stick.x=stick.y=0;kn.style.transform=''};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
  $('#tAct').addEventListener('pointerdown',e=>{audio();e.preventDefault();if(dlgOpen){if(CHZ.on||dlgC.length===1)pick(0)}else actQ=true});
+ $('#tAuto').addEventListener('pointerdown',e=>{e.preventDefault();audio();toggleAuto()});
  $('#tRun').addEventListener('pointerdown',e=>{e.preventDefault();tRun.on=!tRun.on;$('#tRun').style.background=tRun.on?'rgba(217,169,60,.5)':''})}
 
 /* ---------- Карта и журнал ---------- */
@@ -503,6 +505,7 @@ function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dl
  <p class="keys">Копейки: ${S.coins} · Горячее с собой: ${S.items.pyshka} · Ключи от мостов: ${S.items.key} · Попыток уйти из города: ${S.attempts}</p>
  <h3>Записки о городе</h3>${S.lore.length?S.lore.map(l=>`<div class="lore"><b>${l.n}.</b> ${l.f}</div>`).join(''):'<p class="keys">Пока пусто. Гуляй — город сам расскажет о себе.</p>'}
  <div class="row"><button class="btn" id="bJc" type="button">Закрыть · J</button></div>`;$('#bJc').onclick=toggleJour;$('#jour').querySelectorAll('[data-trk]').forEach(b=>b.onclick=()=>{S.track=b.dataset.trk||null;S.wp=null;goalNow=curGoal();toggleJour();toast(S.track?'Стрелка ведёт: '+goalNow.t:'Стрелка ведёт к ближайшей цели.')})}
+$('#bAuto').onclick=()=>{audio();toggleAuto()};
 $('#bMenu').onclick=()=>{audio();togglePause()};$('#bMap').onclick=()=>{audio();if($('#title').hidden)toggleMap()};$('#bJour').onclick=()=>{audio();if($('#title').hidden)toggleJour()};
 $('#mapov').onclick=e=>{if(e.target.id==='mapov')toggleMap()};
 $('#mapc').addEventListener('click',e=>{const c=$('#mapc'),r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const[a,b]=nearWalk(Math.floor(x),Math.floor(y));
@@ -511,7 +514,7 @@ $('#mapc').addEventListener('click',e=>{const c=$('#mapc'),r=c.getBoundingClient
 let camSnap=true;
 /* ---------- Удобство: настройки, цели, мини-карта, метро ---------- */
 const SETK='petlya3d-settings';
-const SET=Object.assign({q:'high',ts:1,autocam:true,sound:true,tips:true},(()=>{try{return JSON.parse(localStorage.getItem(SETK))||{}}catch(e){return{}}})());
+const SET=Object.assign({q:'high',ts:1,autocam:true,sound:true,tips:true,route:true},(()=>{try{return JSON.parse(localStorage.getItem(SETK))||{}}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem(SETK,JSON.stringify(SET))}catch(e){}applySet()}
 function applySet(){if(!R3)return;const q=SET.q;sun.castShadow=q!=='low';sun.shadow.mapSize.set(q==='high'?2048:1024,q==='high'?2048:1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
  DPRMAX=q==='high'?2:q==='mid'?1.25:1;resize()}
@@ -567,7 +570,7 @@ function updTracker(){const g=goalNow;const el=$('#trk');if(!g){el.style.display
  const dx=g.p[0]-S.px,dz=g.p[1]-S.py,fx=Math.sin(CAM.yaw),fz=Math.cos(CAM.yaw);const a=Math.atan2(dx*-Math.cos(CAM.yaw)+dz*Math.sin(CAM.yaw),dx*fx+dz*fz);$('#trkA').style.transform=`rotate(${a}rad)`;
  if(S.wp&&Math.hypot(dx,dz)<2*T){S.wp=null;toast('Ты на месте.')}}
 /* подсказки и предупреждения */
-const TIPS=[[3,'Мышь или стрелки ← → — повернуть камеру, колесо — приблизить. Esc — меню и настройки.'],[18,'Золотой ромб над городом и стрелка слева — твоя текущая цель. В журнале (J) можно выбрать другую.'],[40,'Блестит на мостовой — это копейки. На них покупают пышки, жетоны метро и удачу у Чижика.'],[70,'Красная буква «М» — метро. Найди две станции, и между ними можно ездить за жетон.'],[100,'Устал или промок? В кафе можно посидеть и переждать время до нужного часа.']];
+const TIPS=[[3,'Не знаешь, куда идти? Нажми G (или кнопку «Идти к цели») — герой сам пойдёт по золотой дорожке. Любая клавиша движения — стоп.'],[18,'Золотой ромб над городом и стрелка слева — твоя текущая цель. В журнале (J) можно выбрать другую.'],[40,'Блестит на мостовой — это копейки. На них покупают пышки, жетоны метро и удачу у Чижика.'],[70,'Красная буква «М» — метро. Найди две станции, и между ними можно ездить за жетон.'],[100,'Устал или промок? В кафе можно посидеть и переждать время до нужного часа.']];
 const warn={};
 function nagging(dt){S.playT=(S.playT||0)+dt;if(SET.tips){S.tipI=S.tipI||0;if(S.tipI<TIPS.length&&S.playT>TIPS[S.tipI][0]){toast(TIPS[S.tipI][1]);S.tipI++}}
  const chk=(k,cond,txt)=>{if(cond&&!warn[k]){warn[k]=1;toast(txt)}else if(!cond)warn[k]=0};
@@ -576,6 +579,22 @@ function nagging(dt){S.playT=(S.playT||0)+dt;if(SET.tips){S.tipI=S.tipI||0;if(S.
  const m=S.t;chk('rider',m>=1410&&m<1440,'Полночь близко. С 0:00 до 5:00 по городу скачет Медный всадник — держись подальше от Сенатской.');
  chk('bridges',m>=40&&m<60,'Через 20 минут разведут мосты. Если ночевать на другом острове — поторопись.');
  chk('metro',m>=20&&m<30,'Метро закрывается в 0:30.')}
+/* маршрут до цели и автоходьба */
+const AUTO={on:false},ROUTE={path:null,i:0,t:0,key:''};
+function findPath(gx,gy){const sx=Math.floor(S.px/T),sy=Math.floor(S.py/T);[gx,gy]=nearWalk(gx,gy);const s0=I(sx,sy),e=I(gx,gy);if(!walk(s0))return null;
+ const prev=new Int32Array(W*H).fill(-1);const q=[s0];prev[s0]=s0;
+ for(let h=0;h<q.length;h++){const i=q[h];if(i===e)break;const x=i%W,y=i/W|0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(prev[j]<0&&walk(j)&&g[j]!==EDGE){prev[j]=i;q.push(j)}}}
+ if(prev[e]<0)return null;const P=[];for(let i=e;i!==s0;i=prev[i])P.push(i);P.reverse();return P}
+const clearLine=(ax,ay,bx,by)=>{const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/4);for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;for(const[ox,oy]of[[-4,-4],[4,-4],[-4,4],[4,4]])if(!walkXY(Math.floor((x+ox)/T),Math.floor((y+oy)/T)))return false}return true};
+function routeTick(dt){ROUTE.t-=dt;const g0=goalNow;if(!g0){ROUTE.path=null;return}const key=Math.floor(g0.p[0]/T)+','+Math.floor(g0.p[1]/T)+','+raised();
+ if(ROUTE.t<=0||key!==ROUTE.key){ROUTE.t=.6;ROUTE.key=key;ROUTE.path=findPath(Math.floor(g0.p[0]/T),Math.floor(g0.p[1]/T));ROUTE.i=0;ROUTE.dirty=true}
+ const P=ROUTE.path;if(!P)return;while(ROUTE.i<P.length-1){const c=P[ROUTE.i];if(Math.hypot((c%W+.5)*T-S.px,((c/W|0)+.5)*T-S.py)<T*.9){ROUTE.i++;ROUTE.dirty=true}else break}}
+function autoSteer(){const P=ROUTE.path,g0=goalNow;if(!g0)return null;if(Math.hypot(g0.p[0]-S.px,g0.p[1]-S.py)<1.5*T){toast('Пришли: '+g0.t+'.');return null}
+ if(!P){toast(raised()?'Мосты разведены — туда сейчас не пройти.':'Туда не пройти.');return null}if(!P.length)return null;
+ let tgt=P[ROUTE.i];for(let k=Math.min(P.length-1,ROUTE.i+6);k>ROUTE.i;k--){const c=P[k];if(clearLine(S.px,S.py,(c%W+.5)*T,((c/W|0)+.5)*T)){tgt=P[k];break}}
+ const dx=(tgt%W+.5)*T-S.px,dy=((tgt/W|0)+.5)*T-S.py,d=Math.hypot(dx,dy)||1;return[dx/d,dy/d]}
+function toggleAuto(){if(!S||paused||dlgOpen)return;AUTO.on=!AUTO.on;if(AUTO.on){goalNow=curGoal();ROUTE.t=0;if(!goalNow){AUTO.on=false;toast('Сейчас идти некуда.')}else toast('Идём: '+goalNow.t+'. Любая клавиша движения — остановиться.')}updAutoBtn()}
+function updAutoBtn(){const b=$('#bAuto');if(b){b.classList.toggle('on',AUTO.on);b.textContent=AUTO.on?'Стоп · G':'Идти к цели · G'}const t=$('#tAuto');if(t)t.style.background=AUTO.on?'rgba(217,169,60,.5)':''}
 /* меню паузы */
 function togglePause(force){const o=$('#pauseov');if(!o.hidden&&force!==true){o.hidden=true;paused=dlgOpen;return}
  if(!$('#title').hidden||!$('#endov').hidden)return;$('#mapov').hidden=true;$('#jourov').hidden=true;o.hidden=false;paused=true;drawPause()}
@@ -584,8 +603,9 @@ function drawPause(){const opt=(k,v,t)=>`<button type="button" class="btn ${SET[
  <h3>Графика</h3><div class="row">${opt('q','high','Высокая')}${opt('q','mid','Средняя')}${opt('q','low','Низкая, без теней')}</div>
  <h3>Время в городе</h3><div class="row">${opt('ts',1,'Обычное: сутки за 12 минут')}${opt('ts',.5,'Медленное: сутки за 24 минуты')}</div>
  <h3>Камера</h3><div class="row">${opt('autocam',true,'Сама заходит за спину')}${opt('autocam',false,'Только вручную')}</div>
+ <h3>Дорожка к цели на мостовой</h3><div class="row">${opt('route',true,'Показывать')}${opt('route',false,'Скрыть')}</div>
  <h3>Звук и подсказки</h3><div class="row">${opt('sound',true,'Звук вкл')}${opt('sound',false,'Звук выкл')}${opt('tips',true,'Подсказки вкл')}${opt('tips',false,'Подсказки выкл')}</div>
- <h3>Управление</h3><p class="keys">WASD или ↑↓ — идти · Shift — бег · ← → или мышь — камера · колесо — приблизить · E или пробел — говорить · 1–4 — выбрать ответ · M — карта (нажми на неё, чтобы поставить отметку) · J — журнал и выбор цели · Esc — пауза.</p>
+ <h3>Управление</h3><p class="keys">WASD или стрелки — идти · Shift — бег · мышь или Q / R — камера · колесо — приблизить · G — идти к цели · E или пробел — говорить · 1–4 — выбрать ответ · M — карта (нажми на неё, чтобы поставить отметку) · J — журнал и выбор цели · Esc — пауза.</p>
  <div class="row"><button class="btn gold" type="button" id="pCont">Продолжить</button><button class="btn" type="button" id="pSave">Сохранить</button><button class="btn" type="button" id="pNew">Начать заново</button></div>`;
  $('#pausec').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;SET[k]=v;saveSet();drawPause()});
  $('#pCont').onclick=()=>togglePause();$('#pSave').onclick=()=>{save();toast('Сохранено.');togglePause()};
@@ -621,15 +641,21 @@ function update(dt){
  const h=S.t/60;
  const tot=S.day*1440+S.t;if(S.wxT<1440)S.wxT+=S.day*1440;if(tot>=S.wxT){const r=Math.random();S.wx=r<.45?'rain':r<.7?'fog':r<.85?'snow':'clear';S.wxT=tot+180+Math.random()*120;toast({rain:'Начинается дождь.',fog:'С залива наползает туман.',clear:'Выглянуло солнце! Петербуржцы щурятся с недоверием.',snow:'Пошёл мокрый снег.'}[S.wx])}
  // движение
- let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
- const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
- P.inF=my<-.4&&Math.abs(mx)<.7;
+ let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
+ let m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+ if(m>.1&&AUTO.on){AUTO.on=false;updAutoBtn()}
+ P.inF=my<-.2&&Math.abs(mx)<.8;
  {const fx=Math.sin(CAM.yaw),fz=Math.cos(CAM.yaw),rx=-Math.cos(CAM.yaw),rz=Math.sin(CAM.yaw);const vx=-my*fx+mx*rx,vz=-my*fz+mx*rz;mx=vx;my=vz}
+ routeTick(dt);
+ if(AUTO.on&&m<=.1){const st=autoSteer();if(st){mx=st[0];my=st[1];m=1;P.inF=true}else{AUTO.on=false;updAutoBtn()}}
  const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1&&(S.stam>2||has('feather'));
- const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*20);else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
+ const sp=runK?115:68;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*11);else S.stam=Math.min(100,S.stam+dt*(m>.1?14:22));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
- const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;return true};
- const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny;
+ const r=4,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;return true};
+ const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;const okX=tryMove(nx,S.py);if(okX)S.px=nx;const okY=tryMove(S.px,ny);if(okY)S.py=ny;
+ {const st=sp*dt*.8,ccx=(Math.floor(S.px/T)+.5)*T,ccy=(Math.floor(S.py/T)+.5)*T;// скольжение у углов: подтягивает к середине прохода
+  if(!okX&&Math.abs(mx)>.2){const ny2=S.py+clamp(ccy-S.py,-st,st);if(tryMove(S.px,ny2))S.py=ny2}
+  if(!okY&&Math.abs(my)>.2){const nx2=S.px+clamp(ccx-S.px,-st,st);if(tryMove(nx2,S.py))S.px=nx2}}
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
  for(let dy=-3;dy<=3;dy++)for(let dx=-4;dx<=4;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
@@ -642,9 +668,9 @@ function update(dt){
  for(const p of POI)if(!S.seen[p.id]&&Math.hypot(p.x*T-S.px,p.y*T-S.py)<6*T){addLore(p.id,p.n,p.f);toast('Новое место: '+p.n+' (в журнале)')}
  // сырость и рассудок
  const night=h>=22||h<5;let warm=NPC.some(n=>n.k==='shop'&&n.when(h)&&Math.hypot(n.x-S.px,n.y-S.py)<3*T);
- let dd={rain:.7,fog:.4,snow:.9,clear:-.4}[S.wx]+(night?.25:0);if(has('coat')&&dd>0)dd*=.5;if(warm)dd=-4;S.damp=clamp(S.damp+dd*dt,0,100);
- let ds=(S.wx==='clear'&&!night?.35:0)-(night?.12:0)-(S.wx==='fog'?.15:0)-(S.damp>70?.5:0)+(warm?1:0);
- const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;S.san=clamp(S.san+ds*dt,0,100);
+ let dd={rain:.42,fog:.25,snow:.55,clear:-.5}[S.wx]+(night?.15:0);if(has('coat')&&dd>0)dd*=.5;if(warm)dd=-4;S.damp=clamp(S.damp+dd*dt,0,100);
+ let ds=(S.wx==='clear'&&!night?.35:.04)-(night?.07:0)-(S.wx==='fog'?.08:0)-(S.damp>85?.3:0)+(warm?1.5:0);
+ const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=1.2;S.san=clamp(S.san+ds*dt,0,100);
  if(S.san<=0){S.faints++;S.san=60;S.damp=30;teleportHome('Ты теряешь сознание… и приходишь в себя на скамейке у Сенатской. Утро.',8*60);addLore('faint','Обморок','Когда рассудок кончается, Город возвращает тебя к Медному всаднику. Пышки, кофе и редкое солнце помогают держаться.')}
  // Нос
  const noseDay=h>=9&&h<19&&!has('nose');if(noseDay&&!NOSE.on){NOSE.on=true;placeNose()}if(!noseDay)NOSE.on=false;
@@ -661,14 +687,14 @@ function update(dt){
   if(rd<.8&&RIDER.cool<=0){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
    else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
  // прохожие
- for(const p of FOLK){if(night&&!p.night)continue;moveEnt(p,p.sp,dt,wander)}
+ for(const p of FOLK){if(night&&!p.night)continue;if(Math.hypot(p.x-S.px,p.y-S.py)<1.7*T)p.wait=1.2;if(p.wait>0){p.wait-=dt;continue}moveEnt(p,p.sp,dt,wander)}
  // взаимодействие
  let best=null,bd=1.9*T;const cand=[];
  NPC.forEach(n=>{if(n.when(h))cand.push({x:n.x,y:n.y,label:n.n,f:()=>TALK[n.id]()})});
  if(S.f.lamp&&!has('ship'))NLAMP.forEach((l,i)=>{if(!S.lamps[i])cand.push({x:l.x,y:l.y,label:'зажечь фонарь',f:()=>{S.lamps[i]=1;tone(880,.3,'triangle',.06);toast(`Фонарь зажжён: ${S.lamps.filter(Boolean).length}/6`)}})});
  if(raised()&&S.items.key>0)BR.forEach(b=>{if(b.d&&!b.forced)cand.push({x:b.cx*T,y:b.cy*T,r:Math.max(b.tiles.length/2,4)*T/1.4,label:'свести '+b.n+' ключом',f:()=>{S.items.key--;b.forced=true;toast(b.n+' сведён до утра.')}})});
  METRO.forEach(st=>cand.push({x:st.x,y:st.y,label:'метро «'+st.n+'»',f:()=>metroMenu(st)}));
- for(const p of FOLK){if(night&&!p.night)continue;const ty=PTYPES[p.type];cand.push({x:p.x,y:p.y,label:'заговорить: '+ty.n.toLowerCase(),f:()=>say(ty.n,ty.ph[p.ph%ty.ph.length])})}
+ if(!cand.some(c=>Math.hypot(c.x-S.px,c.y-S.py)<(c.r||bd)))for(const p of FOLK){if(night&&!p.night)continue;const ty=PTYPES[p.type];cand.push({x:p.x,y:p.y,label:'заговорить: '+ty.n.toLowerCase(),f:()=>say(ty.n,ty.ph[p.ph%ty.ph.length])})}
  for(const c of cand){const d=Math.hypot(c.x-S.px,c.y-S.py);if(d<(c.r||bd)&&(!best||d<best.d)){best={...c,d}}}
  curBest=best||null;const pr=$('#prompt');if(best){pr.style.display='block';pr.textContent='E — '+best.label}else pr.style.display='none';
  if(actQ&&best){best.f()}actQ=false;
@@ -679,13 +705,13 @@ function update(dt){
 const U=2,K=U/T;
 const cv=$('#cv'),ovc=$('#ov'),oc=ovc.getContext('2d');
 let VW=0,VH=0,DPR=1;
-const CAM={yaw:Math.PI,pitch:.95,dist:15};
+const CAM={yaw:Math.PI,pitch:.62,dist:11};
 const P={face:0,anim:0,moving:false,run:false};
 let skyM,glowL,glowN,glowS,roofIm,groundMat;
 let R3,scene,cam,sun,hemi,plight,rlight,waterMat,winMat,roofMat,bulbMat,nevBulbMat,rain,snow,fogWalls=[];
 let bIm=null,FM=[],BIMS=[],chimIm=null,cutSet=new Set();const bMesh=new Int8Array(W*H),bLoc=new Int32Array(W*H),chimOf=new Int32Array(W*H).fill(-1);const bIdx=new Int32Array(W*H).fill(-1),bH=new Float32Array(W*H);
 const LPOOL=[],FOLKM=[],NPCM={},COINM=[],NLAMPM=[],BRM=[];
-let playerM,noseM,riderM,pedM,goalM,ringM;const camT=new THREE.Vector3();let goalT=0;
+let routeM,playerM,noseM,riderM,pedM,goalM,ringM;const camT=new THREE.Vector3();let goalT=0;
 const V=(x,z)=>new THREE.Vector3(x*K,0,z*K);
 const lam=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
 let collectLM=false;const LMM=[],rayc=new THREE.Raycaster();let fadedLM=new Set();
@@ -872,119 +898,170 @@ function buildBridges(){BR.forEach(b=>{if(!b.d)return;const xs=b.tiles.map(i=>i%
  BRM.push({b,leaves,ang:0})})}
 const SPH=(r,w,h,a,b,c,d)=>new THREE.SphereGeometry(r,w||14,h||10,a||0,b==null?Math.PI*2:b,c||0,d==null?Math.PI:d);
 /* ---------- Люди ---------- */
-const GEO={},MATC={};
-const geo=(k,f)=>GEO[k]||(GEO[k]=f());
-const mt=(c)=>MATC[c]||(MATC[c]=new THREE.MeshLambertMaterial({color:c}));
-let stripeMat=null;
-function stripes(){if(stripeMat)return stripeMat;const c=document.createElement('canvas');c.width=16;c.height=32;const x=c.getContext('2d');x.fillStyle='#f4f4f4';x.fillRect(0,0,16,32);x.fillStyle='#1f3b7a';for(let y=0;y<32;y+=8)x.fillRect(0,y,16,4);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return stripeMat=new THREE.MeshLambertMaterial({map:t})}
+let HMAT=null;
+const LATHE={};
+function dense(pts){const o=[pts[0]];for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,d]=pts[i];const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.022));for(let k=1;k<=n;k++)o.push([a+(c-a)*k/n,b+(d-b)*k/n])}return o}
+function lathe(key,pts){return LATHE[key]||(LATHE[key]=new THREE.LatheGeometry(dense(pts).map(([r,y])=>new THREE.Vector2(r,y)),18))}
+const GC={};const G=(k,f)=>GC[k]||(GC[k]=f());
+// сборщик: много деталей → одна геометрия с цветами вершин
+function PB(){const L=[];const e=new THREE.Euler(),q=new THREE.Quaternion(),v=new THREE.Vector3(),s=new THREE.Vector3();
+ return{add(geo,col,x,y,z,rx,ry,rz,sx,sy,sz,cf){e.set(rx||0,ry||0,rz||0);q.setFromEuler(e);v.set(x||0,y||0,z||0);s.set(sx||1,sy==null?(sx||1):sy,sz==null?(sx||1):sz);L.push({geo,col,m:new THREE.Matrix4().compose(v,q,s),cf})},
+  build(){if(!L.length)return null;const P=[],N=[],C=[],c=new THREE.Color(),c2=new THREE.Color();
+   for(const it of L){const g=it.geo.index?it.geo.toNonIndexed():it.geo.clone();const op=g.attributes.position.array.slice();g.applyMatrix4(it.m);const p=g.attributes.position.array,n=g.attributes.normal.array;c.set(it.col);
+    for(let i=0;i<p.length;i+=3){P.push(p[i],p[i+1],p[i+2]);N.push(n[i],n[i+1],n[i+2]);if(it.cf){c2.set(it.cf(op[i],op[i+1],op[i+2])||it.col);C.push(c2.r,c2.g,c2.b)}else C.push(c.r,c.g,c.b)}g.dispose()}
+   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return bg}}}
+const PROF={
+ jacket:[[0,-.15],[.17,-.15],[.18,-.05],[.168,.1],[.19,.3],[.205,.44],[.19,.5],[.13,.55],[.07,.575],[0,.575]],
+ coat:[[0,-.58],[.255,-.58],[.235,-.35],[.2,-.08],[.178,.1],[.195,.3],[.21,.44],[.195,.5],[.13,.55],[.07,.575],[0,.575]],
+ parka:[[0,-.26],[.215,-.26],[.225,-.12],[.2,-.02],[.215,.12],[.2,.2],[.23,.32],[.235,.44],[.215,.51],[.14,.57],[.08,.59],[0,.59]],
+ dress:[[0,-.84],[.31,-.84],[.28,-.55],[.23,-.15],[.19,.08],[.2,.3],[.215,.44],[.2,.5],[.13,.55],[.07,.575],[0,.575]],
+ tee:[[0,-.12],[.165,-.12],[.17,-.02],[.16,.12],[.182,.3],[.2,.44],[.19,.5],[.12,.55],[.065,.57],[0,.57]],
+};
+// одежда только чёрная, серая и коричневая: тёплые цвета → коричневые, остальные → серые той же светлоты
+const CLOTHK=['top','pants','shoes','boots','sleeve','scarf','hatC','backC','vest','gloves','phonesC','pom','umb','tie'];
+function cloth(c){if(typeof c!=='string')return c;const col=new THREE.Color(c),h={};col.getHSL(h);let l=h.l;
+ if(h.s>.18&&(h.h<.16||h.h>.93))col.setHSL(.07,.38,clamp(l*.75,.1,.42));else col.setHSL(0,0,clamp(l*.85,.07,.72));return'#'+col.getHexString()}
 function makeHuman(o){
- const gr=new THREE.Group();
- const gm=o.ghost?new THREE.MeshBasicMaterial({color:o.ghost,transparent:true,opacity:.5,depthWrite:false}):null;
- const M=c=>gm||mt(c);
- const add=(g,m,x,y,z,par,sh)=>{const ms=new THREE.Mesh(g,m);ms.position.set(x,y,z);ms.castShadow=sh!==false&&!o.ghost;(par||gr).add(ms);return ms};
- const skin=M(o.skin||'#e8c4a2'),coat=M(o.coat||'#333'),pants=M(o.pants||'#26262c'),shoe=M('#1a1716'),hairM=M(o.hairC||'#3a2a1e');
- // ноги
- const legs=[-1,1].map(s=>{const pv=new THREE.Group();pv.position.set(s*.1,.9,0);gr.add(pv);add(geo('leg',()=>CY(.075,.062,.8,7)),pants,0,-.4,0,pv);add(geo('shoe',()=>BX(.13,.08,.26)),shoe,0,-.84,.05,pv,false);return pv});
+ o=Object.assign({},o);for(const k of CLOTHK)if(o[k])o[k]=cloth(o[k]);
+ if(!HMAT)HMAT=new THREE.MeshLambertMaterial({vertexColors:true});
+ const gr=new THREE.Group();const gi=o.girth||1,H=o.h||1;
+ const skin=o.skin||'#e8c4a2',top=o.top||'#333',pants=o.pants||'#26262c',shoes=o.shoes||'#1a1716',hairC=o.hairC||'#3a2a1e';
+ const mat=o.ghost?new THREE.MeshBasicMaterial({color:o.ghost,transparent:true,opacity:.5,depthWrite:false}):HMAT;
+ const mk=(pb,par,sh)=>{const g=pb.build();if(!g)return null;const m=new THREE.Mesh(g,mat);m.castShadow=sh!==false&&!o.ghost;par.add(m);return m};
+ // таз
+ const hips=new THREE.Group();hips.position.y=.88;gr.add(hips);
+ // ноги: бедро → колено → голень и ботинок
+ const legs=[-1,1].map(s=>{const th=new THREE.Group();th.position.set(s*.088*gi,0,0);hips.add(th);const a=PB();a.add(G('thigh',()=>CY(.078,.064,.44,8)),pants,0,-.22,0,0,0,0,gi,1,gi);mk(a,th);
+  const kn=new THREE.Group();kn.position.y=-.44;th.add(kn);const b=PB();b.add(G('shin',()=>CY(.063,.05,.42,8)),o.boots||pants,0,-.21,0);
+  b.add(G('shoe',()=>SPH(.066,10,7)),o.boots?o.boots:shoes,0,-.42,.045,0,0,0,1,.6,1.9);if(o.sneak)b.add(G('sole',()=>BX(.1,.025,.22)),'#b8b8b8',0,-.455,.045);mk(b,kn);return{th,kn}});
  // корпус
- const torso=new THREE.Group();torso.position.y=.9;gr.add(torso);if(o.stoop)torso.rotation.x=.3;
- add(geo('torso',()=>CY(.21,.17,.64,9)),o.stripes&&!o.ghost?stripes():coat,0,.32,0,torso);
- if(o.stripes&&!o.ghost){[-1,1].forEach(s=>add(geo('lapel',()=>BX(.12,.6,.36)),coat,s*.16,.32,0,torso))}
- if(o.long)add(geo('skirt',()=>CY(.19,o.dress?.42:.29,.6,9)),o.dress?M(o.dressC||o.coat):coat,0,-.22,0,torso);
- if(o.vest)add(geo('vest',()=>CY(.225,.185,.5,9)),M(o.vest),0,.36,0,torso),add(geo('vstripe',()=>CY(.228,.21,.05,9)),M('#e8e8d8'),0,.3,0,torso,false);
- add(geo('shoulders',()=>SPH(.21,10,6,0,Math.PI*2,0,Math.PI/2)),coat,0,.6,0,torso,false);
+ const torso=new THREE.Group();hips.add(torso);if(o.stoop)torso.rotation.x=.32;
+ const t=PB();const st=o.style||'jacket';
+ const stripes=o.stripes?(x,y)=>Math.floor((y+1)*22)%2?'#262626':'#cfcfcf':null;
+ const puff=st==='parka'?(x,y)=>Math.floor((y+1)*8)%2?top:shade(top,.8):null;
+ t.add(lathe(st,PROF[st]),top,0,0,0,0,0,0,gi,1,gi*.78,stripes||puff);
+ if(st==='coat'||st==='dress')t.add(G('placket',()=>BX(.02,.6,.01)),shade(top,.7),0,.14,.165*gi);
+ if(st==='coat')[-.06,.06].forEach(x=>[.05,.2,.35].forEach(y=>t.add(G('btn',()=>SPH(.013,5,4)),'#1a1a1a',x,y,.16*gi)));
+ t.add(G('neck',()=>CY(.048,.056,.12,8)),skin,0,.6,0);
+ if(o.vest){t.add(lathe('vest',[[0,.0],[.205,.0],[.205,.18],[.22,.3],[.23,.44],[0,.44]]),o.vest,0,0,0,0,0,0,gi*1.02,1,gi*.8,(x,y)=>(y>.15&&y<.21)||(y>.31&&y<.37)?'#c8c8c8':o.vest)}
+ if(o.collar){t.add(G('guys',()=>new THREE.BoxGeometry(.34,.2,.02,1,20,1)),'#2e2e2e',0,.47,-.15*gi,.25,0,0,1,1,1,(x,y)=>(Math.abs(y+.08)<.012||Math.abs(y+.04)<.012)?'#cfcfcf':'#2e2e2e')}
+ if(o.scarf){t.add(G('scarf',()=>new THREE.TorusGeometry(.085,.04,7,14).rotateX(Math.PI/2)),o.scarf,0,.575,.005,0,0,0,gi,1,gi);t.add(G('scarfT',()=>new THREE.BoxGeometry(.075,.34,.035,1,14,1)),o.scarf,.06,.38,.16*gi,.1,0,-.08,1,1,1,(x,y)=>Math.floor((y+1)*20)%3?o.scarf:shade(o.scarf,.75));if(o.scarfLong)t.add(G('scarfB',()=>BX(.07,.3,.03)),o.scarf,-.02,.4,-.16*gi)}
+ if(o.back==='backpack'){t.add(G('bp',()=>BX(.3,.36,.15)),o.backC||'#3a4a3a',0,.3,-.2*gi);t.add(G('bpp',()=>BX(.22,.14,.05)),shade(o.backC||'#3a4a3a',.8),0,.22,-.29*gi)}
+ if(o.back==='ranets'){t.add(G('rn',()=>BX(.3,.32,.14)),o.backC||'#e0b020',0,.3,-.2*gi);t.add(G('rnr',()=>BX(.31,.04,.15)),'#8a8a8a',0,.2,-.2*gi)}
+ if(o.back==='tube')t.add(G('tube',()=>CY(.045,.045,.8,8)),'#2a2a2a',0,.32,-.2*gi,0,0,.65);
+ if(o.back==='box'){t.add(G('cbox',()=>BX(.46,.48,.34)),o.backC||'#e0b020',0,.36,-.3*gi);t.add(G('cboxL',()=>BX(.47,.05,.35)),'#8a8a8a',0,.5,-.3*gi)}
+ if(o.camera){t.add(G('cam',()=>BX(.12,.08,.07)),'#151515',0,.33,.19*gi);t.add(G('lens',()=>CY(.03,.03,.05,8).rotateX(Math.PI/2)),'#333',0,.33,.24*gi)}
+ if(o.folder)t.add(G('fold',()=>BX(.03,.36,.48)),'#3a3a3a',-.25*gi,.2,0);
+ mk(t,torso);
  // голова
- const head=new THREE.Group();head.position.y=.66;torso.add(head);
- add(geo('neck',()=>CY(.06,.07,.1,6)),skin,0,.02,0,head,false);
- add(geo('head',()=>SPH(.13,14,12)),skin,0,.17,.01,head);
- add(geo('nose',()=>BX(.03,.05,.04)),skin,0,.16,.135,head,false);
- if(!o.ghost){add(geo('eye',()=>SPH(.017,6,5)),mt('#1a1a1a'),-.045,.2,.118,head,false);add(geo('eye',()=>SPH(.017,6,5)),mt('#1a1a1a'),.045,.2,.118,head,false)}
+ const head=new THREE.Group();head.position.y=.66;torso.add(head);const h=PB();
+ h.add(G('head',()=>SPH(.112,14,11)),skin,0,.11,0,0,0,0,1,1.12,1.02);
+ [-1,1].forEach(s=>{h.add(G('ear',()=>SPH(.028,6,5)),skin,s*.11,.11,0,0,0,0,.6,1,1);
+  h.add(G('eyeW',()=>SPH(.022,8,6)),'#f6f6f2',s*.042,.13,.094,0,0,0,1,.9,.6);h.add(G('pup',()=>SPH(.012,6,5)),'#1a1410',s*.042,.13,.106);
+  h.add(G('brow',()=>BX(.045,.011,.012)),o.brow||hairC,s*.043,.162,.1,0,0,s*(o.angry?.2:-.08))});
+ h.add(G('nose',()=>CO(.02,.05,6).rotateX(Math.PI/2)),shade(skin,.93),0,.105,.12);
+ h.add(G('mouth',()=>BX(.045,.009,.01)),o.lips||'#8a3a3a',0,.065,.104);
+ if(o.blush)[-1,1].forEach(s=>h.add(G('blush',()=>SPH(.022,6,5)),'#e88a8a',s*.065,.085,.088,0,0,0,1,.6,.3));
  const hs=o.hair||'short';
- if(hs==='short'||hs==='long'||hs==='bun')add(geo('hair',()=>SPH(.138,14,10,0,Math.PI*2,0,Math.PI*.55)),hairM,0,.19,-.012,head,false);
- if(hs==='long')add(geo('hairL',()=>BX(.26,.32,.1)),hairM,0,.06,-.09,head,false);
- if(hs==='bun')add(geo('bun',()=>SPH(.065,8,6)),hairM,0,.3,-.09,head,false);
- if(o.beard)add(geo('beard',()=>SPH(.11,10,8,0,Math.PI*2,Math.PI*.45,Math.PI*.55)),hairM,0,.16,.025,head,false);
- if(o.glasses){add(geo('gl',()=>BX(.2,.035,.02)),mt('#111'),0,.2,.13,head,false)}
- const hat=o.hat,hc=M(o.hatC||'#1c1c22');
- if(hat==='beanie'){add(geo('beanie',()=>SPH(.145,12,8,0,Math.PI*2,0,Math.PI*.5)),hc,0,.2,0,head);add(geo('pom',()=>SPH(.04,6,5)),hc,0,.35,0,head,false)}
- if(hat==='beret'){const b=add(geo('beret',()=>SPH(.16,12,6)),hc,.02,.29,0,head);b.scale.set(1,.35,1);b.rotation.z=-.25}
- if(hat==='flatcap'){add(geo('kep',()=>CY(.145,.15,.07,12)),hc,0,.29,-.01,head);add(geo('brim',()=>BX(.2,.025,.1)),hc,0,.27,.14,head,false)}
- if(hat==='cap'){add(geo('kep',()=>CY(.145,.15,.07,12)),hc,0,.29,-.01,head);add(geo('brim2',()=>BX(.22,.02,.14)),hc,0,.27,.16,head,false)}
- if(hat==='fedora'){add(geo('fed',()=>CY(.12,.14,.14,12)),hc,0,.34,0,head);add(geo('fedb',()=>CY(.23,.23,.02,14)),hc,0,.27,0,head,false)}
- if(hat==='top'){add(geo('top',()=>CY(.12,.12,.3,12)),hc,0,.42,0,head);add(geo('fedb',()=>CY(.23,.23,.02,14)),hc,0,.27,0,head,false)}
- if(hat==='bicorne'){const b=add(geo('bic',()=>BX(.42,.14,.14)),hc,0,.33,0,head);add(geo('plume',()=>SPH(.05,6,5)),M('#f2f2f2'),.15,.42,0,head,false)}
- if(hat==='peaked'){add(geo('peak',()=>CY(.17,.14,.1,12)),hc,0,.32,0,head);add(geo('brim2',()=>BX(.22,.02,.14)),M('#111'),0,.28,.15,head,false);add(geo('band',()=>CY(.152,.152,.03,12)),M('#a02a2a'),0,.29,0,head,false)}
- if(hat==='beskozyrka'){add(geo('besk',()=>CY(.18,.15,.07,14)),M('#f2f2f2'),0,.31,0,head);add(geo('bband',()=>CY(.152,.152,.04,12)),M('#111'),0,.28,0,head,false);[-1,1].forEach(s=>{const r=add(geo('rib',()=>BX(.03,.22,.01)),M('#111'),s*.04,.17,-.15,head,false);r.rotation.x=.3})}
- if(hat==='platok'){const p=add(geo('plat',()=>SPH(.155,12,10,0,Math.PI*2,0,Math.PI*.62)),M(o.hatC||'#a03030'),0,.17,-.01,head);add(geo('knot',()=>SPH(.04,6,5)),M(o.hatC||'#a03030'),0,.02,.11,head,false)}
- if(hat==='ushanka'){add(geo('ush',()=>SPH(.16,12,8,0,Math.PI*2,0,Math.PI*.5)),hc,0,.2,0,head);[-1,1].forEach(s=>add(geo('flap',()=>BX(.04,.14,.12)),hc,s*.15,.12,0,head,false))}
- if(hat==='bonnet'){add(geo('bon',()=>SPH(.17,12,10,0,Math.PI*2,0,Math.PI*.6)),M('#f4f0ea'),0,.18,-.02,head)}
- if(o.scarf){add(geo('scarf',()=>new THREE.TorusGeometry(.12,.045,6,12).rotateX(Math.PI/2)),M(o.scarf),0,.64,.01,torso,false);add(geo('scarfE',()=>BX(.08,.3,.04)),M(o.scarf),.07,.42,.19,torso,false)}
- // руки
- const arms=[-1,1].map(s=>{const pv=new THREE.Group();pv.position.set(s*.25,.56,0);torso.add(pv);add(geo('arm',()=>CY(.062,.052,.55,7)),coat,0,-.27,0,pv);add(geo('hand',()=>SPH(.052,7,6)),skin,0,-.57,0,pv,false);return pv});
- const hand=arms[1];// правая
- const it=o.item;let hold=false;
- if(it==='briefcase'){add(geo('brf',()=>BX(.08,.24,.32)),M('#4a2e1e'),0,-.68,0,hand);hold=false}
- if(it==='avoska'){add(geo('avo',()=>SPH(.12,8,6)),M('#c9b98a'),0,-.72,0,hand);add(geo('baton',()=>CY(.035,.035,.3,6).rotateZ(.4)),M('#d6a35a'),.02,-.66,.03,hand,false);add(geo('kefir',()=>BX(.05,.12,.05)),M('#f2f2f2'),-.04,-.68,-.03,hand,false)}
- if(it==='cup'){hold=true;add(geo('cup',()=>CY(.04,.035,.12,8)),M('#2f5a4a'),0,-.62,.04,hand)}
- if(it==='broom'){hold=true;const b=add(geo('broomS',()=>CY(.02,.02,1.4,5)),M('#8a6a3a'),0,-.55,.12,hand);b.rotation.x=.25;add(geo('broomH',()=>CO(.12,.4,7)),M('#a08a4a'),0,-1.25,.3,hand)}
- if(it==='folder'){add(geo('fold',()=>BX(.04,.42,.56)),M('#3a3a3a'),-.06,-.5,0,arms[0])}
- if(it==='cane'){add(geo('cane',()=>CY(.018,.018,.9,5)),M('#111'),0,-.95,.05,hand)}
- if(it==='map'){hold=true;add(geo('mapP',()=>BX(.3,.02,.22)),M('#e8dfc0'),0,-.6,.1,hand)}
- if(it==='torch'){hold=true;add(geo('pole',()=>CY(.02,.02,1.6,5)),M('#6a4a2a'),0,-.3,.1,hand);add(geo('flame',()=>SPH(.08,8,6)),new THREE.MeshBasicMaterial({color:0xffc060}),0,.5,.1,hand,false)}
- if(o.back==='backpack')add(geo('bp',()=>BX(.32,.38,.16)),M(o.backC||'#3a4a3a'),0,.32,-.24,torso);
- if(o.back==='tube'){const t=add(geo('tube',()=>CY(.05,.05,.8,8)),M('#2a2a2a'),0,.35,-.22,torso);t.rotation.z=.6}
- if(o.back==='box')add(geo('cbox',()=>BX(.46,.5,.34)),M(o.backC||'#e0b020'),0,.36,-.3,torso);
- if(o.camera)add(geo('cam',()=>BX(.12,.08,.06)),M('#111'),0,.38,.21,torso,false);
+ const cap=(r,len)=>SPH(r,14,9,0,Math.PI*2,0,len);
+ if(hs!=='bald'&&hs!=='none'){h.add(G('hcap',()=>cap(.119,Math.PI*.52)),hairC,0,.125,-.012,-.15,0,0)}
+ if(hs==='bald')h.add(G('fringe',()=>new THREE.TorusGeometry(.105,.025,6,14,Math.PI*1.2).rotateX(Math.PI/2).rotateY(Math.PI*.9)),hairC,0,.1,-.01);
+ if(hs==='side')h.add(G('fr',()=>BX(.15,.04,.05)),hairC,-.02,.2,.085,0,0,.25);
+ if(hs==='bob')h.add(G('bob',()=>cap(.128,Math.PI*.7)),hairC,0,.12,-.015,-.25,0,0);
+ if(hs==='long'){h.add(G('lng',()=>BX(.24,.36,.08)),hairC,0,-.02,-.08);[-1,1].forEach(s=>h.add(G('lngS',()=>BX(.05,.3,.08)),hairC,s*.105,0,0))}
+ if(hs==='pony'){h.add(G('pony',()=>CY(.035,.02,.28,6)),hairC,0,.06,-.15,.5,0,0);h.add(G('ptie',()=>SPH(.035,6,5)),o.tie||'#c03040',0,.17,-.12)}
+ if(hs==='bun')h.add(G('bun',()=>SPH(.058,8,6)),hairC,0,.24,-.08);
+ if(hs==='curly')for(let i=0;i<9;i++){const a=i/9*Math.PI*2;h.add(G('curl',()=>SPH(.05,6,5)),hairC,Math.cos(a)*.1,.18+Math.sin(i*1.7)*.03,Math.sin(a)*.09-.01)}
+ if(o.beard==='full'){h.add(G('beard',()=>SPH(.1,10,8,0,Math.PI*2,Math.PI*.42,Math.PI*.58)),hairC,0,.1,.02,0,0,0,1,1.25,1);h.add(G('must',()=>BX(.08,.02,.02)),hairC,0,.08,.11)}
+ if(o.beard==='must')h.add(G('must',()=>BX(.08,.02,.02)),hairC,0,.08,.11);
+ if(o.glasses)[-1,1].forEach(s=>h.add(G('gls',()=>new THREE.TorusGeometry(.026,.006,5,12)),'#151515',s*.042,.13,.112));
+ const hat=o.hat,hc=o.hatC||'#1c1c22';
+ if(hat==='beanie'){h.add(G('bn',()=>cap(.126,Math.PI*.55)),hc,0,.13,-.005,-.1,0,0,1,1.15,1,(x,y)=>y<.03?shade(hc,.8):hc);h.add(G('pom',()=>SPH(.042,7,6)),o.pom||hc,0,.29,-.01)}
+ if(hat==='beret'){h.add(G('beret',()=>SPH(.15,14,7)),hc,.025,.24,0,0,0,-.3,1,.32,1);h.add(G('stalk',()=>CY(.008,.008,.03,4)),hc,.02,.29,0)}
+ if(hat==='flatcap'){h.add(G('fc',()=>SPH(.135,12,7)),hc,0,.22,-.005,0,0,0,1,.42,1.05);h.add(G('fcb',()=>BX(.17,.018,.09)),shade(hc,.85),0,.2,.115,-.15,0,0)}
+ if(hat==='cap'){h.add(G('cp',()=>cap(.124,Math.PI*.5)),hc,0,.14,0);h.add(G('cpb',()=>BX(.17,.016,.13)),shade(hc,.85),0,.17,.15,-.1,0,0)}
+ if(hat==='fedora'){h.add(G('fd',()=>CY(.1,.12,.13,12)),hc,0,.27,0);h.add(G('fdb',()=>CY(.21,.21,.015,16)),hc,0,.21,0);h.add(G('fdr',()=>CY(.122,.122,.025,12)),'#111',0,.22,0)}
+ if(hat==='top'){h.add(G('tp',()=>CY(.11,.11,.3,12)),hc,0,.36,0);h.add(G('fdb',()=>CY(.21,.21,.015,16)),hc,0,.21,0)}
+ if(hat==='bicorne'){h.add(G('bic',()=>SPH(.16,10,6,0,Math.PI)),hc,0,.22,0,0,Math.PI/2,0,1.5,.8,.35);h.add(G('cock',()=>SPH(.03,6,5)),'#d9a93c',0,.27,.05)}
+ if(hat==='peaked'){h.add(G('pk',()=>CY(.15,.12,.09,14)),hc,0,.25,0);h.add(G('pkb',()=>BX(.17,.015,.11)),'#111',0,.21,.13,-.2,0,0);h.add(G('pkr',()=>CY(.122,.122,.03,12)),'#4a3626',0,.22,0)}
+ if(hat==='beskozyrka'){h.add(G('bsk',()=>CY(.16,.13,.06,16)),'#d4d4d4',0,.25,0);h.add(G('bskb',()=>CY(.126,.126,.035,14)),'#111',0,.215,0);[-1,1].forEach(s=>h.add(G('rib',()=>BX(.028,.26,.006)),'#111',s*.035,.08,-.125,.25,0,s*.08))}
+ if(hat==='platok'){h.add(G('pl',()=>cap(.132,Math.PI*.66)),hc,0,.12,-.01,-.2,0,0,1,1.05,1.05,(x,y,z)=>Math.floor((x+1)*30+(y+1)*30)%4===0?shade(hc,1.35):hc);h.add(G('plk',()=>SPH(.035,6,5)),hc,0,.02,.07);h.add(G('plt',()=>CO(.1,.16,4)),hc,0,.04,-.11,Math.PI,0,0)}
+ if(hat==='ushanka'){h.add(G('ush',()=>cap(.14,Math.PI*.55)),hc,0,.13,0,0,0,0,1,1.05,1);[-1,1].forEach(s=>h.add(G('ushf',()=>BX(.04,.15,.12)),hc,s*.13,.07,0));h.add(G('ushfr',()=>BX(.2,.06,.04)),hc,0,.23,.11,.3,0,0)}
+ if(hat==='bonnet'){h.add(G('bon',()=>cap(.145,Math.PI*.62)),'#d8d4ce',0,.12,-.02,-.3,0,0);h.add(G('frill',()=>new THREE.TorusGeometry(.13,.02,5,16)),'#d8d4ce',0,.14,.04,-.4,0,0)}
+ if(hat==='hood')h.add(G('hood',()=>SPH(.15,12,8,0,Math.PI,0,Math.PI*.7)),o.top||hc,0,.05,-.1,-.6,Math.PI,0,1,1,.8);
+ if(o.phones){h.add(G('hpb',()=>new THREE.TorusGeometry(.125,.013,5,14,Math.PI)),'#1a1a1a',0,.12,0,0,0,0);[-1,1].forEach(s=>h.add(G('hpc',()=>CY(.045,.045,.03,10).rotateZ(Math.PI/2)),o.phonesC||'#f2f2f2',s*.12,.11,0))}
+ mk(h,head,false);
+ // руки: плечо → локоть → кисть и вещь в руке
+ const arms=[-1,1].map(s=>{const sh=new THREE.Group();sh.position.set(s*(.19*gi+.02),.47,0);torso.add(sh);const a=PB();a.add(G('uarm',()=>CY(.058,.05,.3,8)),o.sleeve||top,0,-.15,0,0,0,0,gi,1,gi);a.add(G('shld',()=>SPH(.062,8,6)),o.sleeve||top,0,0,0,0,0,0,gi,1,gi);mk(a,sh);
+  const el=new THREE.Group();el.position.y=-.29;sh.add(el);const b=PB();b.add(G('farm',()=>CY(.05,.042,.27,8)),o.sleeve||top,0,-.135,0);b.add(G('hand',()=>SPH(.046,8,6)),o.gloves||skin,0,-.3,0,0,0,0,1,1.2,.8);
+  if(s===1){const it=o.item;
+   if(it==='briefcase'){b.add(G('brf',()=>BX(.08,.22,.32)),'#4a2e1e',0,-.44,0);b.add(G('brh',()=>BX(.02,.04,.1)),'#2a1a10',0,-.32,0)}
+   if(it==='avoska'){b.add(G('avo',()=>SPH(.12,7,5)),'#d8c89a',0,-.46,0,0,0,0,1,1.1,1);b.add(G('baton',()=>CY(.034,.034,.34,6)),'#d69a4a',.03,-.4,.02,0,0,.5);b.add(G('kef',()=>BX(.05,.12,.05)),'#f4f4f4',-.04,-.44,-.03)}
+   if(it==='cup'){b.add(G('cup',()=>CY(.038,.032,.12,8)),'#2f5a4a',0,-.33,.05);b.add(G('lid',()=>CY(.04,.04,.015,8)),'#1a1a1a',0,-.26,.05)}
+   if(it==='broom'){b.add(G('brs',()=>CY(.018,.018,1.5,5)),'#8a6a3a',0,-.35,.08,.3,0,0);b.add(G('brh2',()=>CO(.13,.42,7)),'#a08a4a',0,-1.05,.3,.3,0,0)}
+   if(it==='cane'){b.add(G('cane',()=>CY(.016,.016,.9,5)),'#151515',0,-.72,.03);b.add(G('caneH',()=>new THREE.TorusGeometry(.04,.012,5,8,Math.PI)),'#151515',0,-.28,.06)}
+   if(it==='map')b.add(G('mapP',()=>BX(.32,.01,.24)),'#efe6c8',0,-.33,.12,.3,0,0,1,1,1,(x,y,z)=>Math.floor((x+1)*20)%3?'#efe6c8':'#9ab88a');
+   if(it==='torch'){b.add(G('tpole',()=>CY(.02,.02,1.5,5)),'#6a4a2a',0,-.1,.08);b.add(G('flame',()=>SPH(.075,7,6)),'#ffc060',0,.66,.08)}
+   if(it==='phone')b.add(G('ph',()=>BX(.07,.12,.012)),'#111',0,-.33,.06,.6,0,0)}
+  mk(b,el);return{sh,el}});
  // зонт
- const u=new THREE.Group();add(geo('umb',()=>new THREE.ConeGeometry(.62,.28,10,1,true)),new THREE.MeshLambertMaterial({color:o.umb||'#1d2833',side:THREE.DoubleSide}),0,2.05,0,u);add(geo('umbS',()=>CY(.015,.015,.95,4)),mt('#222'),0,1.55,0,u,false);u.visible=false;gr.add(u);
- gr.userData={legs,arms,torso,head,umb:u,ph:Math.random()*6,hold,canUmb:o.umbOK!==false};
+ const u=new THREE.Group();const um=new THREE.Mesh(G('umb',()=>new THREE.ConeGeometry(.62,.26,10,1,true)),new THREE.MeshLambertMaterial({color:o.umb||'#1d1d1d',side:THREE.DoubleSide}));um.position.y=2.08;um.castShadow=true;u.add(um);const us=new THREE.Mesh(G('umbS',()=>CY(.013,.013,.85,4)),new THREE.MeshLambertMaterial({color:'#222'}));us.position.set(.18,1.62,.05);u.add(us);u.visible=false;gr.add(u);
+ gr.userData={legs,arms,torso,head,hips,umb:u,ph:Math.random()*6,hold:['cup','map','torch','phone'].includes(o.item),canUmb:o.umbOK!==false,stoop:!!o.stoop,gait:o.gait||1};
  if(o.ghost)gr.userData.float=1;
- gr.scale.setScalar(o.scale||.8);scene.add(gr);return gr}
-function animHuman(m,dt,moving,rate){const u=m.userData;if(moving)u.ph+=dt*(rate||7);const a=moving?Math.sin(u.ph)*.55:0;const k=Math.min(1,dt*10);
- u.legs[0].rotation.x+=(a-u.legs[0].rotation.x)*k;u.legs[1].rotation.x+=(-a-u.legs[1].rotation.x)*k;
- u.arms[0].rotation.x+=(-a*.8-u.arms[0].rotation.x)*k;const ra=u.hold?-.9:(u.umb.visible?-1.2:a*.8);u.arms[1].rotation.x+=(ra-u.arms[1].rotation.x)*k;
- u.head.rotation.y=Math.sin(u.ph*.13)*.25;if(!moving)u.torso.position.y=.9+Math.sin(performance.now()/700+u.ph)*.006}
+ gr.scale.setScalar((o.scale||.82)*H);scene.add(gr);return gr}
+function animHuman(m,dt,moving,rate){const u=m.userData;const k=Math.min(1,dt*10);if(moving)u.ph+=dt*(rate||7)*u.gait;
+ const s=moving?Math.sin(u.ph):0,amp=u.stoop?.32:.5;
+ u.legs.forEach((l,i)=>{const ph=i?s:-s;l.th.rotation.x+=(ph*amp-l.th.rotation.x)*k;const knee=moving?Math.max(0,-(i?Math.cos(u.ph):-Math.cos(u.ph)))*.75:0;l.kn.rotation.x+=(knee-l.kn.rotation.x)*k});
+ u.arms.forEach((a,i)=>{let tgt=(i?-s:s)*amp*.8,el=-.25;if(i===1&&u.hold){tgt=-.55;el=-1.1}if(i===1&&u.umb.visible){tgt=-.35;el=-1.5}a.sh.rotation.x+=(tgt-a.sh.rotation.x)*k;a.el.rotation.x+=(el-a.el.rotation.x)*k;a.sh.rotation.z=(i?-1:1)*.06});
+ u.hips.position.y=.88+(moving?Math.abs(Math.cos(u.ph))*.025:Math.sin(performance.now()/800+u.ph)*.004);
+ u.torso.rotation.y=moving?s*.08:0;u.head.rotation.y=moving?-s*.06:Math.sin(performance.now()/2300+u.ph)*.35}
 const rpick=a=>a[Math.floor(Math.random()*a.length)];
-const SKIN=['#f0cfb0','#e8c4a2','#d9ae88','#c9966e','#a87452','#f4d6c0'];
-const HAIRC=['#2a1f18','#4a3424','#6b4a2e','#a08060','#c9b38a','#7a7a7a','#1a1a1a','#8a3a1e'];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const SKIN=['#f2d3b8','#e8c4a2','#dcb08c','#c99670','#a8724f','#f6dcc8','#8a5a3c'];
+const HAIRC=['#2a1f18','#4a3424','#6b4a2e','#a07a50','#d6bd8a','#1a1a1a','#8a3a1e','#b05a2a'];
+const GRAY=['#9a9a9a','#c8c8c8','#e2e2e2','#7a7a7a'];
 const PTYPES=[
- {n:'Интеллигент',w:3,night:.2,o:()=>({coat:rpick(['#2b2f3a','#3a3530','#2f3a33','#45403a']),long:1,scarf:rpick(['#8a2a2a','#2a4a6a','#6a5a3a','#5a2a4a']),glasses:1,hat:rpick(['flatcap','fedora',null]),hatC:'#2a2a2a',hair:'short',hairC:rpick(['#7a7a7a','#4a3424','#a0a0a0']),beard:Math.random()<.4,item:'briefcase'}),
+ {n:'Интеллигент',w:3,night:.2,o:()=>({h:rnd(1.05,1.12),girth:rnd(.85,.95),style:'coat',top:rpick(['#2b2f3a','#3a3530','#2f3a33','#45403a','#4a4a52']),pants:'#2a2a30',scarf:rpick(['#8a2a2a','#2a4a6a','#a07a2a','#5a2a4a']),scarfLong:1,glasses:1,hat:rpick(['flatcap','fedora',null]),hatC:rpick(['#2a2a2a','#4a3a2a','#3a3a40']),hair:rpick(['short','bald','side']),hairC:rpick(GRAY),beard:rpick(['full','must',null]),item:'briefcase',gloves:'#2a1a12'}),
   ph:['Не подъезд, а парадная. Запомните, пожалуйста.','Вы не подскажете, где жил Достоевский? Впрочем, он жил везде.','Я сорок лет хожу по этой набережной и всё ещё нахожу новые трещины в граните.','В Эрмитаже есть зал, куда никто не заходит. Я там отдыхаю.','Петербург — город, где все читали Гоголя, но никто не признаётся, что боится Носа.']},
- {n:'Бабушка',w:2,night:0,o:()=>({coat:rpick(['#5a4a5a','#4a4a5a','#6a5040','#3a4a4a']),long:1,dress:1,dressC:'#4a3a3a',stoop:1,hat:'platok',hatC:rpick(['#a03030','#3a5a8a','#c08a30','#6a3a6a']),item:'avoska',skin:'#ecc9ad',umbOK:false}),
+ {n:'Бабушка',w:3,night:0,o:()=>({h:rnd(.84,.9),girth:rnd(1.2,1.32),style:'dress',stoop:1,gait:.75,top:rpick(['#5a4a5a','#4a4a5a','#6a5040','#3a4a4a','#5a3a2a']),hat:'platok',hatC:rpick(['#b03030','#3a5a9a','#c8902a','#7a3a7a','#2a7a5a']),blush:1,hair:'bun',hairC:rpick(GRAY),item:'avoska',skin:rpick(['#efcdb2','#e8c4a2']),boots:'#3a2a22',umbOK:false,glasses:Math.random()<.4}),
   ph:['Поребрик, сынок! Не бордюр — поребрик.','Батон, а не булка хлеба. Булка — это сладкое.','Шапку надень, с залива дует.','Я в этот гастроном с пятьдесят седьмого хожу. Раньше кефир был с зелёной крышечкой.','Мосты разведут — и сиди на своём острове, как барыня. Хорошо!']},
- {n:'Студентка',w:3,night:.6,o:()=>({coat:rpick(['#3a5a7a','#7a3a3a','#3a6a5a','#6a6a3a','#5a4a7a']),pants:'#2a3550',hat:rpick(['beanie',null,null]),hatC:rpick(['#c04a3a','#2a2a2a','#e0c060']),hair:rpick(['long','bun','short']),hairC:rpick(HAIRC),back:rpick(['backpack','tube']),backC:rpick(['#2a2a2a','#5a6a3a','#7a2a2a'])}),
-  ph:['Сессия как мосты: разводится ночью и сводится к утру.','Я из Политеха. Ну, почти — я на Петроградке заблудилась.','Говорят, если потереть нос собаке Павлова, сдашь экзамен. Или это про другую собаку…','Тубус — это не оружие, это чертёжи. Хотя на Невском разницы нет.','Пойдём на крышу? Тут все ходят на крыши. Это почти законно.']},
- {n:'Бородатый в шапке',w:3,night:.6,o:()=>({coat:rpick(['#5a5040','#3a4a3a','#2a3a4a','#6a3a2a']),pants:'#2a3550',hat:'beanie',hatC:rpick(['#c8b070','#2a2a2a','#a04a3a','#4a6a5a']),beard:1,hair:'short',hairC:rpick(HAIRC),item:'cup'}),
-  ph:['Это кофейня закрылась, но есть другая, в подвале, без вывески. Как найти? Никак. Она сама найдёт.','Шаверма. Не шаурма. Это важно.','У меня во дворе-колодце жил поэт. Или живёт. Там непонятно.','Лучший вид на город — с крыши на Лиговском. Но я тебе этого не говорил.','Солнце? В Петербурге? Это к перемене погоды.']},
- {n:'Художница',w:2,night:.3,o:()=>({coat:rpick(['#4a3a4a','#3a3a4a','#5a2a2a']),long:1,hat:'beret',hatC:rpick(['#8a1a2a','#1a1a1a','#2a4a6a']),scarf:rpick(['#c08a30','#3a7a6a','#d0d0c0']),hair:rpick(['long','bun']),hairC:rpick(HAIRC),item:'folder'}),
-  ph:['Свет здесь серый, но в нём сто оттенков. Я насчитала девяносто восемь.','Я пишу этот дождь третий год. Он всё время меняется.','На Мойке вода зелёная, на Фонтанке — серая, на Неве — стальная. Запомни, пригодится.','Ты видел, как Исаакий светится в тумане? Как будто его нарисовали поверх.']},
- {n:'Моряк',w:1,night:.4,o:()=>({coat:'#1c2333',stripes:1,hat:'beskozyrka',pants:'#1c2333',hair:'short',hairC:rpick(HAIRC),umbOK:false}),
-  ph:['С Кронштадта иду. Или в Кронштадт. Город путает.','«Аврора» не стреляла боевым. Холостым — да. Город любит, когда громко, но не больно.','На Неве ветер всегда в лицо. С какой стороны ни встань.','Кораблик на Адмиралтействе — наш. Морской. Береги его, если найдёшь.']},
- {n:'Дворник',w:1,night:.2,o:()=>({coat:'#4a4a48',vest:'#e0701e',hat:'ushanka',hatC:'#5a4a3a',item:'broom',pants:'#3a3a3a',umbOK:false}),
+ {n:'Студентка',w:3,night:.6,o:()=>({h:rnd(.94,1),girth:rnd(.85,.92),style:'parka',top:rpick(['#e0663a','#3a8ad0','#d04a7a','#e8c040','#5ab08a','#f2f2f2']),pants:rpick(['#3a5a9a','#2a3a6a','#1a1a1a']),sneak:1,shoes:'#f0f0f0',hair:rpick(['long','pony','bob']),hairC:rpick(HAIRC),phones:1,phonesC:rpick(['#f2f2f2','#e04a6a','#1a1a1a']),back:rpick(['backpack','tube','backpack']),backC:rpick(['#2a2a2a','#5a6a3a','#7a2a2a','#2a4a7a']),item:rpick(['phone',null]),lips:'#b04a5a'}),
+  ph:['Сессия как мосты: разводится ночью и сводится к утру.','Я из Политеха. Ну, почти — я на Петроградке заблудилась.','Тубус — это не оружие, это чертежи. Хотя на Невском разницы нет.','Пойдём на крышу? Тут все ходят на крыши.','Я в наушниках слушаю дождь. Так громче.']},
+ {n:'Бородатый в шапке',w:3,night:.6,o:()=>({h:rnd(1,1.08),girth:rnd(1,1.1),style:'parka',top:rpick(['#5a5a3a','#3a4a3a','#2a3a4a','#6a3a2a','#4a4038']),pants:rpick(['#2a3550','#3a3a2a']),sneak:1,shoes:'#2a2a2a',hat:'beanie',hatC:rpick(['#d0a030','#c04a2a','#2a2a2a','#3a7a6a']),beard:'full',hair:'short',hairC:rpick(['#4a3424','#6b4a2e','#8a3a1e','#2a1f18']),item:'cup'}),
+  ph:['Эта кофейня закрылась, но есть другая, в подвале, без вывески. Она сама тебя найдёт.','Шаверма. Не шаурма. Это важно.','У меня во дворе-колодце жил поэт. Или живёт. Там непонятно.','Лучший вид на город — с крыши на Лиговском. Но я тебе этого не говорил.','Солнце? В Петербурге? Это к перемене погоды.']},
+ {n:'Художница',w:2,night:.3,o:()=>({h:rnd(.96,1.02),girth:.88,style:'coat',top:rpick(['#7a2a3a','#2a5a5a','#5a3a6a','#8a5a2a']),hat:'beret',hatC:rpick(['#a01a2a','#1a1a1a','#2a4a8a']),scarf:rpick(['#e0a030','#3aa08a','#e0d0b0','#d04a4a']),scarfLong:1,hair:rpick(['bob','long','curly']),hairC:rpick(HAIRC),folder:1,lips:'#a03040',boots:'#2a1a12'}),
+  ph:['Свет здесь серый, но в нём сто оттенков. Я насчитала девяносто восемь.','Я пишу этот дождь третий год. Он всё время меняется.','На Мойке вода зелёная, на Фонтанке — серая, на Неве — стальная.','Ты видел, как Исаакий светится в тумане? Как будто его нарисовали поверх.']},
+ {n:'Моряк',w:2,night:.4,o:()=>({h:rnd(1.02,1.08),girth:rnd(1.08,1.15),style:'tee',stripes:1,collar:1,sleeve:'#f4f4f4',top:'#f4f4f4',pants:'#141a2a',hat:'beskozyrka',hair:'short',hairC:rpick(HAIRC),umbOK:false,beard:rpick([null,null,'must'])}),
+  ph:['С Кронштадта иду. Или в Кронштадт. Город путает.','«Аврора» стреляла холостым. Город любит, когда громко, но не больно.','На Неве ветер всегда в лицо. С какой стороны ни встань.','Кораблик на Адмиралтействе — наш, морской. Береги его, если найдёшь.']},
+ {n:'Дворник',w:1,night:.2,o:()=>({h:rnd(.95,1.02),girth:1.1,style:'jacket',top:'#3a3a3a',vest:'#f07a1e',pants:'#2a2a2a',boots:'#5a5a5a',hat:'ushanka',hatC:'#5a4a3a',beard:rpick(['must','full',null]),hairC:rpick(GRAY),item:'broom',gloves:'#d0a040',umbOK:false}),
   ph:['Двор-колодец метут снизу вверх — чтобы небо не запачкать.','Сосульки — главная опасность города. Сразу после Всадника.','Я тут копейки нахожу каждое утро. Город сам их рассыпает, для приезжих.','Не стой под водосточной трубой. Она питерская, у неё своё мнение.']},
- {n:'Курьер',w:2,night:.7,o:()=>({coat:rpick(['#2a2a2a','#3a3a3a']),pants:'#2a2a2a',hat:rpick(['cap','beanie']),hatC:'#2a2a2a',back:'box',backC:rpick(['#e0b020','#3a8a4a','#d04a2a']),hair:'short',hairC:rpick(HAIRC)}),
-  ph:['Заказ в Петергоф? Не довезу — город не выпускает. Только до Автово.','Я Невский за семь минут проезжаю. А пешком иду час — всё время что-то рассматриваю.','Пышки на Конюшенной остывают за четыре минуты. Я знаю, я замерял.']},
- {n:'Дама с зонтом',w:2,night:.3,o:()=>({coat:rpick(['#6a2a3a','#2a3a5a','#8a7a6a','#3a3a3a']),long:1,dress:1,dressC:rpick(['#2a2a3a','#4a2a2a']),hair:'long',hairC:rpick(HAIRC),hat:rpick(['beret',null]),hatC:'#1a1a1a',item:'cane',scarf:rpick([null,'#d0c0a0'])}),
+ {n:'Курьер',w:2,night:.7,o:()=>({h:rnd(.98,1.05),girth:.95,style:'jacket',top:rpick(['#2a2a2a','#3a3a3a','#e0b020','#3a8a4a']),pants:'#1a1a1a',sneak:1,shoes:'#f0f0f0',hat:rpick(['cap','hood']),hatC:'#1a1a1a',back:'box',backC:rpick(['#e0b020','#3a9a4a','#d04a2a']),hair:'short',hairC:rpick(HAIRC),item:'phone'}),
+  ph:['Заказ в Петергоф? Не довезу — город не выпускает. Только до Автово.','Я Невский за семь минут проезжаю. А пешком иду час — всё время что-то рассматриваю.','Пышки на Конюшенной остывают за четыре минуты. Я замерял.']},
+ {n:'Дама с зонтом',w:2,night:.3,o:()=>({h:rnd(1,1.06),girth:.84,style:'coat',top:rpick(['#c08a5a','#9a2a2a','#2a3a5a','#e8e0d0','#3a3a3a']),pants:'#1a1a1a',hair:rpick(['long','bun','bob']),hairC:rpick(HAIRC),hat:rpick(['beret',null,null]),hatC:'#1a1a1a',item:'cane',scarf:rpick([null,'#e8d8b8','#c03a4a']),lips:'#b02a3a',gloves:'#1a1a1a',boots:'#1a1a1a'}),
   ph:['Зонт в Петербурге — не аксессуар, а характер.','Я выхожу гулять только в дождь. В солнце город делает вид, что он Рим.','В белые ночи здесь никто не спит. А в чёрные — все спят, но видят одно и то же.']},
- {n:'Турист',w:2,night:.2,o:()=>({coat:rpick(['#c03a3a','#2a7ac0','#e0a020','#3aa07a']),pants:'#3a4a6a',hat:'cap',hatC:rpick(['#2a2a2a','#f0f0f0','#2a5a9a']),item:'map',camera:1,back:'backpack',backC:'#4a4a4a',hair:'short',hairC:rpick(HAIRC)}),
+ {n:'Турист',w:2,night:.2,o:()=>({h:rnd(.98,1.05),girth:rnd(1,1.15),style:'jacket',top:rpick(['#e03a3a','#2a8ae0','#f0b020','#3ac08a','#a04ad0']),pants:rpick(['#a08a6a','#3a4a6a']),sneak:1,shoes:'#f0f0f0',hat:'cap',hatC:rpick(['#2a2a2a','#f0f0f0','#2a5a9a','#e03a3a']),item:'map',camera:1,back:'backpack',backC:'#4a4a4a',hair:'short',hairC:rpick(HAIRC),glasses:Math.random()<.3}),
   ph:['Где здесь Эрмитаж? А, вот этот зелёный? Ого.','Я хотел уехать вчера. И позавчера. Вы тоже?','На карте тут выход из города, а на деле — опять Сенатская.','Мне сказали, что в Петербурге 342 моста. Я прошёл 343. Один был лишний.']},
+ {n:'Школьник',w:2,night:0,o:()=>({h:rnd(.68,.76),girth:.9,style:'parka',top:rpick(['#3a7ad0','#e04a4a','#40b060','#f0a020']),pants:'#2a3a6a',sneak:1,shoes:'#f0f0f0',hat:'beanie',hatC:rpick(['#e04a4a','#2a2a2a','#f0d040']),pom:'#f4f4f4',back:'ranets',backC:rpick(['#e0b020','#3a6ad0','#d04a8a']),hair:'short',hairC:rpick(HAIRC),blush:1,umbOK:false}),
+  ph:['А правда, что Нос в мундире ходит по Невскому? Я сам видел!','Мне задали стих про Медного всадника. Я его теперь боюсь.','Если бросить монетку в Чижика и попасть — пятёрка по физике.']},
 ];
-const PTW=PTYPES.flatMap((p,i)=>Array(p.w).fill(i));
 
 function buildActors(){
- playerM=makeHuman({coat:'#2a2622',long:1,scarf:'#b8342a',hair:'short',hairC:'#3a2a1a',back:'backpack',backC:'#4a3a2a',umb:'#1a1a1a',scale:.85});
+ playerM=makeHuman({style:'coat',top:'#2a2622',scarf:'#b8342a',scarfLong:1,hair:'short',hairC:'#3a2a1a',back:'backpack',backC:'#4a3a2a',umb:'#1a1a1a',scale:.85,h:1.02,gloves:'#2a1a12'});
  FOLK.forEach(p=>{const o=PTYPES[p.type].o();o.skin=o.skin||rpick(SKIN);o.umb=rpick(['#1d2833','#4a1f22','#22303a','#2f2f2f','#6a2a3a','#2a4a3a']);FOLKM.push(makeHuman(o))});
- const LOOK={akakiy:{ghost:0xb9d3e6,coat:'#555',long:1,hair:'short',scarf:'#777'},countess:{ghost:0xece6f4,long:1,dress:1,stoop:1,hat:'bonnet'},germann:{coat:'#2c3b2e',long:1,hat:'bicorne',hair:'short',hairC:'#2a1f18',skin:'#e2c2a4'},
-  lamp:{coat:'#3b3226',long:1,hat:'flatcap',hatC:'#2a241c',item:'torch',beard:1,hairC:'#7a7a7a'},bridge:{coat:'#c0602a',hat:'flatcap',beard:1,hairC:'#5a4a3a',pants:'#2a2a2a'},
-  mosk:{coat:'#2a3a6a',hat:'cap',hatC:'#2a3a6a',hair:'bun',hairC:'#6b4a2e'},finl:{coat:'#2a3a6a',hat:'cap',hatC:'#2a3a6a',hair:'short',glasses:1},gun:{coat:'#3a4030',long:1,hat:'peaked',hatC:'#3a4030',hairC:'#2a2a2a'}};
+ const LOOK={akakiy:{ghost:0xb9d3e6,style:'coat',hair:'bald',scarf:'#777',stoop:1,h:.94},countess:{ghost:0xece6f4,style:'dress',stoop:1,hat:'bonnet',h:.88,girth:.9},
+  germann:{style:'coat',top:'#2c3b2e',hat:'bicorne',hatC:'#1a1a1a',hair:'short',hairC:'#2a1f18',skin:'#e2c2a4',h:1.08,girth:.88,brow:'#111',angry:1,gloves:'#e8e4da'},
+  lamp:{style:'coat',top:'#3b3226',hat:'flatcap',hatC:'#2a241c',item:'torch',beard:'full',hairC:'#8a8a8a',h:1.04},bridge:{style:'jacket',top:'#3a3a3a',vest:'#f07a1e',hat:'flatcap',hatC:'#2a2a2a',beard:'must',hairC:'#5a4a3a',pants:'#2a2a2a',boots:'#3a3a3a',gloves:'#d0a040',girth:1.15},
+  mosk:{style:'jacket',top:'#2a3a6a',hat:'cap',hatC:'#2a3a6a',hair:'bun',hairC:'#8a3a1e',lips:'#b02a3a',blush:1,girth:1.1},finl:{style:'jacket',top:'#2a3a6a',hat:'cap',hatC:'#2a3a6a',hair:'short',hairC:'#c8c8c8',glasses:1,beard:'must',h:.96},
+  gun:{style:'coat',top:'#3a4030',hat:'peaked',hatC:'#3a4030',hairC:'#2a2a2a',beard:'must',h:1.06,girth:1.12,boots:'#111'}};
  NPC.forEach(n=>{let gr;const gm=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
   switch(n.k){
-  case'ghost':case'ghost2':case'officer':case'man':case'lamp':gr=makeHuman(LOOK[n.id]||{coat:'#3a3a44',hat:'cap'});gr.userData.human=1;break;
+  case'ghost':case'ghost2':case'officer':case'man':case'lamp':gr=makeHuman(LOOK[n.id]||{style:'jacket',top:'#3a3a44',hat:'cap'});gr.userData.human=1;break;
   case'griffin':gr=new THREE.Group();[-1,1].forEach(s=>{const q=new THREE.Group();q.position.x=s*1.4;gr.add(q);mesh(BX(.5,.9,.8),gm('#3a3a3a'),0,1.1,0,q);mesh(BX(.35,.35,.5),gm('#3a3a3a'),0,1.7,.35,q);const w=mesh(BX(.08,1.1,.9),gm('#e8bd4a',{emissive:0x332200}),s*.35,1.7,-.1,q);w.rotation.z=s*.5;mesh(BX(.7,.6,1),gm('#5a554e'),0,.3,0,q)});scene.add(gr);break;
   case'sphinx':gr=new THREE.Group();mesh(BX(1.2,.9,2.8),gm('#6a6458'),0,.45,0,gr);mesh(BX(.8,.6,2),gm('#8a8272'),0,1.2,.2,gr);mesh(BX(.6,.8,.6),gm('#a39a86'),0,1.7,-.9,gr);mesh(BX(.75,.5,.4),gm('#4f6e8a'),0,1.9,-.75,gr);scene.add(gr);break;
   case'bird':gr=new THREE.Group();mesh(BX(.5,.6,.4),gm('#6c6a63'),0,.9,0,gr);mesh(SP(.2,10,8),gm('#c9964a',{emissive:0x221100}),0,1.35,0,gr).scale.set(1.3,1,1);mesh(SP(.12,8,6),gm('#c9964a'),.2,1.5,0,gr);{const ring=mesh(new THREE.TorusGeometry(.6,.03,6,24),new THREE.MeshBasicMaterial({color:0xd9a93c}),0,.1,0,gr);ring.rotation.x=Math.PI/2}scene.add(gr);break;
   case'cat':gr=new THREE.Group();mesh(SP(.3,10,8),gm('#6b6f74'),0,.3,0,gr).scale.set(1,.8,1.6);mesh(SP(.2,10,8),gm('#6b6f74'),0,.55,.45,gr);[-1,1].forEach(s=>mesh(CO(.07,.18,4),gm('#6b6f74'),s*.1,.75,.45,gr));mesh(CY(.04,.05,.6,5),gm('#6b6f74'),0,.5,-.6,gr).rotation.x=-.8;scene.add(gr);break;
   case'shop':{gr=new THREE.Group();const lbl={pysh:'ПЫШКИ',cafe:'КОФЕ',bulka:'ХЛЕБ',chai:'ЧАЙ'}[n.id];const sg=new THREE.Mesh(BX(2.2,.7,.12),[gm('#3b2c22'),gm('#3b2c22'),gm('#3b2c22'),gm('#3b2c22'),new THREE.MeshBasicMaterial({map:textTex(lbl,'#3b2c22','#e7c27a')}),new THREE.MeshBasicMaterial({map:textTex(lbl,'#3b2c22','#e7c27a')})]);sg.position.y=2.6;gr.add(sg);mesh(BX(2.4,.1,1.2),gm('#7a2e2a'),0,2.15,.3,gr);mesh(BX(.08,2.6,.08),gm('#222'),-1,1.3,0,gr);mesh(BX(.08,2.6,.08),gm('#222'),1,1.3,0,gr);scene.add(gr);break}
-  default:gr=makeHuman({coat:'#3a3a44',hat:'cap'});gr.userData.human=1}
+  default:gr=makeHuman({style:'jacket',top:'#3a3a44',hat:'cap'});gr.userData.human=1}
   NPCM[n.id]=gr;gr.position.set(n.x*K,0,n.y*K)});
  // Нос
  noseM=new THREE.Group();mesh(BX(.55,.9,.4),lam('#2f4a34'),0,.55,0,noseM);mesh(BX(.56,.06,.42),lam('#d9a93c'),0,.7,0,noseM);mesh(SP(.32,12,10),lam('#e9b9a0'),0,1.35,.12,noseM).scale.set(.8,1.5,1);mesh(SP(.12,8,6),lam('#e9b9a0'),.12,.98,.3,noseM);mesh(SP(.12,8,6),lam('#e9b9a0'),-.12,.98,.3,noseM);mesh(BX(.8,.22,.25),lam('#111'),0,1.95,0,noseM);mesh(SP(.13,8,6),lam('#fff'),.25,2.12,0,noseM);scene.add(noseM);
@@ -997,6 +1074,8 @@ function buildActors(){
  scene.add(riderM);
  METRO.forEach(m=>{const gr=new THREE.Group();gr.position.set(m.x*K+1.2,0,m.y*K);mesh(CY(.08,.1,3.4,6),lam('#2a2a2a'),0,1.7,0,gr);const sg=mesh(BX(.9,.9,.12),[lam('#c0392b'),lam('#c0392b'),lam('#c0392b'),lam('#c0392b'),new THREE.MeshBasicMaterial({map:textTex('М','#c0392b','#ffffff',64,64)}),new THREE.MeshBasicMaterial({map:textTex('М','#c0392b','#ffffff',64,64)})],0,3.6,0,gr);gr.userData.sign=sg;scene.add(gr);m.gr=gr});
  goalM=new THREE.Mesh(new THREE.OctahedronGeometry(.6,0),new THREE.MeshBasicMaterial({color:0xffcf4a,depthTest:false,transparent:true,opacity:.92}));goalM.renderOrder=20;scene.add(goalM);
+ {const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(90*3),3));const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,214,90,1)');gr.addColorStop(.5,'rgba(255,200,70,.6)');gr.addColorStop(1,'rgba(255,200,70,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
+  routeM=new THREE.Points(pg,new THREE.PointsMaterial({size:1.1,map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));routeM.frustumCulled=false;scene.add(routeM)}
  ringM=new THREE.Mesh(new THREE.TorusGeometry(.75,.05,6,32).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0xffcf4a,transparent:true,opacity:.85}));ringM.position.y=.08;scene.add(ringM);
  // монетки и фонари квеста
  for(let i=0;i<30;i++){const c=mesh(CY(.22,.22,.05,14),lam('#e8bd4a',{emissive:0x553300}),0,.6,0);c.rotation.x=Math.PI/2;c.visible=false;COINM.push(c)}
@@ -1031,7 +1110,7 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  // актёры
  const night=h>=22||h<5,umb=S.wx==='rain'||S.wx==='snow';
  const far2=(SET.q==='low'?45:SET.q==='mid'?60:80)**2;
- FOLK.forEach((p,k)=>{const m=FOLKM[k];const dx=p.x*K-px,dz=p.y*K-pz;m.visible=!(night&&!p.night)&&dx*dx+dz*dz<far2;if(m.visible){const mv=placeWalker(m,p.x,p.y,t,'f'+k);m.position.y=0;m.userData.umb.visible=umb&&m.userData.canUmb;animHuman(m,dt,mv,p.sp/4.2)}});
+ FOLK.forEach((p,k)=>{const m=FOLKM[k];const dx=p.x*K-px,dz=p.y*K-pz;m.visible=!(night&&!p.night)&&dx*dx+dz*dz<far2;if(m.visible){const mv=placeWalker(m,p.x,p.y,t,'f'+k);m.position.y=0;if(p.wait>0){let d=Math.atan2(S.px-p.x,S.py-p.y)-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*5)}m.userData.umb.visible=umb&&m.userData.canUmb;animHuman(m,dt,mv,p.sp/4.2)}});
  NPC.forEach(n=>{const m=NPCM[n.id];m.visible=!!n.when(h);if(m.userData.human&&m.visible){animHuman(m,dt,false);const dx=S.px-n.x,dz=S.py-n.y;if(dx*dx+dz*dz<(6*T)**2)m.rotation.y+=(Math.atan2(dx,dz)-m.rotation.y)*Math.min(1,dt*3)}if(m.userData.float)m.position.y=.3+Math.sin(t*2)*.15;if(n.k==='bird')m.children[1].rotation.y=t;if(n.k==='cat'){m.rotation.y=Math.sin(t*.3)*.6}});
  noseM.visible=NOSE.on;if(NOSE.on){placeWalker(noseM,NOSE.x,NOSE.y,t,'nose');noseM.position.y+=Math.abs(Math.sin(t*12))*.12}
  {const[hx,hy]=RIDER.home;const act=RIDER.on;const x=act?RIDER.x*K:(hx+.5)*U,z=act?RIDER.y*K:(hy+.5)*U;if(act)placeWalker(riderM,RIDER.x,RIDER.y,t,'rider');else{riderM.position.set(x,1.35,z);riderM.rotation.y=Math.PI/2}
@@ -1043,8 +1122,8 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  NLAMPM.forEach((m,i)=>{m.visible=!!S.f.lamp;m.userData.b.material.color.set(S.lamps[i]?0xffd47a:(Math.sin(t*4)>0?0x6a5a3a:0x3a3226))});
  updateRain(dt);
  // камера
- CAM.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*dt*2;
- if(SET.autocam&&P.moving&&P.inF&&!camDrag&&!keys.ArrowLeft&&!keys.ArrowRight){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*1.2)}
+ CAM.yaw+=((keys.KeyQ?1:0)-(keys.KeyR?1:0))*dt*2.2;
+ if(SET.autocam&&P.moving&&P.inF&&!camDrag&&!keys.KeyQ&&!keys.KeyR){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*(AUTO.on?2.5:1.6))}
  if(camSnap){camT.set(px,.9,pz);camSnap=false}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*9));
   const sh=shake>0?(Math.random()-.5)*shake*.6:0;const cp=Math.cos(CAM.pitch),tx=camT.x,ty=.9,tz=camT.z;
  cam.position.set(tx-Math.sin(CAM.yaw)*CAM.dist*cp+sh,ty+CAM.dist*Math.sin(CAM.pitch),tz-Math.cos(CAM.yaw)*CAM.dist*cp+sh);cam.lookAt(tx,ty,tz);
@@ -1068,14 +1147,15 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  $('#coins').textContent=`Копейки: ${S.coins}`+(S.items.pyshka?` · горячее: ${S.items.pyshka}`:'')+(S.items.key?` · ключ моста: ${S.items.key}`:'');
  goalT-=dt;if(goalT<=0){goalT=.3;goalNow=curGoal();updTracker()}
  if(goalNow){const gx=goalNow.p[0]*K,gz=goalNow.p[1]*K,dd=Math.hypot(gx-px,gz-pz);goalM.visible=dd>2.5;goalM.position.set(gx,4.2+Math.sin(t*2.5)*.3,gz);goalM.rotation.y=t*1.5;goalM.scale.setScalar(clamp(dd/14,1,4))}else goalM.visible=false;
+ if(routeM){const P=ROUTE.path;routeM.visible=!!(P&&goalNow&&(SET.route||AUTO.on));if(routeM.visible&&ROUTE.dirty){ROUTE.dirty=false;const a=routeM.geometry.attributes.position.array;let n=0;for(let k=ROUTE.i;k<P.length&&n<90;k+=1){const c=P[k];a[n*3]=(c%W+.5)*U;a[n*3+1]=.2;a[n*3+2]=((c/W|0)+.5)*U;n++}routeM.geometry.setDrawRange(0,n);routeM.geometry.attributes.position.needsUpdate=true}if(routeM.visible)routeM.material.opacity=AUTO.on?1:.55+Math.sin(t*3)*.15}
  ringM.visible=!!curBest;if(curBest){ringM.position.x=curBest.x*K;ringM.position.z=curBest.y*K;ringM.scale.setScalar(1+Math.sin(t*5)*.06)}
  miniT-=dt;if(miniT<=0){miniT=.1;drawMini()}
 }
 // вращение камеры мышью и пальцем
 {let drag=null;cv.addEventListener('pointerdown',e=>{audio();camDrag=true;drag={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
- cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;CAM.yaw-=(e.clientX-drag.x)*.006;CAM.pitch=clamp(CAM.pitch+(e.clientY-drag.y)*.004,.22,1.35);drag.x=e.clientX;drag.y=e.clientY});
+ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;CAM.yaw-=(e.clientX-drag.x)*.006;CAM.pitch=clamp(CAM.pitch+(e.clientY-drag.y)*.004,.18,1.35);drag.x=e.clientX;drag.y=e.clientY});
  const end=()=>{drag=null;camDrag=false};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
- cv.addEventListener('wheel',e=>{CAM.dist=clamp(CAM.dist+e.deltaY*.01,5,34);e.preventDefault()},{passive:false})}
+ cv.addEventListener('wheel',e=>{CAM.dist=clamp(CAM.dist+e.deltaY*.01,4,34);e.preventDefault()},{passive:false})}
 
 let curBest=null;
 function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:'sphinx',bird:'chizhik',ship:'lamp'};let best=null,bd=1e9;
@@ -1091,6 +1171,7 @@ function cont(){if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins
 $('#bNew').onclick=()=>{audio();startNew()};$('#bCont').onclick=()=>{audio();cont()};
 try{if(localStorage.getItem(SAVE))$('#bCont').hidden=false}catch(e){}
 addEventListener('pagehide',()=>{if(S)save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&$('#title').hidden&&$('#pauseov').hidden&&$('#endov').hidden&&!dlgOpen)togglePause(true)});
 
 initFolk();placeNose();resize();
 S=fresh();spawnCoins();drawArts();
