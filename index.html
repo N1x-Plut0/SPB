@@ -123,7 +123,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
       <p class="keys" style="opacity:.7">Карта города построена по данным OpenStreetMap (© участники OpenStreetMap, ODbL).</p>
       <p>В кармане — билет на «Красную стрелу». Кассиры смеются: все поезда идут только в Петербург.</p>
       <p>Город построен на болоте и на снах. Говорят, у него семь тайн, рассыпанных по островам. Кто соберёт все семь и придёт в полдень к пушке Петропавловской крепости — сможет с Городом договориться.</p>
-      <p class="keys">WASD или ↑ ↓ — идти · ← → — поворот · мышь — смотреть (щёлкни по городу) · Shift — бежать · пробел — прыжок · V — вид от 1-го или 3-го лица · G — идти к цели самому · Esc — пауза и настройки. Золотой ромб всегда ведёт к ближайшей цели · E или F — говорить · H — подсказка по клавишам · M — карта · J — журнал. С часу до пяти ночи мосты разведены. С полуночи не попадайся Всаднику.</p>
+      <p class="keys">WASD или ↑ ↓ — идти · ← → — поворот · мышь — зажми и тяни, чтобы повернуть камеру · колесо — приблизить · Shift — бежать · пробел — прыжок · V — вид от 1-го или 3-го лица · G — идти к цели самому · Esc — пауза и настройки. Золотой ромб всегда ведёт к ближайшей цели · E или F — говорить · H — подсказка по клавишам · M — карта · J — журнал. С часу до пяти ночи мосты разведены. С полуночи не попадайся Всаднику.</p>
       <div class="row"><button class="btn gold" id="bNew" type="button">Новая игра</button><button class="btn" id="bCont" type="button" hidden>Продолжить</button></div>
     </div>
   </div>
@@ -559,7 +559,7 @@ function nagging(dt){S.playT=(S.playT||0)+dt;if(SET.tips){S.tipI=S.tipI||0;if(S.
 /* вид от первого и третьего лица */
 function toggleView(){SET.view=SET.view==='fp'?'tp':'fp';saveSet();updViewBtn();toast(SET.view==='fp'?'Вид от первого лица. V — вернуть вид со стороны.':'Вид от третьего лица. V — смотреть глазами героя.')}
 function updHelp(){const el=$('#help');if(!el)return;if(!SET.help){el.innerHTML='<b>H</b> — подсказка по клавишам';return}
- const locked=!!document.pointerLockElement;el.innerHTML=[['WASD, ↑ ↓','идти, Shift — '+(SET.run?'шаг':'бег')],['← →','повернуть камеру'],['Мышь',locked?'смотреть, Esc — отпустить':'щёлкни по городу — и смотри мышью'],['Пробел','прыжок'],['E или F','говорить'],['G','идти к цели самому'],['V, колесо','1-е / 3-е лицо, приблизить'],['M · J · Esc','карта · журнал · меню'],['H','скрыть подсказку']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}
+ el.innerHTML=[['WASD, ↑ ↓','идти, Shift — '+(SET.run?'шаг':'бег')],['← →','повернуть камеру'],['Мышь','зажми и тяни — камера, колесо — ближе'],['Пробел','прыжок'],['E или F','говорить'],['G','идти к цели самому'],['V','1-е / 3-е лицо'],['M · J · Esc','карта · журнал · меню'],['H','скрыть подсказку']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}
 function updViewBtn(){const b=$('#bView');if(b)b.textContent=SET.view==='fp'?'1-е лицо · V':'3-е лицо · V'}
 /* маршрут до цели и автоходьба */
 const AUTO={on:false},ROUTE={path:null,i:0,t:0,key:''};
@@ -586,13 +586,13 @@ function drawPause(){const opt=(k,v,t)=>`<button type="button" class="btn ${SET[
  <h3>Графика</h3><div class="row">${opt('q','high','Высокая')}${opt('q','mid','Средняя')}${opt('q','low','Низкая, без теней')}</div>
  <h3>Время в городе</h3><div class="row">${opt('ts',1,'Обычное: сутки за 12 минут')}${opt('ts',.5,'Медленное: сутки за 24 минуты')}</div>
  <h3>Вид</h3><div class="row">${opt('view','tp','От третьего лица')}${opt('view','fp','От первого лица')}</div>
- <h3>Камера</h3><div class="row">${opt('autocam',true,'Сама заходит за спину')}${opt('autocam',false,'Только вручную')}</div>
+
  <h3>Чувствительность мыши</h3><div class="row">${opt('sens',.6,'Низкая')}${opt('sens',1,'Средняя')}${opt('sens',1.6,'Высокая')}</div>
  <h3>Мышь по вертикали</h3><div class="row">${opt('inv',false,'Обычно')}${opt('inv',true,'Инверсия')}</div>
  <h3>Ходьба</h3><div class="row">${opt('run',false,'Шагом, Shift — бег')}${opt('run',true,'Всегда бегом, Shift — шаг')}</div>
  <h3>Дорожка к цели на мостовой</h3><div class="row">${opt('route',true,'Показывать')}${opt('route',false,'Скрыть')}</div>
  <h3>Звук и подсказки</h3><div class="row">${opt('sound',true,'Звук вкл')}${opt('sound',false,'Звук выкл')}${opt('tips',true,'Подсказки вкл')}${opt('tips',false,'Подсказки выкл')}</div>
- <h3>Управление</h3><p class="keys">WASD или ↑ ↓ — идти · ← → — поворот камеры · Shift — бег · пробел — прыжок · V — вид от 1-го/3-го лица · мышь или Q / R — камера · колесо — приблизить · G — идти к цели · E или F — говорить · H — подсказка по клавишам · 1–4 — выбрать ответ · M — карта (нажми на неё, чтобы поставить отметку) · J — журнал и выбор цели · Esc — пауза.</p>
+ <h3>Управление</h3><p class="keys">WASD или ↑ ↓ — идти · ← → — поворот камеры · Shift — бег · пробел — прыжок · V — вид от 1-го/3-го лица · мышь (зажать и тянуть) или Q / R — камера · колесо — приблизить · G — идти к цели · E или F — говорить · H — подсказка по клавишам · 1–4 — выбрать ответ · M — карта (нажми на неё, чтобы поставить отметку) · J — журнал и выбор цели · Esc — пауза.</p>
  <div class="row"><button class="btn gold" type="button" id="pCont">Продолжить</button><button class="btn" type="button" id="pSave">Сохранить</button><button class="btn" type="button" id="pNew">Начать заново</button></div>`;
  $('#pausec').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;SET[k]=v;saveSet();drawPause()});
  $('#pCont').onclick=()=>togglePause();$('#pSave').onclick=()=>{save();toast('Сохранено.');togglePause()};
@@ -636,10 +636,10 @@ function update(dt){
  routeTick(dt);
  if(AUTO.on&&m<=.1){const st=autoSteer();if(st){mx=st[0];my=st[1];m=1;P.inF=true}else{AUTO.on=false;updAutoBtn()}}
  const shK=keys.ShiftLeft||keys.ShiftRight||tRun.on;const runK=(SET.run?!shK:shK)&&m>.1&&(S.stam>2||has('feather'));
- const sp=runK?92:46;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*11);else S.stam=Math.min(100,S.stam+dt*(m>.1?14:22));
+ const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*11);else S.stam=Math.min(100,S.stam+dt*(m>.1?14:22));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
  const r=4,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;{const[hx,hy]=RIDER.home;const ex=(nx-(hx+.5)*T)/(3.5*T/U*1.05+r),ey=(ny-(hy+.5)*T)/(2.1*T/U*1.05+r);if(ex*ex+ey*ey<1)return false}return true};
- {const kk=Math.min(1,dt*(m>.1?14:18));P.vx+=(mx*sp-P.vx)*kk;P.vy+=(my*sp-P.vy)*kk}
+ P.vx=mx*sp;P.vy=my*sp;
  if(jumpQ&&P.jy<=0){P.jv=5.6;tone(220,.08,'sine',.03)}jumpQ=false;if(P.jy>0||P.jv>0){P.jv-=17*dt;P.jy=Math.max(0,P.jy+P.jv*dt);if(P.jy<=0){P.jv=0;tone(90,.06,'square',.03)}}
  const nx=S.px+P.vx*dt,ny=S.py+P.vy*dt;mx=P.vx/sp||0;my=P.vy/sp||0;const okX=tryMove(nx,S.py);if(okX)S.px=nx;const okY=tryMove(S.px,ny);if(okY)S.py=ny;
  {const st=sp*dt*.8,ccx=(Math.floor(S.px/T)+.5)*T,ccy=(Math.floor(S.py/T)+.5)*T;// скольжение у углов: подтягивает к середине прохода
@@ -1148,7 +1148,7 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  updateRain(dt);
  // камера
  const turnK=(keys.KeyQ||keys.ArrowLeft?1:0)-(keys.KeyR||keys.ArrowRight?1:0);CAM.yaw+=turnK*dt*2.2;if(turnK)lookT=performance.now();
- if((FP?AUTO.on:(AUTO.on||SET.autocam&&P.inF&&performance.now()-lookT>2500))&&P.moving&&!camDrag&&!turnK){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*(AUTO.on?2.5:1.6))}
+ if(AUTO.on&&P.moving&&!camDrag&&!turnK){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*(AUTO.on?2.5:1.6))}
  if(camSnap){camT.set(px,.9,pz);camSnap=false;camSnapD=true}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*9));
   const sh=shake>0?(Math.random()-.5)*shake*.6:0;const cp=Math.cos(CAM.pitch),tx=camT.x,ty=.9,tz=camT.z;
  if(FP){const ey=1.5+P.jy+(P.moving&&P.jy<=0?Math.abs(Math.sin(playerM.userData.ph))*.04:0),cf=Math.cos(CAM.fpp);cam.position.set(px+Math.sin(CAM.yaw)*.15+sh,ey,pz+Math.cos(CAM.yaw)*.15+sh);cam.lookAt(px+Math.sin(CAM.yaw)*cf*10,ey+Math.sin(CAM.fpp)*10,pz+Math.cos(CAM.yaw)*cf*10)}
@@ -1189,12 +1189,9 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
 let lookT=-1e9;
 function look(dx,dy,k){lookT=performance.now();if(SET.inv)dy=-dy;const s=.0026*SET.sens*k;CAM.yaw-=dx*s;if(SET.view==='fp')CAM.fpp=clamp(CAM.fpp-dy*s,-1.35,1.35);else CAM.pitch=clamp(CAM.pitch+dy*s*.8,.12,1.35)}
 {let drag=null;cv.addEventListener('pointerdown',e=>{audio();camDrag=true;drag={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
- cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||document.pointerLockElement)return;look(e.clientX-drag.x,e.clientY-drag.y,1.5);drag.x=e.clientX;drag.y=e.clientY});
- cv.addEventListener('click',e=>{if(matchMedia('(pointer:coarse)').matches||document.pointerLockElement||paused||dlgOpen||!$('#title').hidden)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(x){}});
- document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv)look(e.movementX,e.movementY,1)});
- document.addEventListener('pointerlockchange',()=>{updHelp();if(document.pointerLockElement===cv&&!look.told){look.told=1;toast('Мышь поворачивает камеру. Esc — отпустить курсор.')}});
+ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;look(e.clientX-drag.x,e.clientY-drag.y,1.5);drag.x=e.clientX;drag.y=e.clientY});
  const end=()=>{drag=null;camDrag=false};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
- cv.addEventListener('wheel',e=>{e.preventDefault();if(SET.view==='fp'){if(e.deltaY>0){toggleView();CAM.dist=4.5}return}const nd=CAM.dist+e.deltaY*.01;if(nd<3.2){toggleView();CAM.dist=4.5;return}CAM.dist=clamp(nd,3.5,30)},{passive:false})}
+ cv.addEventListener('wheel',e=>{e.preventDefault();if(SET.view==='fp')return;CAM.dist=clamp(CAM.dist+e.deltaY*.01,3.5,30)},{passive:false})}
 
 let curBest=null;
 function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:'sphinx',bird:'chizhik',ship:'lamp'};let best=null,bd=1e9;
