@@ -80,6 +80,8 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 @media(max-width:600px){#mini{width:112px;height:112px;top:auto;bottom:200px;left:12px;right:auto}#trk{max-width:200px}header p{display:none}#tl{min-width:0;padding:6px 8px}#arts div{width:28px;height:28px}#arts svg{width:18px;height:18px}#arts{top:auto;bottom:200px;right:8px;flex-direction:column}}
 #bAuto{grid-column:1/-1;margin-top:6px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(217,169,60,.6);background:rgba(30,26,18,.75);color:#ffcf4a;font:600 13px 'PT Sans',sans-serif;cursor:pointer;pointer-events:auto}#bAuto.on{background:#d9a93c;color:#1a1405}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.5);display:none;pointer-events:none;z-index:2}
+#help{left:12px;bottom:12px;width:330px;padding:9px 12px;border-radius:10px;background:rgba(10,16,23,.72);border:1px solid var(--line);font-size:12.5px;line-height:1.55;color:var(--mute)}#help div{display:grid;grid-template-columns:86px 1fr;gap:8px}#help b{color:var(--ink);font-weight:700}
+@media(pointer:coarse){#help{display:none!important}}
 </style>
 </head>
 <body>
@@ -108,6 +110,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
   <canvas class="hud" id="mini" width="170" height="170" title="Мини-карта: нажми, чтобы открыть большую"></canvas>
   <div class="hud" id="compass" title="Нос чует тайну"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l5 14-5-3-5 3z"/></svg></div>
   <div id="cross"></div>
+  <div class="hud" id="help"></div>
   <div class="hud" id="prompt"></div>
   <div class="hud" id="toast"></div>
   <div id="dlg" hidden><div id="dwho"></div><div id="dtext"></div><div id="dextra"></div><div id="dch"></div></div>
@@ -119,7 +122,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
       <p>Ты приехал на три дня — посмотреть, как разводят мосты. Сколько прошло с тех пор, по часам не понять: каждый раз, когда ты уходишь за черту города, туман выводит тебя обратно на Сенатскую площадь, к Медному всаднику.</p>
       <p>В кармане — билет на «Красную стрелу». Кассиры смеются: все поезда идут только в Петербург.</p>
       <p>Город построен на болоте и на снах. Говорят, у него семь тайн, рассыпанных по островам. Кто соберёт все семь и придёт в полдень к пушке Петропавловской крепости — сможет с Городом договориться.</p>
-      <p class="keys">WASD или стрелки — идти · мышь — смотреть (щёлкни по городу) · Shift — бежать · пробел — прыжок · V — вид от 1-го или 3-го лица · G — идти к цели самому · Esc — пауза и настройки. Золотой ромб всегда ведёт к ближайшей цели · E — говорить · M — карта · J — журнал. С часу до пяти ночи мосты разведены. С полуночи не попадайся Всаднику.</p>
+      <p class="keys">WASD или стрелки — идти · мышь — смотреть (щёлкни по городу) · Shift — бежать · пробел — прыжок · V — вид от 1-го или 3-го лица · G — идти к цели самому · Esc — пауза и настройки. Золотой ромб всегда ведёт к ближайшей цели · E или F — говорить · H — подсказка по клавишам · M — карта · J — журнал. С часу до пяти ночи мосты разведены. С полуночи не попадайся Всаднику.</p>
       <div class="row"><button class="btn gold" id="bNew" type="button">Новая игра</button><button class="btn" id="bCont" type="button" hidden>Продолжить</button></div>
     </div>
   </div>
@@ -473,7 +476,8 @@ addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
  if(k==='m'||k==='ь'){toggleMap();return}if(k==='g'||k==='п'){toggleAuto();return}if(k==='j'||k==='о'){toggleJour();return}
  if(k==='escape'){if(!$('#mapov').hidden||!$('#jourov').hidden){$('#mapov').hidden=true;$('#jourov').hidden=true;paused=false}else togglePause();return}
  if(k===' '){jumpQ=true;e.preventDefault();return}if(e.code==='KeyV'){toggleView();return}
- if(k==='e'||k==='у'||k==='enter'){actQ=true;e.preventDefault()}
+ if(k==='e'||k==='у'||k==='enter'||e.code==='KeyF'){actQ=true;e.preventDefault()}
+ if(e.code==='KeyH'||e.code==='F1'){SET.help=!SET.help;saveSet();updHelp();e.preventDefault();return}
  keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -520,8 +524,8 @@ $('#mapc').addEventListener('click',e=>{const c=$('#mapc'),r=c.getBoundingClient
 let camSnap=true,camD=11,camSnapD=true,camDir=null,camPe=.62;
 /* ---------- Удобство: настройки, цели, мини-карта, метро ---------- */
 const SETK='petlya3d-settings';
-const SET=Object.assign({q:'high',ts:1,autocam:true,sound:true,tips:true,route:true,view:'tp',run:false,sens:1},(()=>{try{return JSON.parse(localStorage.getItem(SETK))||{}}catch(e){return{}}})());
-function saveSet(){try{localStorage.setItem(SETK,JSON.stringify(SET))}catch(e){}applySet()}
+const SET=Object.assign({q:'high',ts:1,autocam:true,sound:true,tips:true,route:true,view:'tp',run:false,sens:1,inv:false,help:true},(()=>{try{return JSON.parse(localStorage.getItem(SETK))||{}}catch(e){return{}}})());
+function saveSet(){try{localStorage.setItem(SETK,JSON.stringify(SET))}catch(e){}applySet();if(typeof updHelp==='function')updHelp()}
 function applySet(){if(!R3)return;const q=SET.q;sun.castShadow=q!=='low';sun.shadow.mapSize.set(q==='high'?2048:1024,q==='high'?2048:1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
  DPRMAX=q==='high'?2:q==='mid'?1.25:1;resize()}
 let DPRMAX=2;
@@ -587,12 +591,15 @@ function nagging(dt){S.playT=(S.playT||0)+dt;if(SET.tips){S.tipI=S.tipI||0;if(S.
  chk('metro',m>=20&&m<30,'Метро закрывается в 0:30.')}
 /* вид от первого и третьего лица */
 function toggleView(){SET.view=SET.view==='fp'?'tp':'fp';saveSet();updViewBtn();toast(SET.view==='fp'?'Вид от первого лица. V — вернуть вид со стороны.':'Вид от третьего лица. V — смотреть глазами героя.')}
+function updHelp(){const el=$('#help');if(!el)return;if(!SET.help){el.innerHTML='<b>H</b> — подсказка по клавишам';return}
+ const locked=!!document.pointerLockElement;el.innerHTML=[['WASD','идти, Shift — '+(SET.run?'шаг':'бег')],['Мышь',locked?'смотреть, Esc — отпустить':'щёлкни по городу — и смотри мышью'],['Пробел','прыжок'],['E или F','говорить'],['G','идти к цели самому'],['V, колесо','1-е / 3-е лицо, приблизить'],['M · J · Esc','карта · журнал · меню'],['H','скрыть подсказку']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}
 function updViewBtn(){const b=$('#bView');if(b)b.textContent=SET.view==='fp'?'1-е лицо · V':'3-е лицо · V'}
 /* маршрут до цели и автоходьба */
 const AUTO={on:false},ROUTE={path:null,i:0,t:0,key:''};
+const inRock=(X,Y)=>{const[hx,hy]=RIDER.home;const ex=(X-hx)/2.6,ey=(Y-hy)/1.8;return ex*ex+ey*ey<1};
 function findPath(gx,gy){const sx=Math.floor(S.px/T),sy=Math.floor(S.py/T);[gx,gy]=nearWalk(gx,gy);const s0=I(sx,sy),e=I(gx,gy);if(!walk(s0))return null;
  const prev=new Int32Array(W*H).fill(-1);const q=[s0];prev[s0]=s0;
- for(let h=0;h<q.length;h++){const i=q[h];if(i===e)break;const x=i%W,y=i/W|0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(prev[j]<0&&walk(j)&&g[j]!==EDGE){prev[j]=i;q.push(j)}}}
+ for(let h=0;h<q.length;h++){const i=q[h];if(i===e)break;const x=i%W,y=i/W|0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(prev[j]<0&&walk(j)&&g[j]!==EDGE&&!inRock(X,Y)){prev[j]=i;q.push(j)}}}
  if(prev[e]<0)return null;const P=[];for(let i=e;i!==s0;i=prev[i])P.push(i);P.reverse();return P}
 const clearLine=(ax,ay,bx,by)=>{const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/4);for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;for(const[ox,oy]of[[-4,-4],[4,-4],[-4,4],[4,4]])if(!walkXY(Math.floor((x+ox)/T),Math.floor((y+oy)/T)))return false}return true};
 function routeTick(dt){ROUTE.t-=dt;const g0=goalNow;if(!g0){ROUTE.path=null;return}const key=Math.floor(g0.p[0]/T)+','+Math.floor(g0.p[1]/T)+','+raised();
@@ -614,10 +621,11 @@ function drawPause(){const opt=(k,v,t)=>`<button type="button" class="btn ${SET[
  <h3>Вид</h3><div class="row">${opt('view','tp','От третьего лица')}${opt('view','fp','От первого лица')}</div>
  <h3>Камера</h3><div class="row">${opt('autocam',true,'Сама заходит за спину')}${opt('autocam',false,'Только вручную')}</div>
  <h3>Чувствительность мыши</h3><div class="row">${opt('sens',.6,'Низкая')}${opt('sens',1,'Средняя')}${opt('sens',1.6,'Высокая')}</div>
+ <h3>Мышь по вертикали</h3><div class="row">${opt('inv',false,'Обычно')}${opt('inv',true,'Инверсия')}</div>
  <h3>Ходьба</h3><div class="row">${opt('run',false,'Шагом, Shift — бег')}${opt('run',true,'Всегда бегом, Shift — шаг')}</div>
  <h3>Дорожка к цели на мостовой</h3><div class="row">${opt('route',true,'Показывать')}${opt('route',false,'Скрыть')}</div>
  <h3>Звук и подсказки</h3><div class="row">${opt('sound',true,'Звук вкл')}${opt('sound',false,'Звук выкл')}${opt('tips',true,'Подсказки вкл')}${opt('tips',false,'Подсказки выкл')}</div>
- <h3>Управление</h3><p class="keys">WASD или стрелки — идти · Shift — бег · пробел — прыжок · V — вид от 1-го/3-го лица · мышь или Q / R — камера · колесо — приблизить · G — идти к цели · E — говорить · 1–4 — выбрать ответ · M — карта (нажми на неё, чтобы поставить отметку) · J — журнал и выбор цели · Esc — пауза.</p>
+ <h3>Управление</h3><p class="keys">WASD или стрелки — идти · Shift — бег · пробел — прыжок · V — вид от 1-го/3-го лица · мышь или Q / R — камера · колесо — приблизить · G — идти к цели · E или F — говорить · H — подсказка по клавишам · 1–4 — выбрать ответ · M — карта (нажми на неё, чтобы поставить отметку) · J — журнал и выбор цели · Esc — пауза.</p>
  <div class="row"><button class="btn gold" type="button" id="pCont">Продолжить</button><button class="btn" type="button" id="pSave">Сохранить</button><button class="btn" type="button" id="pNew">Начать заново</button></div>`;
  $('#pausec').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;SET[k]=v;saveSet();drawPause()});
  $('#pCont').onclick=()=>togglePause();$('#pSave').onclick=()=>{save();toast('Сохранено.');togglePause()};
@@ -656,20 +664,23 @@ function update(dt){
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
  let m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
  if(m>.1&&AUTO.on){AUTO.on=false;updAutoBtn()}
- P.inF=my<-.2&&Math.abs(mx)<.8;
+ P.inF=my<-.5&&Math.abs(mx)<.15;
  {const fx=Math.sin(CAM.yaw),fz=Math.cos(CAM.yaw),rx=-Math.cos(CAM.yaw),rz=Math.sin(CAM.yaw);const vx=-my*fx+mx*rx,vz=-my*fz+mx*rz;mx=vx;my=vz}
  routeTick(dt);
  if(AUTO.on&&m<=.1){const st=autoSteer();if(st){mx=st[0];my=st[1];m=1;P.inF=true}else{AUTO.on=false;updAutoBtn()}}
  const shK=keys.ShiftLeft||keys.ShiftRight||tRun.on;const runK=(SET.run?!shK:shK)&&m>.1&&(S.stam>2||has('feather'));
- const sp=runK?115:68;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*11);else S.stam=Math.min(100,S.stam+dt*(m>.1?14:22));
+ const sp=runK?92:46;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*11);else S.stam=Math.min(100,S.stam+dt*(m>.1?14:22));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
- const r=4,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;return true};
+ const r=4,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;{const[hx,hy]=RIDER.home;const ex=(nx-(hx+.5)*T)/(3.5*T/U*1.05+r),ey=(ny-(hy+.5)*T)/(2.1*T/U*1.05+r);if(ex*ex+ey*ey<1)return false}return true};
  {const kk=Math.min(1,dt*(m>.1?14:18));P.vx+=(mx*sp-P.vx)*kk;P.vy+=(my*sp-P.vy)*kk}
  if(jumpQ&&P.jy<=0){P.jv=5.6;tone(220,.08,'sine',.03)}jumpQ=false;if(P.jy>0||P.jv>0){P.jv-=17*dt;P.jy=Math.max(0,P.jy+P.jv*dt);if(P.jy<=0){P.jv=0;tone(90,.06,'square',.03)}}
  const nx=S.px+P.vx*dt,ny=S.py+P.vy*dt;mx=P.vx/sp||0;my=P.vy/sp||0;const okX=tryMove(nx,S.py);if(okX)S.px=nx;const okY=tryMove(S.px,ny);if(okY)S.py=ny;
  {const st=sp*dt*.8,ccx=(Math.floor(S.px/T)+.5)*T,ccy=(Math.floor(S.py/T)+.5)*T;// скольжение у углов: подтягивает к середине прохода
   if(!okX&&Math.abs(mx)>.2){const ny2=S.py+clamp(ccy-S.py,-st,st);if(tryMove(S.px,ny2))S.py=ny2}
   if(!okY&&Math.abs(my)>.2){const nx2=S.px+clamp(ccx-S.px,-st,st);if(tryMove(nx2,S.py))S.px=nx2}}
+ {const R=9;const push=(x,y,rr)=>{rr=rr||R;const dx=S.px-x,dy=S.py-y,d=Math.hypot(dx,dy);if(d<rr&&d>.01){const k=(rr-d);const nx2=S.px+dx/d*k,ny2=S.py+dy/d*k;if(tryMove(nx2,ny2)){S.px=nx2;S.py=ny2}}};
+  const nightP=h>=22||h<5;for(const p of FOLK){if(nightP&&!p.night)continue;if(Math.abs(p.x-S.px)<R&&Math.abs(p.y-S.py)<R)push(p.x,p.y)}
+  for(const n of NPC){const rr=n.k==='sphinx'?20:n.k==='griffin'?14:R;if(n.k!=='shop'&&n.k!=='bird'&&n.when(h)&&Math.abs(n.x-S.px)<rr&&Math.abs(n.y-S.py)<rr)push(n.x,n.y,rr)}}
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
  for(let dy=-3;dy<=3;dy++)for(let dx=-4;dx<=4;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
@@ -1024,7 +1035,7 @@ function makeHuman(o){
  if(o.ghost)gr.userData.float=1;
  gr.scale.setScalar((o.scale||.82)*H);scene.add(gr);return gr}
 function animHuman(m,dt,moving,rate){const u=m.userData;const k=Math.min(1,dt*10);if(moving)u.ph+=dt*(rate||7)*u.gait;
- const s=moving?Math.sin(u.ph):0,amp=u.stoop?.32:.5;
+ const s=moving?Math.sin(u.ph):0,amp=(u.stoop?.32:.5)*(rate>24?1.35:1);
  u.legs.forEach((l,i)=>{const ph=i?s:-s;l.th.rotation.x+=(ph*amp-l.th.rotation.x)*k;const knee=moving?Math.max(0,-(i?Math.cos(u.ph):-Math.cos(u.ph)))*.75:0;l.kn.rotation.x+=(knee-l.kn.rotation.x)*k});
  u.arms.forEach((a,i)=>{let tgt=(i?-s:s)*amp*.8,el=-.25;if(i===1&&u.hold){tgt=-.55;el=-1.1}if(i===1&&u.umb.visible){tgt=-.35;el=-1.5}a.sh.rotation.x+=(tgt-a.sh.rotation.x)*k;a.el.rotation.x+=(el-a.el.rotation.x)*k;a.sh.rotation.z=(i?-1:1)*.06});
  u.hips.position.y=.88+(moving?Math.abs(Math.cos(u.ph))*.025:Math.sin(performance.now()/800+u.ph)*.004);
@@ -1149,21 +1160,21 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  // актёры
  const night=h>=22||h<5,umb=S.wx==='rain'||S.wx==='snow';
  const far2=(SET.q==='low'?45:SET.q==='mid'?60:80)**2;
- FOLK.forEach((p,k)=>{const m=FOLKM[k];const dx=p.x*K-px,dz=p.y*K-pz;m.visible=!(night&&!p.night)&&dx*dx+dz*dz<far2;if(m.visible){const mv=placeWalker(m,p.x,p.y,t,'f'+k);m.position.y=0;if(p.wait>0){let d=Math.atan2(S.px-p.x,S.py-p.y)-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*5)}m.userData.umb.visible=umb&&m.userData.canUmb;animHuman(m,dt,mv,p.sp/4.2)}});
+ FOLK.forEach((p,k)=>{const m=FOLKM[k];const dx=p.x*K-px,dz=p.y*K-pz;m.visible=!(night&&!p.night)&&dx*dx+dz*dz<far2;if(m.visible){const mv=placeWalker(m,p.x,p.y,t,'f'+k);m.position.y=0;if(p.wait>0){let d=Math.atan2(S.px-p.x,S.py-p.y)-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*5)}m.userData.umb.visible=umb&&m.userData.canUmb;animHuman(m,dt,mv,p.sp*K*3.6)}});
  NPC.forEach(n=>{const m=NPCM[n.id];m.visible=!!n.when(h);if(m.userData.human&&m.visible){animHuman(m,dt,false);const dx=S.px-n.x,dz=S.py-n.y;if(dx*dx+dz*dz<(6*T)**2)m.rotation.y+=(Math.atan2(dx,dz)-m.rotation.y)*Math.min(1,dt*3)}if(m.userData.float)m.position.y=.3+Math.sin(t*2)*.15;if(n.k==='bird')m.children[1].rotation.y=t;if(n.k==='cat'){m.rotation.y=Math.sin(t*.3)*.6}});
  noseM.visible=NOSE.on;if(NOSE.on){placeWalker(noseM,NOSE.x,NOSE.y,t,'nose');noseM.position.y+=Math.abs(Math.sin(t*12))*.12}
  {const[hx,hy]=RIDER.home;const act=RIDER.on;const x=act?RIDER.x*K:(hx+.5)*U,z=act?RIDER.y*K:(hy+.5)*U;if(act)placeWalker(riderM,RIDER.x,RIDER.y,t,'rider');else{riderM.position.set(x,1.25,z);riderM.rotation.y=Math.PI/2}
   if(act)riderM.position.y=Math.abs(Math.sin(t*8))*.25;{const bd=riderM.userData.body;bd.rotation.x+=((act?0:-.5)-bd.rotation.x)*Math.min(1,dt*3);riderM.userData.legs.forEach((l,i)=>{const ph=t*14+(i<2?0:Math.PI)+(i%2)*.5;l.rotation.x=act?Math.sin(ph)*.55:(i<2?-1.1:.5);l.userData.kn.rotation.x=act?Math.max(0,Math.cos(ph))*.9:(i<2?1.4:0)})}
   riderM.userData.mats[0].emissive.set(act?0x0c3a2a:0x000000);rlight.intensity=act?1.6:0;rlight.position.set(x,3,z)}
  const FP=SET.view==='fp';playerM.visible=!FP;$('#cross').style.display=FP&&!paused&&!dlgOpen?'block':'none';
- playerM.position.set(px,P.jy,pz);if(P.moving){const ta=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ta-playerM.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));playerM.rotation.y+=d*Math.min(1,dt*12)}playerM.userData.umb.visible=umb;animHuman(playerM,dt,P.moving&&P.jy<=0,P.run?12:8);if(P.jy>0){const u=playerM.userData;u.legs.forEach((l,i)=>{l.th.rotation.x=i?-.7:-.2;l.kn.rotation.x=i?1.1:.5});u.arms.forEach(a=>{a.sh.rotation.x=-.9;a.el.rotation.x=-.4})}
+ playerM.position.set(px,P.jy,pz);if(P.moving){const ta=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ta-playerM.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));playerM.rotation.y+=d*Math.min(1,dt*12)}playerM.userData.umb.visible=umb;animHuman(playerM,dt,P.moving&&P.jy<=0,Math.hypot(P.vx,P.vy)*K*(P.run?2.9:3.6));if(P.jy>0){const u=playerM.userData;u.legs.forEach((l,i)=>{l.th.rotation.x=i?-.7:-.2;l.kn.rotation.x=i?1.1:.5});u.arms.forEach(a=>{a.sh.rotation.x=-.9;a.el.rotation.x=-.4})}
  METRO.forEach(m=>{m.gr.userData.sign.rotation.y=CAM.yaw+Math.PI});
  let ci=0;COINS.forEach(c=>{if(c.got||ci>=COINM.length)return;const d=Math.hypot(c.x-S.px,c.y-S.py);if(d>40*T)return;const m=COINM[ci++];m.visible=true;m.position.set(c.x*K,.6+Math.sin(t*3+c.x)*.1,c.y*K);m.rotation.z=t*2});for(;ci<COINM.length;ci++)COINM[ci].visible=false;
  NLAMPM.forEach((m,i)=>{m.visible=!!S.f.lamp;m.userData.b.material.color.set(S.lamps[i]?0xffd47a:(Math.sin(t*4)>0?0x6a5a3a:0x3a3226))});
  updateRain(dt);
  // камера
  CAM.yaw+=((keys.KeyQ?1:0)-(keys.KeyR?1:0))*dt*2.2;
- if((FP?AUTO.on:SET.autocam&&P.inF&&!document.pointerLockElement)&&P.moving&&!camDrag&&!keys.KeyQ&&!keys.KeyR){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*(AUTO.on?2.5:1.6))}
+ if((FP?AUTO.on:(AUTO.on||SET.autocam&&P.inF&&performance.now()-lookT>2500))&&P.moving&&!camDrag&&!keys.KeyQ&&!keys.KeyR){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*(AUTO.on?2.5:1.6))}
  if(camSnap){camT.set(px,.9,pz);camSnap=false;camSnapD=true}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*9));
   const sh=shake>0?(Math.random()-.5)*shake*.6:0;const cp=Math.cos(CAM.pitch),tx=camT.x,ty=.9,tz=camT.z;
  if(FP){const ey=1.5+P.jy+(P.moving&&P.jy<=0?Math.abs(Math.sin(playerM.userData.ph))*.04:0),cf=Math.cos(CAM.fpp);cam.position.set(px+Math.sin(CAM.yaw)*.15+sh,ey,pz+Math.cos(CAM.yaw)*.15+sh);cam.lookAt(px+Math.sin(CAM.yaw)*cf*10,ey+Math.sin(CAM.fpp)*10,pz+Math.cos(CAM.yaw)*cf*10)}
@@ -1201,14 +1212,15 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  miniT-=dt;if(miniT<=0){miniT=.1;drawMini()}
 }
 // вращение камеры мышью и пальцем
-function look(dx,dy,k){const s=.0026*SET.sens*k;CAM.yaw-=dx*s;if(SET.view==='fp')CAM.fpp=clamp(CAM.fpp-dy*s,-1.35,1.35);else CAM.pitch=clamp(CAM.pitch+dy*s*.8,.12,1.35)}
+let lookT=-1e9;
+function look(dx,dy,k){lookT=performance.now();if(SET.inv)dy=-dy;const s=.0026*SET.sens*k;CAM.yaw-=dx*s;if(SET.view==='fp')CAM.fpp=clamp(CAM.fpp-dy*s,-1.35,1.35);else CAM.pitch=clamp(CAM.pitch+dy*s*.8,.12,1.35)}
 {let drag=null;cv.addEventListener('pointerdown',e=>{audio();camDrag=true;drag={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
  cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||document.pointerLockElement)return;look(e.clientX-drag.x,e.clientY-drag.y,1.5);drag.x=e.clientX;drag.y=e.clientY});
  cv.addEventListener('click',e=>{if(matchMedia('(pointer:coarse)').matches||document.pointerLockElement||paused||dlgOpen||!$('#title').hidden)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(x){}});
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv)look(e.movementX,e.movementY,1)});
- document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv&&!look.told){look.told=1;toast('Мышь поворачивает камеру. Esc — отпустить курсор.')}});
+ document.addEventListener('pointerlockchange',()=>{updHelp();if(document.pointerLockElement===cv&&!look.told){look.told=1;toast('Мышь поворачивает камеру. Esc — отпустить курсор.')}});
  const end=()=>{drag=null;camDrag=false};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
- cv.addEventListener('wheel',e=>{CAM.dist=clamp(CAM.dist+e.deltaY*.01,4,34);e.preventDefault()},{passive:false})}
+ cv.addEventListener('wheel',e=>{e.preventDefault();if(SET.view==='fp'){if(e.deltaY>0){toggleView();CAM.dist=4.5}return}const nd=CAM.dist+e.deltaY*.01;if(nd<3.2){toggleView();CAM.dist=4.5;return}CAM.dist=clamp(nd,3.5,30)},{passive:false})}
 
 let curBest=null;
 function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:'sphinx',bird:'chizhik',ship:'lamp'};let best=null,bd=1e9;
@@ -1233,7 +1245,7 @@ fontsReady.then(()=>{
  if(typeof THREE==='undefined'){$('#title .card').insertAdjacentHTML('beforeend','<p style="color:#e88">Не удалось загрузить 3D-движок (vendor/three.min.js).</p>');return}
  drawStatic.ground=true;drawStatic();const gc=document.createElement('canvas');gc.width=stat.width;gc.height=stat.height;gc.getContext('2d').drawImage(stat,0,0);
  drawStatic.ground=false;sc.clearRect(0,0,stat.width,stat.height);drawStatic();
- try{buildWorld(gc);applySet();updViewBtn()}catch(e){$('#title .card').insertAdjacentHTML('beforeend','<p style="color:#e88">WebGL недоступен: '+String(e.message).replace(/[<>&]/g,'')+'</p>');return}
+ try{buildWorld(gc);applySet();updViewBtn();updHelp()}catch(e){$('#title .card').insertAdjacentHTML('beforeend','<p style="color:#e88">WebGL недоступен: '+String(e.message).replace(/[<>&]/g,'')+'</p>');return}
  requestAnimationFrame(loop)});
 window.__dbg={get S(){return S},get CAM(){return CAM},get cam(){return cam},g,W,H,T,stat,NPC,BR,RIDER,NOSE,startNew,set paused(v){paused=v}};
 }
