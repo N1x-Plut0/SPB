@@ -639,7 +639,7 @@ function update(dt){
  const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*11);else S.stam=Math.min(100,S.stam+dt*(m>.1?14:22));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
  const r=4,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;{const[hx,hy]=RIDER.home;const ex=(nx-(hx+.5)*T)/(3.5*T/U*1.05+r),ey=(ny-(hy+.5)*T)/(2.1*T/U*1.05+r);if(ex*ex+ey*ey<1)return false}return true};
- P.vx=mx*sp;P.vy=my*sp;
+ {const kk=Math.min(1,dt*(m>.1?8:10));P.vx+=(mx*sp-P.vx)*kk;P.vy+=(my*sp-P.vy)*kk}
  if(jumpQ&&P.jy<=0){P.jv=5.6;tone(220,.08,'sine',.03)}jumpQ=false;if(P.jy>0||P.jv>0){P.jv-=17*dt;P.jy=Math.max(0,P.jy+P.jv*dt);if(P.jy<=0){P.jv=0;tone(90,.06,'square',.03)}}
  const nx=S.px+P.vx*dt,ny=S.py+P.vy*dt;mx=P.vx/sp||0;my=P.vy/sp||0;const okX=tryMove(nx,S.py);if(okX)S.px=nx;const okY=tryMove(S.px,ny);if(okY)S.py=ny;
  {const st=sp*dt*.8,ccx=(Math.floor(S.px/T)+.5)*T,ccy=(Math.floor(S.py/T)+.5)*T;// скольжение у углов: подтягивает к середине прохода
@@ -1141,15 +1141,15 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
   if(act)riderM.position.y=Math.abs(Math.sin(t*8))*.25;{const bd=riderM.userData.body;bd.rotation.x+=((act?0:-.5)-bd.rotation.x)*Math.min(1,dt*3);riderM.userData.legs.forEach((l,i)=>{const ph=t*14+(i<2?0:Math.PI)+(i%2)*.5;l.rotation.x=act?Math.sin(ph)*.55:(i<2?-1.1:.5);l.userData.kn.rotation.x=act?Math.max(0,Math.cos(ph))*.9:(i<2?1.4:0)})}
   riderM.userData.mats[0].emissive.set(act?0x0c3a2a:0x000000);rlight.intensity=act?1.6:0;rlight.position.set(x,3,z)}
  const FP=SET.view==='fp';playerM.visible=!FP;$('#cross').style.display=FP&&!paused&&!dlgOpen?'block':'none';
- playerM.position.set(px,P.jy,pz);if(P.moving){const ta=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ta-playerM.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));playerM.rotation.y+=d*Math.min(1,dt*12)}playerM.userData.umb.visible=umb;animHuman(playerM,dt,P.moving&&P.jy<=0,Math.hypot(P.vx,P.vy)*K*(P.run?2.9:3.6));if(P.jy>0){const u=playerM.userData;u.legs.forEach((l,i)=>{l.th.rotation.x=i?-.7:-.2;l.kn.rotation.x=i?1.1:.5});u.arms.forEach(a=>{a.sh.rotation.x=-.9;a.el.rotation.x=-.4})}
+ playerM.position.set(px,P.jy,pz);if(P.moving){const ta=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ta-playerM.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));playerM.rotation.y+=d*Math.min(1,dt*8)}playerM.userData.umb.visible=umb;animHuman(playerM,dt,P.moving&&P.jy<=0,Math.hypot(P.vx,P.vy)*K*(P.run?2.9:3.6));if(P.jy>0){const u=playerM.userData;u.legs.forEach((l,i)=>{l.th.rotation.x=i?-.7:-.2;l.kn.rotation.x=i?1.1:.5});u.arms.forEach(a=>{a.sh.rotation.x=-.9;a.el.rotation.x=-.4})}
  METRO.forEach(m=>{m.gr.userData.sign.rotation.y=CAM.yaw+Math.PI});
  let ci=0;COINS.forEach(c=>{if(c.got||ci>=COINM.length)return;const d=Math.hypot(c.x-S.px,c.y-S.py);if(d>40*T)return;const m=COINM[ci++];m.visible=true;m.position.set(c.x*K,.6+Math.sin(t*3+c.x)*.1,c.y*K);m.rotation.z=t*2});for(;ci<COINM.length;ci++)COINM[ci].visible=false;
  NLAMPM.forEach((m,i)=>{m.visible=!!S.f.lamp;m.userData.b.material.color.set(S.lamps[i]?0xffd47a:(Math.sin(t*4)>0?0x6a5a3a:0x3a3226))});
  updateRain(dt);
  // камера
- const turnK=(keys.KeyQ||keys.ArrowLeft?1:0)-(keys.KeyR||keys.ArrowRight?1:0);CAM.yaw+=turnK*dt*2.2;if(turnK)lookT=performance.now();
+ const turnK=(keys.KeyQ||keys.ArrowLeft?1:0)-(keys.KeyR||keys.ArrowRight?1:0);CAM.tv=(CAM.tv||0)+(turnK*1.7-(CAM.tv||0))*Math.min(1,dt*(turnK?5:7));CAM.yaw+=CAM.tv*dt;if(turnK)lookT=performance.now();
  if(AUTO.on&&P.moving&&!camDrag&&!turnK){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*(AUTO.on?2.5:1.6))}
- if(camSnap){camT.set(px,.9,pz);camSnap=false;camSnapD=true}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*9));
+ if(camSnap){camT.set(px,.9,pz);camSnap=false;camSnapD=true}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*6));
   const sh=shake>0?(Math.random()-.5)*shake*.6:0;const cp=Math.cos(CAM.pitch),tx=camT.x,ty=.9,tz=camT.z;
  if(FP){const ey=1.5+P.jy+(P.moving&&P.jy<=0?Math.abs(Math.sin(playerM.userData.ph))*.04:0),cf=Math.cos(CAM.fpp);cam.position.set(px+Math.sin(CAM.yaw)*.15+sh,ey,pz+Math.cos(CAM.yaw)*.15+sh);cam.lookAt(px+Math.sin(CAM.yaw)*cf*10,ey+Math.sin(CAM.fpp)*10,pz+Math.cos(CAM.yaw)*cf*10)}
  else{// камера не прячет дома: если сзади стена, она подъезжает ближе; наклон меняет только игрок
@@ -1162,7 +1162,7 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
   let bp,bl;
   const search=()=>{bp=CAM.pitch;bl=clear(bp)};
   search();if(bl<2){useLM=false;search()}// под колоннадой собора: смотрим сквозь неё, а не упираемся в колонну
-  camPe=CAM.pitch;if(camSnapD){camD=bl;camSnapD=false}else camD=bl<camD?bl:camD+(bl-camD)*Math.min(1,dt*4);
+  camPe=CAM.pitch;if(camSnapD){camD=bl;camSnapD=false}else camD+=(bl-camD)*Math.min(1,dt*(bl<camD?10:2.5));
   const c2=Math.cos(camPe);cam.position.set(tx-Math.sin(CAM.yaw)*c2*camD+sh,ty2+Math.sin(camPe)*camD,tz-Math.cos(CAM.yaw)*c2*camD+sh);cam.lookAt(tx,ty2,tz);if(camD<1.1)playerM.visible=false;
   const fade=new Set();if(!useLM){rayc.set(cam.position,camDir.set(tx,ty2,tz).sub(cam.position).normalize());rayc.far=camD;rayc.intersectObjects(LMM,false).forEach(h=>fade.add(h.object))}
   fadedLM.forEach(o=>{if(!fade.has(o)){o.material.opacity=1;o.material.transparent=false;o.material.needsUpdate=true}});fade.forEach(o=>{if(!fadedLM.has(o)){o.material.transparent=true;o.material.opacity=.35;o.material.needsUpdate=true}});fadedLM=fade}
