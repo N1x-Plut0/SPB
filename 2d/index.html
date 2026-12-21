@@ -88,6 +88,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <p>Город, построенный по плану Петербурга. Выйти из него нельзя — можно только договориться.</p>
   <button id="bMap" type="button">Карта · M</button>
   <button id="bJour" type="button">Журнал · J</button>
+  <button id="bStyle" type="button">Стиль · K</button>
 </header>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -117,7 +118,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="row"><button class="btn gold" id="bNew" type="button">Новая игра</button><button class="btn" id="bCont" type="button" hidden>Продолжить</button></div>
     </div>
   </div>
-  <div class="ov" id="heroov" hidden><div class="card" style="max-width:1040px"><h2 style="font-size:32px">Кто ты?</h2><p class="keys">Четверо приехали в Петербург разными дорогами, а попали в петлю одинаково. Остальные трое будут бродить по городу — поговори с ними.</p><div id="hlist"></div><div class="row"><button class="btn" id="bHback" type="button">Назад</button></div></div></div>
+  <div class="ov" id="heroov" hidden><div class="card" style="max-width:1040px"><h2 style="font-size:32px">Кто ты?</h2><p class="keys">Четверо приехали в Петербург разными дорогами, а попали в петлю одинаково. Остальные трое будут бродить по городу — поговори с ними.</p><div id="hstyle" class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"></div><div id="hlist"></div><div class="row"><button class="btn" id="bHback" type="button">Назад</button></div></div></div>
   <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><canvas id="mapc"></canvas><p class="keys" style="margin-top:8px">Тёмное — ещё не исхожено. Золотая точка — ты. M или Esc — закрыть.</p></div></div>
   <div class="ov" id="jourov" hidden><div class="card" id="jour"></div></div>
   <div class="ov" id="endov" hidden><div class="card" id="endc"></div></div>
@@ -468,6 +469,7 @@ function ending(k){paused=true;save();const E={
 const keys={};let actQ=false;
 addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
  if(dlgOpen){if(/^[1-9]$/.test(k)){pick(+k-1);e.preventDefault()}else if((k==='enter'||k==='e'||k==='у'||k===' ')){if(CHZ.on)pick(0);else if(dlgC.length===1)pick(0);e.preventDefault()}return}
+ if(k==='k'||k==='л'){cycleStyle();return}
  if(k==='m'||k==='ь'){toggleMap();return}if(k==='j'||k==='о'){toggleJour();return}
  if(k==='escape'){$('#mapov').hidden=true;$('#jourov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false;return}
  if(k==='e'||k==='у'||k===' '||k==='enter'){actQ=true;e.preventDefault()}
@@ -736,6 +738,8 @@ function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dl
  <p class="keys">Другие застрявшие: ${HK.filter(k=>k!==S.hero).map(k=>HEROES[k].n+(S.f['met_'+k]?' ✓':'')).join(' · ')}</p>
  <h3>Записки о городе</h3>${S.lore.length?S.lore.map(l=>`<div class="lore"><b>${l.n}.</b> ${l.f}</div>`).join(''):'<p class="keys">Пока пусто. Гуляй — город сам расскажет о себе.</p>'}
  <div class="row"><button class="btn" id="bJc" type="button">Закрыть · J</button></div>`;$('#bJc').onclick=toggleJour}
+function cycleStyle(){const i=STYLES.findIndex(s=>s[0]===STYLE);setStyle(STYLES[(i+1)%STYLES.length][0]);toast('Стиль персонажей: '+STYLES.find(s=>s[0]===STYLE)[1]+' (K — следующий)')}
+$('#bStyle').onclick=()=>{audio();cycleStyle()};
 $('#bMap').onclick=()=>{audio();if($('#title').hidden)toggleMap()};$('#bJour').onclick=()=>{audio();if($('#title').hidden)toggleJour()};
 $('#mapov').onclick=e=>{if(e.target.id==='mapov')toggleMap()};
 
@@ -865,10 +869,35 @@ const FTW=FT.flatMap((p,i)=>Array(p.w).fill(i));
 let HCTX=null;
 const ell=(x,y,rx,ry,r)=>{const c=HCTX||ctx;c.beginPath();c.ellipse(x,y,Math.abs(rx),Math.abs(ry),r||0,0,7);c.fill()};
 const rr=(x,y,w,h,r)=>{const c=HCTX||ctx;c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fill()};
+/* ---------- Стили рисовки персонажей ---------- */
+const STYLES=[['cartoon','Контурный'],['noir','Нуар: тени с горящими глазами'],['ink','Книжная графика'],['sepia','Старая фотография'],['pixel','Пиксель-арт']];
+let STYLE='cartoon';try{const v=localStorage.getItem('petlya-style');if(STYLES.some(s=>s[0]===v))STYLE=v}catch(e){}
+function setStyle(v){STYLE=v;try{localStorage.setItem('petlya-style',v)}catch(e){}}
+const SCACHE=new Map();
+function pcol(v){if(v[0]==='#'){let h=v.slice(1);if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255,1]}
+ const m=v.match(/rgba?\(([^)]+)\)/);if(m){const a=m[1].split(',').map(Number);return[a[0],a[1],a[2],a.length>3?a[3]:1]}return null}
+function smap(v,kind){const key=STYLE+kind+v;let r=SCACHE.get(key);if(r)return r;const p=pcol(v);if(!p){SCACHE.set(key,v);return v}let[R,G,B,A]=p;
+ const L=.3*R+.59*G+.11*B,mx=Math.max(R,G,B),mn=Math.min(R,G,B),sat=mx?(mx-mn)/mx:0,eye=v==='#1b1715';
+ if(STYLE==='noir'){if(kind==='s')r='rgba(120,140,175,.55)';else if(eye)r='#ffe9a0';else if(A<1&&L<40)r=v;else if(A<1&&L>200)r=`rgba(150,170,200,${A*.6})`;else if(sat>.45&&L>50)r=`rgba(${R*.8|0},${G*.6|0},${B*.6|0},${A})`;else{const k=14+L*.16;r=`rgba(${k|0},${k+3|0},${k+10|0},${A})`}}
+ else if(STYLE==='ink'){if(kind==='s')r='#1a1410';else if(eye||L<35&&A===1&&v.length<=7&&L<30)r=eye?'#1a1410':`rgb(${(239*(.42+.58*L/255))|0},${(230*(.42+.58*L/255))|0},${(210*(.42+.58*L/255))|0})`;
+  else if(A<1&&L<40)r=`rgba(60,45,30,${A*.8})`;else if(sat>.45&&L>50)r=`rgba(${(R+239)/2|0},${(G+230)/2|0},${(B+210)/2|0},${A})`;else{const k=.56+.44*L/255;r=`rgba(${239*k|0},${230*k|0},${210*k|0},${A})`}}
+ else if(STYLE==='sepia'){if(kind==='s')r='rgba(58,40,22,.9)';else{let r2=.393*R+.769*G+.189*B,g2=.349*R+.686*G+.168*B,b2=.272*R+.534*G+.131*B;r2=Math.min(255,r2*.9+24);g2=Math.min(255,g2*.9+18);b2=Math.min(255,b2*.9+10);r=`rgba(${r2|0},${g2|0},${b2|0},${A})`}}
+ else r=v;SCACHE.set(key,r);return r}
+const PROX=new WeakMap();
+function styled(real){if(STYLE==='cartoon'||STYLE==='pixel')return real;let m=PROX.get(real);if(!m){m={};PROX.set(real,m)}if(m[STYLE])return m[STYLE];
+ const fn={};const P=new Proxy(real,{get(t,k){const v=t[k];if(typeof v==='function'){return fn[k]||(fn[k]=v.bind(t))}return v},
+  set(t,k,v){if(k==='fillStyle'&&typeof v==='string')v=smap(v,'f');else if(k==='strokeStyle'&&typeof v==='string')v=smap(v,'s');else if(k==='lineWidth'&&STYLE==='ink')v=v*1.8;else if(k==='lineWidth'&&STYLE==='noir')v=v*.8;t[k]=v;return true}});
+ m[STYLE]=P;return P}
+const PXC=document.createElement('canvas'),PXK=1;PXC.width=Math.ceil(60*PXK);PXC.height=Math.ceil(50*PXK);const PXX=PXC.getContext('2d');
+function human(x,y,o,ph,fx,fy,mv,umb){
+ if(STYLE!=='pixel'||HCTX===PXX)return humanDraw(x,y,o,ph,fx,fy,mv,umb);
+ const dst=HCTX||ctx;PXX.setTransform(1,0,0,1,0,0);PXX.clearRect(0,0,PXC.width,PXC.height);PXX.setTransform(PXK,0,0,PXK,30*PXK,38*PXK);
+ const prev=HCTX;HCTX=PXX;try{humanDraw(0,0,o,ph,fx,fy,mv,umb)}finally{HCTX=prev}
+ dst.save();dst.imageSmoothingEnabled=false;dst.drawImage(PXC,x-30,y-38,60,50);dst.restore()}
 let NOWT=0,HCOLD=false;
 /* x,y — точка, где стоит человек; ph — фаза шага; fx,fy — куда смотрит; mv — идёт ли; umb — цвет зонта */
-function human(x,y,o,ph,fx,fy,mv,umb){
- const c=HCTX||ctx,w=o.w||1;if(o.seed==null)o.seed=Math.random()*100;const tt=NOWT+o.seed;
+function humanDraw(x,y,o,ph,fx,fy,mv,umb){
+ const c=styled(HCTX||ctx),w=o.w||1;if(o.seed==null)o.seed=Math.random()*100;const tt=NOWT+o.seed;
  const side=Math.abs(fx)>Math.abs(fy)*1.15,back=!side&&fy<-.2,fl=fx<0?-1:1,q=o.quirk;
  const sw=mv?Math.sin(ph):0,bob=mv?Math.abs(Math.cos(ph))*(q==='bounce'?1.6:.8):0,br=mv?0:Math.sin(tt*2.1)*.22;
  const OL='rgba(18,15,13,.9)',olw=.5,skin=o.skin||'#e8c4a2';
@@ -968,6 +997,7 @@ function human(x,y,o,ph,fx,fy,mv,umb){
   if(o.glasses){c.strokeStyle='rgba(20,20,20,.85)';c.lineWidth=.32;if(side){c.beginPath();c.arc(hdx+fl*1.6,hdy+.2,.9,0,7);c.stroke();c.beginPath();c.moveTo(hdx+fl*.7,hdy+.2);c.lineTo(hdx-fl*1.2,hdy-.2);c.stroke()}else{[-1.1,1.1].forEach(k=>{c.beginPath();c.arc(hdx+k,hdy+.2,.9,0,7);c.stroke()});c.beginPath();c.moveTo(hdx-.2,hdy+.2);c.lineTo(hdx+.2,hdy+.2);c.stroke()}
    c.fillStyle='rgba(255,255,255,.35)';c.fillRect(hdx+(side?fl*1.2:-1.6),hdy-.4,.4,.3)}
   if(o.beard){c.fillStyle=o.beard==='full'?shade(hc,.95):hc;if(o.beard==='full'){c.beginPath();c.ellipse(hdx+(side?fl*.8:0),hdy+1.7,side?2:2.7,2,0,0,Math.PI);fs(c.fillStyle)}else c.fillRect(hdx-1.3+(side?fl*1:0),hdy+1.2,2.6,.6)}}
+ if(STYLE==='noir'&&!back){const real=HCTX||ctx;real.save();real.globalCompositeOperation='lighter';for(const k of side?[fl*1.55]:[-1.1,1.1]){const gx=hdx+k,gy=hdy+.2;const g3=real.createRadialGradient(gx,gy,0,gx,gy,1.6);g3.addColorStop(0,'rgba(255,220,120,.9)');g3.addColorStop(1,'rgba(255,200,90,0)');real.fillStyle=g3;real.fillRect(gx-1.6,gy-1.6,3.2,3.2)}real.restore()}
  // головные уборы
  if(hat){const k=o.hatC||'#222';
   if(hat==='fedora'){elp(hdx,hdy-2.1,4.6,1.4);fs(k);rrp(hdx-2.6,hdy-4.9,5.2,2.9,1.1);fs(shade(k,1.2));c.fillStyle='rgba(0,0,0,.4)';c.fillRect(hdx-2.6,hdy-2.7,5.2,.6)}
@@ -1079,7 +1109,7 @@ TALK.evg=()=>{const me=hero();if(S.f.evg)return say('Евгений','<em>Евг
   {t:'Как отсюда выйти?',f:()=>{S.f.evg=1;addLore('evg','Евгений','Каждую ночь бедный Евгений из поэмы Пушкина ходит по Сенатской. Он обещал отвлекать Всадника, пока ты собираешь тайны.');
    say('Евгений','Семь тайн и пушка в полдень — ты знаешь. А Всадника я возьму на себя: он гонится за мной двести лет, пусть погоняется ещё. Теперь он медленнее тебя, даже если ты идёшь шагом.<br><em>Медный всадник больше не догонит тебя пешком.</em>')}}])};
 function drawPortrait(cv,o){const x=cv.getContext('2d');cv.width=160;cv.height=200;x.setTransform(8,0,0,8,0,0);HCTX=x;try{human(10,19,Object.assign({skin:'#e8c4a2'},o),0,0,1,false,null)}finally{HCTX=null}}
-function showHeroes(){const L=$('#hlist');L.innerHTML='';HK.forEach(k=>{const h=HEROES[k];const b=document.createElement('button');b.type='button';b.className='hcard';
+function showHeroes(){const hs=$('#hstyle');hs.innerHTML='<span class="keys" style="align-self:center">Стиль персонажей:</span>'+STYLES.map(([k,n])=>`<button type="button" class="btn${k===STYLE?' gold':''}" data-s="${k}">${n}</button>`).join('');hs.querySelectorAll('button').forEach(b=>b.onclick=()=>{setStyle(b.dataset.s);showHeroes()});const L=$('#hlist');L.innerHTML='';HK.forEach(k=>{const h=HEROES[k];const b=document.createElement('button');b.type='button';b.className='hcard';
   b.innerHTML=`<canvas></canvas><b>${h.n}</b><span class="keys">${h.who}</span><p>${h.why}</p><span class="perk">${h.perk}</span>`;drawPortrait(b.querySelector('canvas'),h.o);
   b.onclick=()=>{audio();$('#heroov').hidden=true;startNew(k)};L.appendChild(b)});
  $('#title').hidden=true;$('#heroov').hidden=false}
