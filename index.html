@@ -1152,21 +1152,14 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  if(camSnap){camT.set(px,.9,pz);camSnap=false;camSnapD=true}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*6));
   const sh=shake>0?(Math.random()-.5)*shake*.6:0;const cp=Math.cos(CAM.pitch),tx=camT.x,ty=.9,tz=camT.z;
  if(FP){const ey=1.5+P.jy+(P.moving&&P.jy<=0?Math.abs(Math.sin(playerM.userData.ph))*.04:0),cf=Math.cos(CAM.fpp);cam.position.set(px+Math.sin(CAM.yaw)*.15+sh,ey,pz+Math.cos(CAM.yaw)*.15+sh);cam.lookAt(px+Math.sin(CAM.yaw)*cf*10,ey+Math.sin(CAM.fpp)*10,pz+Math.cos(CAM.yaw)*cf*10)}
- else{// камера не прячет дома: если сзади стена, она подъезжает ближе; наклон меняет только игрок
-  const ty2=ty+P.jy*.5;if(!camDir)camDir=new THREE.Vector3();
-  let useLM=true;const clear=pt=>{const c2=Math.cos(pt),dx=-Math.sin(CAM.yaw)*c2,dy=Math.sin(pt),dz=-Math.cos(CAM.yaw)*c2;let lim=CAM.dist;
-   for(let s=.3;s<=CAM.dist;s+=.15){const x=tx+dx*s,y=ty2+dy*s,z=tz+dz*s;let hit=false;
-    for(const[ox,oz]of[[.3,.3],[-.3,.3],[.3,-.3],[-.3,-.3]]){const X=Math.floor((x+ox)/U),Z=Math.floor((z+oz)/U);if(!inb(X,Z))continue;const k=bIdx[I(X,Z)];if(k>=0&&y<bH[k]+.8){hit=true;break}}
-    if(hit){lim=s-.25;break}}
-   if(useLM){rayc.set(tmpV.set(tx,ty2,tz),camDir.set(dx,dy,dz));rayc.far=lim;const hh=rayc.intersectObjects(LMM,false);if(hh.length)lim=Math.min(lim,hh[0].distance-.35)}return Math.max(.5,lim)};
-  let bp,bl;
-  const search=()=>{bp=CAM.pitch;bl=clear(bp)};
-  search();if(bl<2){useLM=false;search()}// под колоннадой собора: смотрим сквозь неё, а не упираемся в колонну
-  camPe=CAM.pitch;if(camSnapD){camD=bl;camSnapD=false}else camD+=(bl-camD)*Math.min(1,dt*(bl<camD?10:2.5));
-  const c2=Math.cos(camPe);cam.position.set(tx-Math.sin(CAM.yaw)*c2*camD+sh,ty2+Math.sin(camPe)*camD,tz-Math.cos(CAM.yaw)*c2*camD+sh);cam.lookAt(tx,ty2,tz);if(camD<1.1)playerM.visible=false;
-  const fade=new Set();if(!useLM){rayc.set(cam.position,camDir.set(tx,ty2,tz).sub(cam.position).normalize());rayc.far=camD;rayc.intersectObjects(LMM,false).forEach(h=>fade.add(h.object))}
-  fadedLM.forEach(o=>{if(!fade.has(o)){o.material.opacity=1;o.material.transparent=false;o.material.needsUpdate=true}});fade.forEach(o=>{if(!fadedLM.has(o)){o.material.transparent=true;o.material.opacity=.35;o.material.needsUpdate=true}});fadedLM=fade}
- R3.render(scene,cam);
+ else{// камера держит расстояние; дома не прячутся, а героя за стеной видно силуэтом. Ближе — только если камера оказалась бы внутри дома
+  const ty2=ty+P.jy*.5;const c2=Math.cos(CAM.pitch),dx=-Math.sin(CAM.yaw)*c2,dy=Math.sin(CAM.pitch),dz=-Math.cos(CAM.yaw)*c2;
+  const inside=d=>{const x=tx+dx*d,y=ty2+dy*d,z=tz+dz*d;for(const[ox,oz]of[[.35,.35],[-.35,.35],[.35,-.35],[-.35,-.35]]){const X=Math.floor((x+ox)/U),Z=Math.floor((z+oz)/U);if(!inb(X,Z))continue;const i=I(X,Z),k=bIdx[i];if(k>=0&&y<bH[k]+.4)return true;if(g[i]===SPEC&&y<10)return true}return false};
+  let lim=CAM.dist;while(lim>1.5&&inside(lim))lim-=.25;
+  if(camSnapD){camD=lim;camSnapD=false}else camD+=(lim-camD)*Math.min(1,dt*(lim<camD?6:1.5));
+  cam.position.set(tx+dx*camD+sh,ty2+dy*camD,tz+dz*camD+sh);cam.lookAt(tx,ty2,tz);if(camD<1.1)playerM.visible=false;
+  if(fadedLM.size){fadedLM.forEach(o=>{o.material.opacity=1;o.material.transparent=false;o.material.needsUpdate=true});fadedLM=new Set()}}
+ R3.render(scene,cam);renderSil();
  // надписи и эффекты поверх
  oc.setTransform(DPR,0,0,DPR,0,0);oc.clearRect(0,0,VW,VH);oc.textAlign='center';oc.font='italic 17px Oranienbaum, Georgia, serif';
  const v=new THREE.Vector3();const lab=(x,y,z,txt,a)=>{v.set(x,y,z).project(cam);if(v.z>1)return;oc.fillStyle=`rgba(236,228,207,${a})`;oc.shadowColor='rgba(0,0,0,.8)';oc.shadowBlur=4;oc.fillText(txt,(v.x+1)/2*VW,(1-v.y)/2*VH);oc.shadowBlur=0};
@@ -1187,6 +1180,13 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
 }
 // вращение камеры мышью и пальцем
 let lookT=-1e9;
+/* силуэт героя сквозь стены: рисуется только там, где героя закрывает дом */
+let silMat=null;function renderSil(){if(!playerM||!playerM.visible)return;
+ if(!silMat){silMat=new THREE.MeshBasicMaterial({color:0xf0c862,transparent:true,opacity:.5,depthWrite:false,depthFunc:THREE.GreaterDepth,stencilWrite:true,stencilFunc:THREE.NotEqualStencilFunc,stencilRef:1,stencilZPass:THREE.KeepStencilOp,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp});
+  playerM.traverse(o=>{o.layers.enable(1);if(o.material){o.material=o.material.clone();Object.assign(o.material,{stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp})}})}
+ const ac=R3.autoClear,su=R3.shadowMap.autoUpdate,bg=scene.background;R3.autoClear=false;R3.shadowMap.autoUpdate=false;scene.background=null;scene.overrideMaterial=silMat;cam.layers.set(1);
+ R3.render(scene,cam);
+ cam.layers.set(0);scene.overrideMaterial=null;scene.background=bg;R3.autoClear=ac;R3.shadowMap.autoUpdate=su}
 function look(dx,dy,k){lookT=performance.now();if(SET.inv)dy=-dy;const s=.0026*SET.sens*k;CAM.yaw-=dx*s;if(SET.view==='fp')CAM.fpp=clamp(CAM.fpp-dy*s,-1.35,1.35);else CAM.pitch=clamp(CAM.pitch+dy*s*.8,.12,1.35)}
 {let drag=null;cv.addEventListener('pointerdown',e=>{audio();camDrag=true;drag={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
  cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;look(e.clientX-drag.x,e.clientY-drag.y,1.5);drag.x=e.clientX;drag.y=e.clientY});
