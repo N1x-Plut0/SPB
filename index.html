@@ -82,6 +82,10 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.5);display:none;pointer-events:none;z-index:2}
 #help{left:12px;bottom:12px;width:330px;padding:9px 12px;border-radius:10px;background:rgba(10,16,23,.72);border:1px solid var(--line);font-size:12.5px;line-height:1.55;color:var(--mute)}#help div{display:grid;grid-template-columns:86px 1fr;gap:8px}#help b{color:var(--ink);font-weight:700}
 @media(pointer:coarse){#help{display:none!important}}
+#bUI{position:absolute;right:12px;bottom:12px;z-index:6;padding:5px 11px;border-radius:16px;background:rgba(10,16,23,.72);border:1px solid var(--line);color:var(--mute);font:12.5px/1.3 inherit;cursor:pointer;opacity:.85}
+#bUI:hover{opacity:1;color:var(--ink,#ece4cf)}
+#app.noui header{display:none}#app.noui #tl,#app.noui #arts,#app.noui #mini,#app.noui #compass,#app.noui #help{display:none!important}#app.noui #bUI{opacity:.4}#app.noui #bUI:hover{opacity:1}
+@media (pointer:coarse){#bUI{bottom:auto;top:12px;right:auto;left:50%;transform:translateX(-50%)}}
 </style>
 </head>
 <body>
@@ -111,6 +115,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
   <div class="hud" id="compass" title="Нос чует тайну"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l5 14-5-3-5 3z"/></svg></div>
   <div id="cross"></div>
   <div class="hud" id="help"></div>
+  <button type="button" id="bUI">Скрыть виджеты · U</button>
   <div class="hud" id="prompt"></div>
   <div class="hud" id="toast"></div>
   <div id="dlg" hidden><div id="dwho"></div><div id="dtext"></div><div id="dextra"></div><div id="dch"></div></div>
@@ -456,6 +461,7 @@ addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
  if(k===' '){jumpQ=true;e.preventDefault();return}if(e.code==='KeyV'){toggleView();return}
  if(k==='e'||k==='у'||k==='enter'||e.code==='KeyF'){actQ=true;e.preventDefault()}
  if(e.code==='KeyH'||e.code==='F1'){SET.help=!SET.help;saveSet();updHelp();e.preventDefault();return}
+ if(e.code==='KeyU'){toggleUI();e.preventDefault();return}
  keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -494,7 +500,7 @@ function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dl
  <div class="row"><button class="btn" id="bJc" type="button">Закрыть · J</button></div>`;$('#bJc').onclick=toggleJour;$('#jour').querySelectorAll('[data-trk]').forEach(b=>b.onclick=()=>{S.track=b.dataset.trk||null;S.wp=null;goalNow=curGoal();toggleJour();toast(S.track?'Стрелка ведёт: '+goalNow.t:'Стрелка ведёт к ближайшей цели.')})}
 $('#bView').onclick=()=>{audio();toggleView()};
 $('#bAuto').onclick=()=>{audio();toggleAuto()};
-$('#bMenu').onclick=()=>{audio();togglePause()};$('#bMap').onclick=()=>{audio();if($('#title').hidden)toggleMap()};$('#bJour').onclick=()=>{audio();if($('#title').hidden)toggleJour()};
+$('#bMenu').onclick=()=>{audio();togglePause()};$('#bUI').onclick=e=>{e.currentTarget.blur();toggleUI()};$('#bMap').onclick=()=>{audio();if($('#title').hidden)toggleMap()};$('#bJour').onclick=()=>{audio();if($('#title').hidden)toggleJour()};
 $('#mapov').onclick=e=>{if(e.target.id==='mapov')toggleMap()};
 $('#mapc').addEventListener('click',e=>{const c=$('#mapc'),r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const[a,b]=nearWalk(Math.floor(x),Math.floor(y));
  if(S.wp&&Math.hypot(S.wp.x/T-a,S.wp.y/T-b)<4){S.wp=null;toast('Отметка снята.')}else{S.wp={x:(a+.5)*T,y:(b+.5)*T};toast('Отметка поставлена. Стрелка ведёт к ней.')}goalNow=curGoal();drawMap()});
@@ -502,8 +508,8 @@ $('#mapc').addEventListener('click',e=>{const c=$('#mapc'),r=c.getBoundingClient
 let camSnap=true,camD=11,camSnapD=true,camDir=null,camPe=.62;
 /* ---------- Удобство: настройки, цели, мини-карта, метро ---------- */
 const SETK='petlya3d-settings';
-const SET=Object.assign({q:'high',ts:1,autocam:true,sound:true,tips:true,route:true,view:'tp',run:false,sens:1,inv:false,help:true},(()=>{try{return JSON.parse(localStorage.getItem(SETK))||{}}catch(e){return{}}})());
-function saveSet(){try{localStorage.setItem(SETK,JSON.stringify(SET))}catch(e){}applySet();if(typeof updHelp==='function')updHelp()}
+const SET=Object.assign({q:'high',ts:1,autocam:true,sound:true,tips:true,route:true,view:'tp',run:false,sens:1,inv:false,help:true,ui:true},(()=>{try{return JSON.parse(localStorage.getItem(SETK))||{}}catch(e){return{}}})());
+function saveSet(){try{localStorage.setItem(SETK,JSON.stringify(SET))}catch(e){}applySet();if(typeof updUI==='function')updUI();if(typeof updHelp==='function')updHelp()}
 function applySet(){if(!R3)return;const q=SET.q;sun.castShadow=q!=='low';sun.shadow.mapSize.set(q==='high'?2048:1024,q==='high'?2048:1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
  DPRMAX=q==='high'?2:q==='mid'?1.25:1;resize()}
 let DPRMAX=2;
@@ -570,7 +576,9 @@ function nagging(dt){S.playT=(S.playT||0)+dt;if(SET.tips){S.tipI=S.tipI||0;if(S.
 /* вид от первого и третьего лица */
 function toggleView(){SET.view=SET.view==='fp'?'tp':'fp';saveSet();updViewBtn();toast(SET.view==='fp'?'Вид от первого лица. V — вернуть вид со стороны.':'Вид от третьего лица. V — смотреть глазами героя.')}
 function updHelp(){const el=$('#help');if(!el)return;if(!SET.help){el.innerHTML='<b>H</b> — подсказка по клавишам';return}
- el.innerHTML=[['WASD, ↑ ↓','идти, Shift — '+(SET.run?'шаг':'бег')],['← →','повернуть камеру'],['Мышь','зажми и тяни — камера, колесо — ближе'],['Пробел','прыжок'],['E или F','говорить'],['G','идти к цели самому'],['V','1-е / 3-е лицо'],['M · J · Esc','карта · журнал · меню'],['H','скрыть подсказку']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}
+ el.innerHTML=[['WASD, ↑ ↓','идти, Shift — '+(SET.run?'шаг':'бег')],['← →','повернуть камеру'],['Мышь','зажми и тяни — камера, колесо — ближе'],['Пробел','прыжок'],['E или F','говорить'],['G','идти к цели самому'],['V','1-е / 3-е лицо'],['M · J · Esc','карта · журнал · меню'],['U','скрыть все виджеты'],['H','скрыть подсказку']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}
+function updUI(){$('#app').classList.toggle('noui',!SET.ui);if(typeof resize==='function')resize();const b=$('#bUI');if(b)b.textContent=SET.ui?'Скрыть виджеты · U':'Показать виджеты · U'}
+function toggleUI(){SET.ui=!SET.ui;saveSet();updUI()}
 function updViewBtn(){const b=$('#bView');if(b)b.textContent=SET.view==='fp'?'1-е лицо · V':'3-е лицо · V'}
 /* маршрут до цели и автоходьба */
 const AUTO={on:false},ROUTE={path:null,i:0,t:0,key:''};
@@ -597,6 +605,7 @@ function drawPause(){const opt=(k,v,t)=>`<button type="button" class="btn ${SET[
  <h3>Графика</h3><div class="row">${opt('q','high','Высокая')}${opt('q','mid','Средняя')}${opt('q','low','Низкая, без теней')}</div>
  <h3>Время в городе</h3><div class="row">${opt('ts',1,'Обычное: сутки за 12 минут')}${opt('ts',.5,'Медленное: сутки за 24 минуты')}</div>
  <h3>Вид</h3><div class="row">${opt('view','tp','От третьего лица')}${opt('view','fp','От первого лица')}</div>
+ <h3>Виджеты на экране</h3><div class="row">${opt('ui',true,'Показывать')}${opt('ui',false,'Скрыть (U)')}</div>
 
  <h3>Чувствительность мыши</h3><div class="row">${opt('sens',.6,'Низкая')}${opt('sens',1,'Средняя')}${opt('sens',1.6,'Высокая')}</div>
  <h3>Мышь по вертикали</h3><div class="row">${opt('inv',false,'Обычно')}${opt('inv',true,'Инверсия')}</div>
@@ -1218,7 +1227,7 @@ function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:
 let last=performance.now();
 let sdt=1/60;function loop(t){sdt+=(Math.min(.05,Math.max(0,(t-last)/1000))-sdt)*.25;const dt=sdt;last=t;if((paused||dlgOpen)&&document.pointerLockElement)document.exitPointerLock();if(S){update(dt);render(t)}requestAnimationFrame(loop)}
 
-function startNew(){S=fresh();disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
+function startNew(){S=fresh();CAM.yaw=Math.PI/2;CAM.py_=0;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
  setTimeout(()=>say('Сенатская площадь','<em>Ты стоишь у Медного всадника. Мелкий дождь. Где-то бьют часы.</em> Ты уже пробовал уйти из этого города. Не вышло. Попробуй ещё раз — или поищи тех, кто знает его тайны. Говорят, на Первой линии Васильевского живёт кот, который знает всё.'),400)}
 function cont(){if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
 $('#bNew').onclick=()=>{audio();startNew()};$('#bCont').onclick=()=>{audio();cont()};
@@ -1233,7 +1242,7 @@ fontsReady.then(()=>{
  if(typeof THREE==='undefined'){$('#title .card').insertAdjacentHTML('beforeend','<p style="color:#e88">Не удалось загрузить 3D-движок (vendor/three.min.js).</p>');return}
  drawStatic.ground=true;drawStatic();const gc=document.createElement('canvas');gc.width=stat.width;gc.height=stat.height;gc.getContext('2d').drawImage(stat,0,0);
  drawStatic.ground=false;sc.clearRect(0,0,stat.width,stat.height);drawStatic();
- try{buildWorld(gc);applySet();updViewBtn();updHelp()}catch(e){$('#title .card').insertAdjacentHTML('beforeend','<p style="color:#e88">WebGL недоступен: '+String(e.message).replace(/[<>&]/g,'')+'</p>');return}
+ try{buildWorld(gc);applySet();updViewBtn();updHelp();updUI()}catch(e){$('#title .card').insertAdjacentHTML('beforeend','<p style="color:#e88">WebGL недоступен: '+String(e.message).replace(/[<>&]/g,'')+'</p>');return}
  requestAnimationFrame(loop)});
 window.__dbg={get S(){return S},PT,get CAM(){return CAM},get cam(){return cam},g,W,H,T,stat,NPC,BR,RIDER,NOSE,startNew,set paused(v){paused=v}};
 }
