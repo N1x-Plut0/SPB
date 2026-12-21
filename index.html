@@ -1152,11 +1152,9 @@ function render(tms){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.l
  if(camSnap){camT.set(px,.9,pz);camSnap=false;camSnapD=true}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*6));
   const sh=shake>0?(Math.random()-.5)*shake*.6:0;const cp=Math.cos(CAM.pitch),tx=camT.x,ty=.9,tz=camT.z;
  if(FP){const ey=1.5+P.jy+(P.moving&&P.jy<=0?Math.abs(Math.sin(playerM.userData.ph))*.04:0),cf=Math.cos(CAM.fpp);cam.position.set(px+Math.sin(CAM.yaw)*.15+sh,ey,pz+Math.cos(CAM.yaw)*.15+sh);cam.lookAt(px+Math.sin(CAM.yaw)*cf*10,ey+Math.sin(CAM.fpp)*10,pz+Math.cos(CAM.yaw)*cf*10)}
- else{// камера держит расстояние; дома не прячутся, а героя за стеной видно силуэтом. Ближе — только если камера оказалась бы внутри дома
+ else{// камера всегда на одном расстоянии (меняет только колесо); героя за стеной видно силуэтом
   const ty2=ty+P.jy*.5;const c2=Math.cos(CAM.pitch),dx=-Math.sin(CAM.yaw)*c2,dy=Math.sin(CAM.pitch),dz=-Math.cos(CAM.yaw)*c2;
-  const inside=d=>{const x=tx+dx*d,y=ty2+dy*d,z=tz+dz*d;for(const[ox,oz]of[[.35,.35],[-.35,.35],[.35,-.35],[-.35,-.35]]){const X=Math.floor((x+ox)/U),Z=Math.floor((z+oz)/U);if(!inb(X,Z))continue;const i=I(X,Z),k=bIdx[i];if(k>=0&&y<bH[k]+.4)return true;if(g[i]===SPEC&&y<10)return true}return false};
-  let lim=CAM.dist;while(lim>1.5&&inside(lim))lim-=.25;
-  if(camSnapD){camD=lim;camSnapD=false}else camD+=(lim-camD)*Math.min(1,dt*(lim<camD?6:1.5));
+  camD=CAM.dist;
   cam.position.set(tx+dx*camD+sh,ty2+dy*camD,tz+dz*camD+sh);cam.lookAt(tx,ty2,tz);if(camD<1.1)playerM.visible=false;
   if(fadedLM.size){fadedLM.forEach(o=>{o.material.opacity=1;o.material.transparent=false;o.material.needsUpdate=true});fadedLM=new Set()}}
  R3.render(scene,cam);renderSil();
@@ -1191,7 +1189,7 @@ function look(dx,dy,k){lookT=performance.now();if(SET.inv)dy=-dy;const s=.0026*S
 {let drag=null;cv.addEventListener('pointerdown',e=>{audio();camDrag=true;drag={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
  cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;look(e.clientX-drag.x,e.clientY-drag.y,1.5);drag.x=e.clientX;drag.y=e.clientY});
  const end=()=>{drag=null;camDrag=false};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
- cv.addEventListener('wheel',e=>{e.preventDefault();if(SET.view==='fp')return;CAM.dist=clamp(CAM.dist+e.deltaY*.01,3.5,30)},{passive:false})}
+ cv.addEventListener('wheel',e=>{e.preventDefault();if(SET.view==='fp')return;if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;CAM.dist=clamp(CAM.dist+e.deltaY*.01,3.5,30)},{passive:false})}
 
 let curBest=null;
 function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:'sphinx',bird:'chizhik',ship:'lamp'};let best=null,bd=1e9;
