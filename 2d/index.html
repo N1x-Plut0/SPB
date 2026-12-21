@@ -481,6 +481,23 @@ const stick={x:0,y:0,id:null},tRun={on:false};
  $('#tAct').addEventListener('pointerdown',e=>{audio();e.preventDefault();if(dlgOpen){if(CHZ.on||dlgC.length===1)pick(0)}else actQ=true});
  $('#tRun').addEventListener('pointerdown',e=>{e.preventDefault();tRun.on=!tRun.on;$('#tRun').style.background=tRun.on?'rgba(217,169,60,.5)':''})}
 
+/* ---------- Метро ---------- */
+const MLINE={1:['#d6312b','Кировско-Выборгская'],2:['#2f6fd0','Московско-Петроградская'],3:['#2a9a52','Невско-Василеостровская'],4:['#e07a1f','Правобережная'],5:['#7d3f98','Фрунзенско-Приморская']};
+const MSL={'Площадь Ленина':[1],'Чернышевская':[1],'Площадь Восстания':[1],'Владимирская':[1],'Пушкинская':[1],'Технологический институт':[1,2],'Петроградская':[2],'Горьковская':[2],'Невский проспект':[2],'Сенная площадь':[2],'Горный институт':[3],'Василеостровская':[3],'Гостиный двор':[3],'Маяковская':[3],'Площадь Александра Невского':[3,4],'Спасская':[4],'Достоевская':[4],'Лиговский проспект':[4],'Чкаловская':[5],'Спортивная':[5],'Адмиралтейская':[5],'Садовая':[5],'Звенигородская':[5],'Обводный канал':[5]};
+const METRO=MAP.METRO.map(([n,x,y])=>{const[a,b]=nearWalk(Math.floor(x),Math.floor(y));return{n,id:'m_'+n,L:MSL[n]||[1],x:(a+.5)*T,y:(b+.5)*T}});
+const metroOpen=()=>{const h=H2();return h>=5.5||h<.5};
+const MANN=['Голос в вагоне: «Следующая станция — Сенатская площадь». Такой станции нет. Поезд проезжает её без остановки.','В вагоне пахнет мокрой шерстью. Напротив дремлет кассирша с мокрыми рукавами — или просто похожая.','Эскалатор едет три минуты. Ты успеваешь прочитать все объявления: «Утерянные вещи — на Сенной». И ниже, мелко: «Утерянные дни — там же».','На стене тоннеля мелькает отметка уровня воды. 1824.','Поезд стоит в тоннеле. Где-то сверху стучат копыта. Потом поезд трогается.','Женщина в вагоне читает «Медного всадника». На той же странице, что и вчера.'];
+function metroDraw(m){const x=m.x,y=m.y,c=ctx;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x+1,y+3,5,2,0,0,7);c.fill();c.fillStyle='#2a2a2c';c.fillRect(x-.8,y-15,1.6,18);
+ c.fillStyle='#c0392b';c.beginPath();c.arc(x,y-17,5.2,0,7);c.fill();c.strokeStyle='#f2efe8';c.lineWidth=.8;c.stroke();
+ c.fillStyle='#fff';c.font='bold 7px "PT Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('М',x,y-16.6);c.textBaseline='alphabetic';
+ m.L.forEach((l,i)=>{c.fillStyle=MLINE[l][0];c.fillRect(x-3+i*4,y-10,3,2)})}
+function metroMenu(st){const lines=st.L.map(l=>MLINE[l][1]).join(' и ');
+ if(!metroOpen())return say('Метро «'+st.n+'»','<em>Решётка опущена. Метро закрыто с половины первого ночи до половины шестого утра.</em>');
+ const dest=METRO.filter(m=>m!==st&&S.seen[m.id]).sort((a,b)=>Math.hypot(a.x-st.x,a.y-st.y)-Math.hypot(b.x-st.x,b.y-st.y));
+ if(!dest.length)return say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Эскалатор уходит вниз так глубоко, что конца не видно. Но ехать пока некуда: ты не знаешь других станций. Найди их наверху — красная буква «М» видна издалека.`);
+ say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Жетон стоит копейку. У тебя: ${S.coins}. Куда едем?`,[...dest.slice(0,8).map(m=>({t:'«'+m.n+'»',f:()=>{if(!payCoin(1))return say('Метро','<em>Турникет не пускает без жетона. Нужна копейка.</em>');
+   const mins=Math.round(8+Math.hypot(m.x-st.x,m.y-st.y)/T*.25);S.px=m.x;S.py=m.y+T*.6;S.t+=mins;if(S.t>=1440){S.t-=1440;S.day++}lastH=Math.floor(S.t/60);fade=1;tone(520,.2,'sine',.05);setTimeout(()=>tone(390,.3,'sine',.05),250);
+   if(Math.random()<.45)say('Метро',`<em>${MANN[Math.floor(Math.random()*MANN.length)]}</em><br>Станция «${m.n}». Дорога заняла ${mins} минут.`);else toast(`Станция «${m.n}». Осторожно, двери закрываются. В пути: ${mins} мин.`)}})),{t:'Остаться наверху'}])}
 /* ---------- Карта и журнал ---------- */
 function toggleMap(){const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#jourov').hidden=true;o.hidden=false;paused=true;drawMap()}
 function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.drawImage(stat,0,0,W*k,H*k);
@@ -490,6 +507,7 @@ function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.get
  NPC.forEach(n=>{const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(/[ ,]/)[0])});
  if(has('card')&&NOSE.on)mark(NOSE.x,NOSE.y,'#e3c98d','Нос');
  if(RIDER.on&&has('bird'))mark(RIDER.x,RIDER.y,'#c0392b','Всадник');
+ METRO.forEach(m=>{if(!S.seen[m.id]&&!has('card'))return;const X=m.x/T*k,Y=m.y/T*k;x.fillStyle='#c0392b';x.beginPath();x.arc(X,Y,8,0,7);x.fill();x.fillStyle='#fff';x.font='bold 11px "PT Sans"';x.fillText('М',X,Y+4);x.font='14px "PT Sans"'});
  mark(S.px,S.py,'#d9a93c','Ты')}
 function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#mapov').hidden=true;o.hidden=false;paused=true;
  const n=Object.keys(S.arts).length;
@@ -549,6 +567,7 @@ function update(dt){
  // монетки
  for(const c of COINS)if(!c.got&&Math.abs(c.x-S.px)<9&&Math.abs(c.y-S.py)<9){c.got=1;S.coins++;tone(1500,.12,'square',.03);toast('Копейка! Всего: '+S.coins)}
  // открытия
+ for(const st of METRO)if(!S.seen[st.id]&&Math.hypot(st.x-S.px,st.y-S.py)<6*T){S.seen[st.id]=1;toast('Станция метро «'+st.n+'» — теперь на карте');addLore('metro','Метро','Петербургское метро — одно из самых глубоких в мире: «Адмиралтейская» лежит на глубине около 86 метров. Ночью, с половины первого до половины шестого, оно закрыто. Жетон в этом городе стоит копейку.')}
  for(const p of POI)if(!S.seen[p.id]&&Math.hypot(p.x*T-S.px,p.y*T-S.py)<6*T){addLore(p.id,p.n,p.f);toast('Новое место: '+p.n+' (в журнале)')}
  // сырость и рассудок
  const night=h>=22||h<5;let warm=NPC.some(n=>n.k==='shop'&&n.when(h)&&Math.hypot(n.x-S.px,n.y-S.py)<3*T);
@@ -574,6 +593,7 @@ function update(dt){
  for(const p of FOLK){if(night&&!p.night)continue;moveEnt(p,p.sp,dt,wander)}
  // взаимодействие
  let best=null,bd=1.9*T;const cand=[];
+ METRO.forEach(st=>cand.push({x:st.x,y:st.y,label:'метро «'+st.n+'»',f:()=>metroMenu(st)}));
  NPC.forEach(n=>{if(n.when(h))cand.push({x:n.x,y:n.y,label:n.n,f:()=>TALK[n.id]()})});
  if(S.f.lamp&&!has('ship'))NLAMP.forEach((l,i)=>{if(!S.lamps[i])cand.push({x:l.x,y:l.y,label:'зажечь фонарь',f:()=>{S.lamps[i]=1;tone(880,.3,'triangle',.06);toast(`Фонарь зажжён: ${S.lamps.filter(Boolean).length}/6`)}})});
  if(raised()&&S.items.key>0)BR.forEach(b=>{if(b.d&&!b.forced)cand.push({x:b.cx*T,y:b.cy*T,r:Math.max(b.tiles.length/2,4)*T/1.4,label:'свести '+b.n+' ключом',f:()=>{S.items.key--;b.forced=true;toast(b.n+' сведён до утра.')}})});
@@ -834,6 +854,7 @@ function render(t){const zoom=Z;let cx=S.px-VW/zoom/2,cy=S.py-VH/zoom/2;cx=clamp
  const ents=[];const vis=(x,y)=>x>cx-30&&y>cy-30&&x<cx+sw+30&&y<cy+sh+30;const night=h>=22||h<5;const umb=S.wx==='rain'||S.wx==='snow';
  FOLK.forEach(p=>{if(night&&!p.night)return;if(vis(p.x,p.y))ents.push([p.y,()=>human(p.x,p.y,p.o,(p.x+p.y)*.32,p.dir[0],p.dir[1],true,umb&&!p.o.noUmb?p.u:null)])});
  NPC.forEach(n=>{if(n.when(h)&&vis(n.x,n.y))ents.push([n.y,()=>drawNPC(n,t/1000)])});
+ METRO.forEach(m=>{if(vis(m.x,m.y))ents.push([m.y,()=>metroDraw(m)])});
  if(NOSE.on&&vis(NOSE.x,NOSE.y))ents.push([NOSE.y,drawNose]);
  const hx=(RIDER.home[0]+.5)*T,hy=(RIDER.home[1]+.5)*T;
  if(vis(hx,hy)){ctx.fillStyle='#5b544b';ctx.beginPath();ctx.ellipse(hx,hy+4,17,9,0,0,7);ctx.fill();ctx.fillStyle='#6d665b';ctx.beginPath();ctx.ellipse(hx-2,hy+2,15,7,0,0,7);ctx.fill()}
@@ -846,6 +867,7 @@ function render(t){const zoom=Z;let cx=S.px-VW/zoom/2,cy=S.py-VH/zoom/2;cx=clamp
  if(dark>.12){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,lc.width,lc.height);lx.fillStyle=`rgba(6,10,26,${dark})`;lx.fillRect(0,0,lc.width,lc.height);lx.globalCompositeOperation='destination-out';
   const k=DPR*zoom;const hole=(wx,wy,r,a)=>{const X=(wx-cx)*k,Y=(wy-cy)*k,R=r*k;if(X<-R||Y<-R||X>lc.width+R||Y>lc.height+R)return;const gr=lx.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=gr;lx.fillRect(X-R,Y-R,R*2,R*2)};
   hole(S.px,S.py,(has('eye')?10:5)*T,.95);
+  if(metroOpen())METRO.forEach(m=>hole(m.x,m.y-17,1.4*T,.85));
   LAMPS.forEach(([x,y])=>hole(x,y,2.6*T,.75));if(has('ship')||!S.f.lamp||S.lamps.every(Boolean))NEVLAMPS.forEach(([x,y])=>hole(x,y,2.8*T,.8));NLAMP.forEach((l,i)=>{if(S.lamps[i])hole(l.x,l.y-10,4*T,.9)});
   NPC.forEach(n=>{if(n.k==='shop'&&n.when(h))hole(n.x,n.y,4*T,.9)});hole(PT.admT[0]*T,(PT.admT[1]-2.6)*T,4*T,.6);{const r=MAP.LMR.isaak;hole((r[0]+r[2]+1)/2*T,(r[1]+r[3]+1)/2*T,5*T,.5)}hole(PT.ppkS[0]*T,(PT.ppkS[1]-3.2)*T,3*T,.6);
   if(RIDER.on)hole(RIDER.x,RIDER.y,3*T,.7);
@@ -893,7 +915,7 @@ initFolk();placeNose();resize();
 S=fresh();spawnCoins();drawArts();
 const fontsReady=Promise.race([document.fonts?document.fonts.load('20px Oranienbaum'):Promise.resolve(),new Promise(r=>setTimeout(r,1500))]);
 fontsReady.then(()=>{drawStatic();requestAnimationFrame(loop)});
-window.__dbg={get S(){return S},PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
+window.__dbg={get S(){return S},METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
 }
 </script>
 </body>
