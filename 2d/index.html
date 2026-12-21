@@ -62,6 +62,11 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bar i{position:absolute;top:3px;bottom:3px;width:6px;margin-left:-3px;background:var(--ink);border-radius:3px}
 #mapov canvas{max-width:100%;max-height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:6px;display:block;margin:auto}
 #mapov .card{max-width:1100px}
+#hlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}
+.hcard{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer;background:rgba(255,255,255,.03);text-align:left;color:inherit;font:inherit}
+.hcard:hover,.hcard:focus-visible{border-color:#d9a93c;background:rgba(217,169,60,.08)}
+.hcard canvas{width:80px;height:100px;margin:0 auto 4px}.hcard b{font-size:18px}.hcard p{margin:4px 0;font-size:14px;line-height:1.4}.hcard .perk{font-size:13px;color:#d9a93c}
+.co{margin:8px 0;font-size:14px;line-height:1.45}.co.off{opacity:.4}
 #jl li{margin-bottom:6px}#jl li.done{color:var(--mute);text-decoration:line-through}
 .lore{border-left:2px solid var(--line);padding-left:10px;margin-bottom:10px;font-size:15px}
 .lore b{color:var(--ink)}
@@ -104,14 +109,15 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="ov" id="title">
     <div class="card">
       <h2>Петля</h2>
-      <p>Ты приехал на три дня — посмотреть, как разводят мосты. Сколько прошло с тех пор, по часам не понять: каждый раз, когда ты уходишь за черту города, туман выводит тебя обратно на Сенатскую площадь, к Медному всаднику.</p>
+      <p>В Петербург приезжают по-разному: снимать мосты, чинить часы, везти посылку, навестить сестру. А попадают в петлю одинаково — через пустую кассу, тринадцатый вагон и стук копыт по крыше поезда. Каждый раз, когда уходишь за черту города, туман выводит тебя обратно на Сенатскую площадь, к Медному всаднику.</p>
       <p class="keys" style="opacity:.7">Карта города построена по данным OpenStreetMap (© участники OpenStreetMap, ODbL).</p>
-      <p>В кармане — билет на «Красную стрелу». Кассиры смеются: все поезда идут только в Петербург.</p>
+      <p>В кармане — билет на «Красную стрелу», датированный 7 ноября 1824 года. Кассиры смеются: все поезда идут только в Петербург. Ты здесь не один такой — и истории застрявших странно совпадают.</p>
       <p>Город построен на болоте и на снах. Говорят, у него семь тайн, рассыпанных по островам. Кто соберёт все семь и придёт в полдень к пушке Петропавловской крепости — сможет с Городом договориться.</p>
       <p class="keys">WASD или стрелки — идти · Shift — бежать · E или пробел — говорить · M — карта · J — журнал. С часу до пяти ночи мосты разведены. С полуночи не попадайся Всаднику.</p>
       <div class="row"><button class="btn gold" id="bNew" type="button">Новая игра</button><button class="btn" id="bCont" type="button" hidden>Продолжить</button></div>
     </div>
   </div>
+  <div class="ov" id="heroov" hidden><div class="card" style="max-width:1040px"><h2 style="font-size:32px">Кто ты?</h2><p class="keys">Четверо приехали в Петербург разными дорогами, а попали в петлю одинаково. Остальные трое будут бродить по городу — поговори с ними.</p><div id="hlist"></div><div class="row"><button class="btn" id="bHback" type="button">Назад</button></div></div></div>
   <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><canvas id="mapc"></canvas><p class="keys" style="margin-top:8px">Тёмное — ещё не исхожено. Золотая точка — ты. M или Esc — закрыть.</p></div></div>
   <div class="ov" id="jourov" hidden><div class="card" id="jour"></div></div>
   <div class="ov" id="endov" hidden><div class="card" id="endc"></div></div>
@@ -307,10 +313,10 @@ const AK=Object.keys(ART);
 const svg=s=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
 let S;
 const SAVE='petlya-save-v2';
-function fresh(){const[sx,sy]=nearWalk(...PTI('start'));return{t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:2,arts:{},items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0}}
+function fresh(hk){hk=HEROES[hk]?hk:'timur';const[sx,sy]=nearWalk(...PTI('start'));return{hero:hk,co:{},t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:hk==='semyon'?5:2,arts:{},items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0}}
 let disc=new Uint8Array((W/4)*(H/4));
 function save(){try{S.disc=Array.from(disc).join('');localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));return true}}catch(e){}return false}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);S.co=S.co||{};S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));return true}}catch(e){}return false}
 
 /* ---------- Персонажи ---------- */
 const NPC=[
@@ -455,8 +461,8 @@ function ending(k){paused=true;save();const E={
  leave:['Красная стрела','Туман над Невой расходится, и в нём — перрон. Проводница проверяет твой билет и кивает: «Вчерашний. Годится». Ты засыпаешь под стук колёс, а просыпаешься уже за Бологим, в сером утре. В кармане — медный кораблик. Город отпустил тебя. Но кораблик всё время поворачивается носом на северо-запад.'],
  stay:['Гений места','Ты кладёшь тайны на брусчатку, и они расходятся по островам, каждая на своё место: нос — на Невский, шинель — на Калинкин мост, чижик — над Фонтанкой. Теперь ты — гений места. Ночами ты стоишь на Стрелке и смотришь, как разводят мосты. А утром на Сенатской площади растерянно оглядывается новый приезжий.'],
  rider:['Медный всадник','Ты протягиваешь тайны Всаднику. Медь под твоей ладонью теплеет, конь опускает копыто. Пётр сходит с камня, кивает тебе — и уходит пешком по Английской набережной, как обычный усталый человек. Теперь по ночам скачешь ты. И где-то на Сенатской уже стоит новый приезжий, который хочет уйти.']}[k];
- $('#endc').innerHTML=`<h2>${E[0]}</h2><p>${E[1]}</p><p class="keys">Дней в петле: ${S.day} · Попыток уйти: ${S.attempts} · Всадник догонял: ${S.caught} · Обмороков: ${S.faints}</p><div class="row"><button class="btn gold" id="bAgain" type="button">Начать заново</button><button class="btn" id="bBack" type="button">Вернуться в город</button></div>`;
- $('#endov').hidden=false;$('#bAgain').onclick=()=>{try{localStorage.removeItem(SAVE)}catch(e){}$('#endov').hidden=true;startNew()};$('#bBack').onclick=()=>{$('#endov').hidden=true;paused=false}}
+ $('#endc').innerHTML=`<h2>${E[0]}</h2><p>${E[1]}</p><p><em>${hero().end[k]||''}</em></p><p class="keys">Дней в петле: ${S.day} · Попыток уйти: ${S.attempts} · Всадник догонял: ${S.caught} · Обмороков: ${S.faints}</p><div class="row"><button class="btn gold" id="bAgain" type="button">Начать заново</button><button class="btn" id="bBack" type="button">Вернуться в город</button></div>`;
+ $('#endov').hidden=false;$('#bAgain').onclick=()=>{try{localStorage.removeItem(SAVE)}catch(e){}$('#endov').hidden=true;showHeroes()};$('#bBack').onclick=()=>{$('#endov').hidden=true;paused=false}}
 
 /* ---------- Ввод ---------- */
 const keys={};let actQ=false;
@@ -475,24 +481,44 @@ const stick={x:0,y:0,id:null},tRun={on:false};
  $('#tAct').addEventListener('pointerdown',e=>{audio();e.preventDefault();if(dlgOpen){if(CHZ.on||dlgC.length===1)pick(0)}else actQ=true});
  $('#tRun').addEventListener('pointerdown',e=>{e.preventDefault();tRun.on=!tRun.on;$('#tRun').style.background=tRun.on?'rgba(217,169,60,.5)':''})}
 
+/* ---------- Метро ---------- */
+const MLINE={1:['#d6312b','Кировско-Выборгская'],2:['#2f6fd0','Московско-Петроградская'],3:['#2a9a52','Невско-Василеостровская'],4:['#e07a1f','Правобережная'],5:['#7d3f98','Фрунзенско-Приморская']};
+const MSL={'Площадь Ленина':[1],'Чернышевская':[1],'Площадь Восстания':[1],'Владимирская':[1],'Пушкинская':[1],'Технологический институт':[1,2],'Петроградская':[2],'Горьковская':[2],'Невский проспект':[2],'Сенная площадь':[2],'Горный институт':[3],'Василеостровская':[3],'Гостиный двор':[3],'Маяковская':[3],'Площадь Александра Невского':[3,4],'Спасская':[4],'Достоевская':[4],'Лиговский проспект':[4],'Чкаловская':[5],'Спортивная':[5],'Адмиралтейская':[5],'Садовая':[5],'Звенигородская':[5],'Обводный канал':[5]};
+const METRO=MAP.METRO.map(([n,x,y])=>{const[a,b]=nearWalk(Math.floor(x),Math.floor(y));return{n,id:'m_'+n,L:MSL[n]||[1],x:(a+.5)*T,y:(b+.5)*T}});
+const metroOpen=()=>{const h=H2();return h>=5.5||h<.5};
+const MANN=['Голос в вагоне: «Следующая станция — Сенатская площадь». Такой станции нет. Поезд проезжает её без остановки.','В вагоне пахнет мокрой шерстью. Напротив дремлет кассирша с мокрыми рукавами — или просто похожая.','Эскалатор едет три минуты. Ты успеваешь прочитать все объявления: «Утерянные вещи — на Сенной». И ниже, мелко: «Утерянные дни — там же».','На стене тоннеля мелькает отметка уровня воды. 1824.','Поезд стоит в тоннеле. Где-то сверху стучат копыта. Потом поезд трогается.','Женщина в вагоне читает «Медного всадника». На той же странице, что и вчера.'];
+function metroDraw(m){const x=m.x,y=m.y,c=ctx;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x+1,y+3,5,2,0,0,7);c.fill();c.fillStyle='#2a2a2c';c.fillRect(x-.8,y-15,1.6,18);
+ c.fillStyle='#c0392b';c.beginPath();c.arc(x,y-17,5.2,0,7);c.fill();c.strokeStyle='#f2efe8';c.lineWidth=.8;c.stroke();
+ c.fillStyle='#fff';c.font='bold 7px "PT Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('М',x,y-16.6);c.textBaseline='alphabetic';
+ m.L.forEach((l,i)=>{c.fillStyle=MLINE[l][0];c.fillRect(x-3+i*4,y-10,3,2)})}
+function metroMenu(st){const lines=st.L.map(l=>MLINE[l][1]).join(' и ');
+ if(!metroOpen())return say('Метро «'+st.n+'»','<em>Решётка опущена. Метро закрыто с половины первого ночи до половины шестого утра.</em>');
+ const dest=METRO.filter(m=>m!==st&&S.seen[m.id]).sort((a,b)=>Math.hypot(a.x-st.x,a.y-st.y)-Math.hypot(b.x-st.x,b.y-st.y));
+ if(!dest.length)return say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Эскалатор уходит вниз так глубоко, что конца не видно. Но ехать пока некуда: ты не знаешь других станций. Найди их наверху — красная буква «М» видна издалека.`);
+ say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Жетон стоит копейку. У тебя: ${S.coins}. Куда едем?`,[...dest.slice(0,8).map(m=>({t:'«'+m.n+'»',f:()=>{if(!payCoin(1))return say('Метро','<em>Турникет не пускает без жетона. Нужна копейка.</em>');
+   const mins=Math.round(8+Math.hypot(m.x-st.x,m.y-st.y)/T*.25);S.px=m.x;S.py=m.y+T*.6;S.t+=mins;if(S.t>=1440){S.t-=1440;S.day++}lastH=Math.floor(S.t/60);fade=1;tone(520,.2,'sine',.05);setTimeout(()=>tone(390,.3,'sine',.05),250);
+   if(Math.random()<.45)say('Метро',`<em>${MANN[Math.floor(Math.random()*MANN.length)]}</em><br>Станция «${m.n}». Дорога заняла ${mins} минут.`);else toast(`Станция «${m.n}». Осторожно, двери закрываются. В пути: ${mins} мин.`)}})),{t:'Остаться наверху'}])}
 /* ---------- Карта и журнал ---------- */
 function toggleMap(){const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#jourov').hidden=true;o.hidden=false;paused=true;drawMap()}
 function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.drawImage(stat,0,0,W*k,H*k);
  if(!has('card')){x.fillStyle='rgba(8,12,18,.86)';x.beginPath();for(let y=0;y<H/4;y++)for(let X=0;X<W/4;X++)if(!disc[y*(W/4)+X])x.rect(X*4*k,y*4*k,4*k,4*k);x.fill()}
  x.font='14px "PT Sans"';x.textAlign='center';
  const mark=(px,py,cl,t)=>{x.fillStyle=cl;x.beginPath();x.arc(px/T*k,py/T*k,5,0,7);x.fill();if(t){x.fillStyle='#ece4cf';x.fillText(t,px/T*k,py/T*k-10)}};
- NPC.forEach(n=>{const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(' ')[0])});
+ NPC.forEach(n=>{const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(/[ ,]/)[0])});
  if(has('card')&&NOSE.on)mark(NOSE.x,NOSE.y,'#e3c98d','Нос');
  if(RIDER.on&&has('bird'))mark(RIDER.x,RIDER.y,'#c0392b','Всадник');
+ METRO.forEach(m=>{if(!S.seen[m.id]&&!has('card'))return;const X=m.x/T*k,Y=m.y/T*k;x.fillStyle='#c0392b';x.beginPath();x.arc(X,Y,8,0,7);x.fill();x.fillStyle='#fff';x.font='bold 11px "PT Sans"';x.fillText('М',X,Y+4);x.font='14px "PT Sans"'});
  mark(S.px,S.py,'#d9a93c','Ты')}
 function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#mapov').hidden=true;o.hidden=false;paused=true;
  const n=Object.keys(S.arts).length;
  const goals=[['Собрать семь тайн Города ('+n+'/7)',n===7],['Прийти в полдень к пушке Петропавловской крепости',false]];
  const hints=[];if(S.f.akakiy&&!has('coat'))hints.push('Принести горячее призраку на Калинкин мост (ночью).');if(S.f.germann&&!has('card'))hints.push('Узнать три верные карты для Германна. Ночью у дома Пиковой дамы кто-то бродит.');if(S.f.lamp&&!has('ship'))hints.push(`Зажечь фонари на Невском: ${S.lamps.filter(Boolean).length}/6.`);
- $('#jour').innerHTML=`<h2 style="font-size:32px">Журнал</h2>
+ const me=hero();$('#jour').innerHTML=`<h2 style="font-size:32px">Журнал · ${me.n}</h2><p class="keys">${me.who[0].toUpperCase()+me.who.slice(1)}. ${me.why}</p>
  <ul id="jl">${goals.map(([t,d])=>`<li class="${d?'done':''}">${t}</li>`).join('')}${hints.map(t=>`<li>${t}</li>`).join('')}</ul>
  <h3>Тайны</h3>${AK.map(k=>`<div class="artl" style="opacity:${S.arts[k]?1:.35}">${svg(ART[k].s)}<div><b>${S.arts[k]?ART[k].n:'Неизвестная тайна'}</b><br><span class="keys">${S.arts[k]?ART[k].d:'Ещё не найдена.'}</span></div></div>`).join('')}
  <p class="keys">Копейки: ${S.coins} · Горячее с собой: ${S.items.pyshka} · Ключи от мостов: ${S.items.key} · Попыток уйти из города: ${S.attempts}</p>
+ <h3>Совпадения · ${coCount()}/7</h3>${CO.map(c=>{const f=coFound(c);const pcs=c.pk?HK.filter(k=>S.co[c.id+':'+k]).map(k=>`<br>· ${HEROES[k][c.pk]}`).join(''):'';return`<div class="co ${f?'':'off'}"><b>${f?c.n:'???'}</b> — ${f?c.d:'Пока не замечено. Поговори с другими застрявшими.'}${f?pcs:''}</div>`}).join('')}
+ <p class="keys">Другие застрявшие: ${HK.filter(k=>k!==S.hero).map(k=>HEROES[k].n+(S.f['met_'+k]?' ✓':'')).join(' · ')}</p>
  <h3>Записки о городе</h3>${S.lore.length?S.lore.map(l=>`<div class="lore"><b>${l.n}.</b> ${l.f}</div>`).join(''):'<p class="keys">Пока пусто. Гуляй — город сам расскажет о себе.</p>'}
  <div class="row"><button class="btn" id="bJc" type="button">Закрыть · J</button></div>`;$('#bJc').onclick=toggleJour}
 $('#bMap').onclick=()=>{audio();if($('#title').hidden)toggleMap()};$('#bJour').onclick=()=>{audio();if($('#title').hidden)toggleJour()};
@@ -500,7 +526,7 @@ $('#mapov').onclick=e=>{if(e.target.id==='mapov')toggleMap()};
 
 /* ---------- Логика ---------- */
 function teleportHome(msg,toT){const[x,y]=RIDER.home;const[a,b]=nearWalk(x+2,y+3);S.px=(a+.5)*T;S.py=(b+.5)*T;if(toT!=null){if(toT<=S.t)S.day++;S.t=toT;lastH=Math.floor(S.t/60)}if(msg)toast(msg);fade=1}
-const EXITS=['Туман сгущается. Ты идёшь долго, очень долго — и выходишь из него на Сенатскую площадь.','Дорога за городом сворачивается в кольцо. Перед тобой снова Медный всадник.','Ты почти видел шоссе. Потом — гранит, Нева и бронзовый конь.','Город не отпускает. Конь на Гром-камне, кажется, усмехается.','Ты оборачиваешься — и это снова Петербург.'];
+const EXITS=['Туман сгущается. Ты идёшь долго, очень долго — и выходишь из него на Сенатскую площадь.','Дорога за городом сворачивается в кольцо. Перед тобой снова Медный всадник.','Шоссе было уже совсем близко. Потом — гранит, Нева и бронзовый конь.','Город не отпускает. Конь на Гром-камне, кажется, усмехается.','Ты оборачиваешься — и это снова Петербург.'];
 let lastH=0,fade=0,shake=0,ffTick=0,saveT=0,hoofT=0;
 function hourEvents(h){
  if(h===1){toast('Час ночи. Мосты разводят!');BR.forEach(b=>b.forced=false);unstuck()}
@@ -531,34 +557,35 @@ function update(dt){
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
  const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1&&(S.stam>2||has('feather'));
- const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*20);else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
+ const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
  const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;return true};
  const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny;
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
- for(let dy=-3;dy<=3;dy++)for(let dx=-4;dx<=4;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
+ const rv=S.hero==='timur'?2:1;for(let dy=-3*rv;dy<=3*rv;dy++)for(let dx=-4*rv;dx<=4*rv;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
  // монетки
  for(const c of COINS)if(!c.got&&Math.abs(c.x-S.px)<9&&Math.abs(c.y-S.py)<9){c.got=1;S.coins++;tone(1500,.12,'square',.03);toast('Копейка! Всего: '+S.coins)}
  // открытия
+ for(const st of METRO)if(!S.seen[st.id]&&Math.hypot(st.x-S.px,st.y-S.py)<6*T){S.seen[st.id]=1;toast('Станция метро «'+st.n+'» — теперь на карте');addLore('metro','Метро','Петербургское метро — одно из самых глубоких в мире: «Адмиралтейская» лежит на глубине около 86 метров. Ночью, с половины первого до половины шестого, оно закрыто. Жетон в этом городе стоит копейку.')}
  for(const p of POI)if(!S.seen[p.id]&&Math.hypot(p.x*T-S.px,p.y*T-S.py)<6*T){addLore(p.id,p.n,p.f);toast('Новое место: '+p.n+' (в журнале)')}
  // сырость и рассудок
  const night=h>=22||h<5;let warm=NPC.some(n=>n.k==='shop'&&n.when(h)&&Math.hypot(n.x-S.px,n.y-S.py)<3*T);
- let dd={rain:.7,fog:.4,snow:.9,clear:-.4}[S.wx]+(night?.25:0);if(has('coat')&&dd>0)dd*=.5;if(warm)dd=-4;S.damp=clamp(S.damp+dd*dt,0,100);
+ let dd={rain:.7,fog:.4,snow:.9,clear:-.4}[S.wx]+(night?.25:0);if(has('coat')&&dd>0)dd*=.5;if(S.hero==='anna'&&dd>0)dd*=.6;if(warm)dd=-4;S.damp=clamp(S.damp+dd*dt,0,100);
  let ds=(S.wx==='clear'&&!night?.35:0)-(night?.12:0)-(S.wx==='fog'?.15:0)-(S.damp>70?.5:0)+(warm?1:0);
- const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;S.san=clamp(S.san+ds*dt,0,100);
+ const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;if(S.hero==='vera'&&ds<0)ds*=.6;S.san=clamp(S.san+ds*dt,0,100);
  if(S.san<=0){S.faints++;S.san=60;S.damp=30;teleportHome('Ты теряешь сознание… и приходишь в себя на скамейке у Сенатской. Утро.',8*60);addLore('faint','Обморок','Когда рассудок кончается, Город возвращает тебя к Медному всаднику. Пышки, кофе и редкое солнце помогают держаться.')}
  // Нос
  const noseDay=h>=9&&h<19&&!has('nose');if(noseDay&&!NOSE.on){NOSE.on=true;placeNose()}if(!noseDay)NOSE.on=false;
  if(NOSE.on){const d=Math.hypot(NOSE.x-S.px,NOSE.y-S.py)/T;NOSE.tired=Math.max(0,NOSE.tired-dt);if(d<4.5&&NOSE.tired<=0){NOSE.flee+=dt;if(NOSE.flee>6){NOSE.tired=3;NOSE.flee=0;toast('Нос запыхался!')}}else if(d>8)NOSE.flee=0;
   const fleeing=d<4.5&&NOSE.tired<=0;moveEnt(NOSE,fleeing?84:NOSE.tired>0?26:30,dt,e=>{if(!fleeing)return wander(e);let best=null,bd=-1;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!walkXY(X,Y)||g[I(X,Y)]===EDGE)continue;const dd=Math.hypot((X+.5)*T-S.px,(Y+.5)*T-S.py)+Math.random()*6;if(dd>bd){bd=dd;best=[X,Y]}}return best});
-  if(d<.9){NOSE.on=false;S.f.noseGot=1;say('Нос в мундире статского советника','<em>Нос поправляет треуголку с плюмажем и смотрит на тебя свысока, хотя ростом тебе по колено.</em> Милостивый государь, вы, кажется, ошибаетесь: я сам по себе! Впрочем… извольте. Я разыщу для вас любую тайну этого города — лишь бы не возвращаться к майору Ковалёву.',[{t:'Взять Нос',f:()=>giveArt('nose')}])}}
+  if(d<.9){NOSE.on=false;S.f.noseGot=1;say('Нос в мундире статского советника','<em>Нос поправляет треуголку с плюмажем и смотрит на тебя свысока, хотя ростом тебе по колено.</em> '+G('Милостивый государь','Сударыня')+', вы, кажется, ошибаетесь: я сам по себе! Впрочем… извольте. Я разыщу для вас любую тайну этого города — лишь бы не возвращаться к майору Ковалёву.',[{t:'Взять Нос',f:()=>giveArt('nose')}])}}
  // Всадник
  const riderTime=h<5;if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
  if(!riderTime&&RIDER.on){RIDER.on=false;toast('Рассвет. Медный всадник вернулся на Гром-камень.')}
  if(RIDER.on){RIDER.cool=Math.max(0,RIDER.cool-dt);ffTick-=dt;if(ffTick<=0){RIDER.ff=flow();ffTick=.4}
   const f=RIDER.ff;const near=rd<45&&RIDER.cool<=0;
-  moveEnt(RIDER,near?(has('bird')?66:80):20,dt,e=>{if(!near||!f)return null;let best=null,bv=1e9;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!inb(X,Y))continue;const v=f[I(X,Y)];if(v>=0&&v<bv){bv=v;best=[X,Y]}}const here=f[I(e.tx,e.ty)];return best&&(here<0||bv<here)?best:null});
+  moveEnt(RIDER,near?(S.f.evg?52:has('bird')?66:80):20,dt,e=>{if(!near||!f)return null;let best=null,bv=1e9;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!inb(X,Y))continue;const v=f[I(X,Y)];if(v>=0&&v<bv){bv=v;best=[X,Y]}}const here=f[I(e.tx,e.ty)];return best&&(here<0||bv<here)?best:null});
   if(near&&rd<18){hoofT-=dt;if(hoofT<=0){hoofT=rd<8?.28:.45;tone(70,.12,'square',.08,40);shake=Math.max(shake,.12)}if(has('bird')&&Math.random()<dt*.6)tone(2200,.08,'sine',.03)}
   if(rd<.8&&RIDER.cool<=0){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
    else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
@@ -566,6 +593,7 @@ function update(dt){
  for(const p of FOLK){if(night&&!p.night)continue;moveEnt(p,p.sp,dt,wander)}
  // взаимодействие
  let best=null,bd=1.9*T;const cand=[];
+ METRO.forEach(st=>cand.push({x:st.x,y:st.y,label:'метро «'+st.n+'»',f:()=>metroMenu(st)}));
  NPC.forEach(n=>{if(n.when(h))cand.push({x:n.x,y:n.y,label:n.n,f:()=>TALK[n.id]()})});
  if(S.f.lamp&&!has('ship'))NLAMP.forEach((l,i)=>{if(!S.lamps[i])cand.push({x:l.x,y:l.y,label:'зажечь фонарь',f:()=>{S.lamps[i]=1;tone(880,.3,'triangle',.06);toast(`Фонарь зажжён: ${S.lamps.filter(Boolean).length}/6`)}})});
  if(raised()&&S.items.key>0)BR.forEach(b=>{if(b.d&&!b.forced)cand.push({x:b.cx*T,y:b.cy*T,r:Math.max(b.tiles.length/2,4)*T/1.4,label:'свести '+b.n+' ключом',f:()=>{S.items.key--;b.forced=true;toast(b.n+' сведён до утра.')}})});
@@ -614,11 +642,12 @@ const FT=[
   ph:['А правда, что Нос в мундире ходит по Невскому? Я сам видел!','Мне задали стих про Медного всадника. Я его теперь боюсь.','Если бросить монетку в Чижика и попасть — пятёрка по физике.']},
 ];
 const FTW=FT.flatMap((p,i)=>Array(p.w).fill(i));
-const ell=(x,y,rx,ry,r)=>{ctx.beginPath();ctx.ellipse(x,y,Math.abs(rx),Math.abs(ry),r||0,0,7);ctx.fill()};
-const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill()};
+let HCTX=null;
+const ell=(x,y,rx,ry,r)=>{const c=HCTX||ctx;c.beginPath();c.ellipse(x,y,Math.abs(rx),Math.abs(ry),r||0,0,7);c.fill()};
+const rr=(x,y,w,h,r)=>{const c=HCTX||ctx;c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fill()};
 /* x,y — точка, где стоит человек; ph — фаза шага; fx,fy — куда смотрит; mv — идёт ли; umb — цвет зонта */
 function human(x,y,o,ph,fx,fy,mv,umb){
- const c=ctx,w=o.w||1;const side=Math.abs(fx)>Math.abs(fy)*1.15,back=!side&&fy<-.2,fl=fx<0?-1:1;
+ const c=HCTX||ctx,w=o.w||1;const side=Math.abs(fx)>Math.abs(fy)*1.15,back=!side&&fy<-.2,fl=fx<0?-1:1;
  const sw=mv?Math.sin(ph):0,bob=mv?Math.abs(Math.cos(ph))*.7:0;
  c.save();c.translate(x,y+5);c.scale(o.h||1,o.h||1);
  c.fillStyle='rgba(0,0,0,.28)';ell(.8,0,5.6*w,2.1);
@@ -694,7 +723,6 @@ function human(x,y,o,ph,fx,fy,mv,umb){
   for(let k=4;k>=0;k--){const ax=-8+k*3.44;c.quadraticCurveTo(ax+1.72,top-8.6,ax,top-7.2)}c.closePath();c.fill();
   c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=.5;c.beginPath();[-4.6,-1.2,2.4,5.8].forEach(a=>{c.moveTo(.6,top-15);c.lineTo(a,top-7.6)});c.stroke()}
  c.restore()}
-const HERO_O={h:1.02,w:.95,coat:'#2a2622',len:1,legs:'#1e1c1a',scarf:'#b8342a',hair:'short',hairC:'#3a2a1a',back:'backpack',backC:'#4a3a2a',skin:'#e9c9a6'};
 const NPC_O={germann:{h:1.08,w:.92,coat:'#23302a',len:1,legs:'#1a1f1c',epaul:1,hat:'officer',hair:'short',hairC:'#2a1f18',skin:'#ecd0b4'},
  lamp:{h:1.04,w:1,coat:'#3d2c20',len:1,legs:'#26231f',hat:'flatcap',hatC:'#26231f',beard:'full',hairC:'#9a978f'},
  bridge:{h:1.06,w:1.12,coat:'#3c3d41',len:0,vest:1,legs:'#2a2a2a',hat:'ushanka',hatC:'#5c4330',beard:'must',hairC:'#4a3424'},
@@ -702,10 +730,92 @@ const NPC_O={germann:{h:1.08,w:.92,coat:'#23302a',len:1,legs:'#1a1f1c',epaul:1,h
  finl:{h:1.02,w:.95,coat:'#4a4b4f',len:1,legs:'#24242a',hair:'bald',hairC:'#9a978f',glasses:1,beard:'must'},
  gun:{h:1.05,w:1.08,coat:'#1d1f24',len:1,legs:'#16181d',epaul:1,hat:'officer',hairC:'#2a1f18',beard:'must'}};
 const npcFace=n=>{const dx=S.px-n.x,dy=S.py-n.y;return Math.hypot(dx,dy)<6*T?[dx,dy]:[0,1]};
+/* ---------- Герои и их истории ---------- */
+const HEROES={
+ timur:{n:'Тимур',g:'m',who:'фотограф из Казани',perk:'Глаз фотографа: карта открывается вдвое шире.',
+  o:{h:1.04,w:.95,coat:'#2f3034',len:0,legs:'#24242a',hat:'beanie',hatC:'#1d1d20',hair:'short',hairC:'#1a1a1a',camera:1,back:'backpack',backC:'#4a3a2a',scarf:'#b8342a',skin:'#dcb08c'},
+  why:'Приехал на три дня — снять, как разводят мосты. Первую же ночь снимал Дворцовый мост, пока не кончилась плёнка.',
+  p512:'Последний кадр на плёнке Тимура снят в 5:12 — так показывает счётчик камеры.',
+  pevg:'На том кадре — человек в мокрой шинели на Дворцовом мосту. Он спросил Тимура: «Вы не видели Парашу?» — и назвался Евгением.',
+  m512:'последний кадр на твоей плёнке снят в 5:12',mevg:'человек на нём назвался Евгением',
+  spot:()=>PTI('strel'),
+  end:{leave:'Дома ты проявляешь плёнку. Последний кадр, 5:12, Дворцовый мост — пустой. Только на перилах мокрый след ладони.',
+   stay:'Иногда ты фотографируешь новичков у Медного всадника. На снимках они всегда стоят чуть ближе к камню, чем на самом деле.',
+   rider:'Где-то в Казани в коробке лежит непроявленная плёнка. На последнем кадре — ты, верхом на медном коне.'}},
+ vera:{n:'Вера',g:'f',who:'реставратор часов из Москвы',perk:'Терпение мастера: рассудок тает медленнее.',
+  o:{h:.98,w:.9,coat:'#4a3626',len:1,legs:'#26231f',hair:'bun',hairC:'#6b4a2e',glasses:1,scarf:'#5c7a8a',item:'briefcase',skin:'#f2d3b8'},
+  why:'Её позвали починить часы на башне Городской думы на Невском. Письмо-заказ было подписано одной буквой.',
+  p512:'Часы на башне думы стоят на 5:12. Вера говорит: не сломаны, а остановлены — изнутри.',
+  pevg:'Заказ Вере подписан «Е.», и в нём одна просьба: «Запустите часы раньше, чем придёт вода».',
+  m512:'часы, которые тебя позвали чинить, стоят на 5:12',mevg:'заказ подписан «Е.»',
+  spot:()=>NEV(.5,1.6),
+  end:{leave:'Через неделю тебе звонят из Петербурга: часы на башне думы пошли сами. Ровно в 5:12.',
+   stay:'Ты чинишь все часы, какие найдёшь. В этом городе они идут только при тебе.',
+   rider:'Часы на башне думы пошли — в обратную сторону. Ты слышишь их бой каждую ночь, когда скачешь мимо.'}},
+ semyon:{n:'Семён',g:'m',who:'курьер из Твери',perk:'Ноги курьера: бежит вдвое дольше, с собой 5 копеек.',
+  o:{h:1.06,w:1.05,coat:'#3c3d41',len:0,legs:'#2a2a2a',hat:'flatcap',hatC:'#26231f',hair:'short',hairC:'#4a3424',beard:'must',back:'box',backC:'#6a5236',skin:'#e8c4a2'},
+  why:'Везёт посылку на Галерную улицу. Обратный адрес размыт водой, а внутри что-то тикает.',
+  p512:'На посылке Семёна почтовый штемпель: 5:12. Даты нет.',
+  pevg:'Посылка адресована «Евгению, Галерная. Вручить лично до наводнения».',
+  m512:'на твоей посылке штемпель 5:12',mevg:'адресат — Евгений',
+  spot:()=>{const[x,y]=PTI('senat');return[x-6,y+4]},
+  end:{leave:'Посылку ты привозишь обратно в Тверь. Дома открываешь: внутри часовой ключ и мокрый речной песок.',
+   stay:'Теперь ты разносишь письма по городу. Адресаты давно умерли, но всегда открывают дверь.',
+   rider:'Посылку ты отдал. Евгений расписался в получении — медной рукой.'}},
+ anna:{n:'Анна Ильинична',g:'f',who:'учительница литературы из Пскова',perk:'Добротное пальто: сырость копится медленнее.',
+  o:{h:.9,w:1.1,coat:'#1d1d20',len:2,legs:'#26231f',hat:'platok',hatC:'#5d5e62',hair:'bun',hairC:'#bdbab2',glasses:1,item:'cane',scarf:'#8a3a3a',skin:'#f6dcc8'},
+  why:'Едет к младшей сестре на Васильевский остров, в Гавань. Сестру зовут Прасковья, а дома всегда звали Парашей.',
+  p512:'Сестра Анны Ильиничны позвонила в 5:12 утра. Сказала несколько слов — и связь пропала.',
+  pevg:'Сестра успела сказать: «У нас вода. Евгений так и не пришёл».',
+  m512:'сестра позвонила тебе в 5:12',mevg:'она сказала, что Евгений так и не пришёл',
+  spot:()=>{const[x,y]=PTI('cat');return[x-6,y+4]},
+  end:{leave:'Утром звонит сестра: «Вода ушла». Голос у неё молодой — будто ей снова двадцать.',
+   stay:'Ты живёшь в Гавани, в доме сестры. Каждое утро ставишь на окно вторую чашку — для Евгения.',
+   rider:'Ночами ты скачешь к Гавани и останавливаешься у одного окна. В нём всегда горит свет.'}}};
+const HK=Object.keys(HEROES);
+const hero=()=>HEROES[S&&S.hero]||HEROES.timur;
+function G(m,f){return hero().g==='f'?f:m}
+// совпадения
+const CO=[
+ {id:'train',n:'Не та станция',d:'«Красная стрела» остановилась у каждого из вас там, где никогда не останавливается.'},
+ {id:'cashier',n:'Кассирша с мокрыми рукавами',d:'Билет вам всем продала одна и та же кассирша. С её рукавов капала вода.'},
+ {id:'car13',n:'Вагон 13, место 13',d:'У всех один и тот же билет. Тринадцатого вагона в «Красной стреле» нет.'},
+ {id:'hooves',n:'Копыта на крыше',d:'Под Бологим по крыше вагона застучали копыта. Это слышали все.'},
+ {id:'date',n:'7 ноября 1824 года',d:'Дата на всех билетах. В этот день Петербург пережил самое страшное наводнение в своей истории — о нём Пушкин написал «Медного всадника».'},
+ {id:'t512',n:'5:12',pk:'p512',d:'Время, на котором у каждого что-то остановилось.'},
+ {id:'evg',n:'Евгений',pk:'pevg',d:'Имя, которое есть в каждой истории. У Пушкина Евгений — бедный чиновник, чья невеста Параша жила у самого залива и погибла в наводнение.'}];
+const ARRIVE=['train','cashier','car13','hooves','date'];
+function arrival(){return`Касса на вокзале была пустой, только в окошке сидела кассирша — с её рукавов капала вода. Она молча протянула билет на «Красную стрелу»: вагон 13, место 13. Поезд остановился там, где никогда не останавливается. Под Бологим по крыше вагона застучали копыта. ${G('Проснулся','Проснулась')} ты на скамейке у Медного всадника. Рукава мокрые, а на билете дата — 7 ноября 1824 года.`}
+function coFound(c){if(!S.co)S.co={};if(c.pk)return HK.filter(k=>S.co[c.id+':'+k]).length>=2;return!!S.co[c.id]}
+function coAdd(id){if(!S.co)S.co={};if(S.co[id])return false;S.co[id]=1;return true}
+function coCount(){return CO.filter(coFound).length}
+function evgReady(){return S&&S.co&&HK.every(k=>S.co['evg:'+k])}
+function heroTalk(id){const h=HEROES[id],me=hero(),sh=h.g==='f';
+ const first=!S.f['met_'+id];if(first){S.f['met_'+id]=1}
+ const greet=first?`<em>${h.n}, ${h.who}, смотрит на тебя так, будто узнаёт.</em> Ты тоже ${G('застрял','застряла')}, да? Я вижу — рукава мокрые.`:`<em>${h.n} кивает тебе как старому знакомому.</em>`;
+ say(h.n,greet,[
+  {t:'Как ты сюда '+(sh?'попала':'попал')+'?',f:()=>{let n=0;ARRIVE.forEach(k=>{if(coAdd(k))n++});
+    say(h.n,`${sh?'Странно, конечно.':'Слушай, это бред, но.'} Касса была пустая, кассирша с мокрыми рукавами. Вагон тринадцать, место тринадцать. «Стрела» встала прямо у меня на станции, хотя там она не ходит. А под Бологим — копыта по крыше. ${sh?'Проснулась':'Проснулся'} у Всадника. На билете — седьмое ноября тысяча восемьсот двадцать четвёртого.<br><em>Это слово в слово твоя история.</em>`+(n?` <em>Записано в журнал: совпадения (${coCount()}/7).</em>`:''),[{t:'Дальше',f:()=>heroTalk(id)}])}},
+  {t:'Что тебя сюда привело?',f:()=>{const a=coAdd('t512:'+id)|coAdd('evg:'+id);coAdd('t512:'+S.hero);coAdd('evg:'+S.hero);
+    say(h.n,`${h.why}<br>${h.p512}<br>${h.pevg}`+(a?`<br><em>У тебя то же самое: ${me.m512}, а ${me.mevg}. Записано в журнал (${coCount()}/7).</em>`:''),[{t:'Дальше',f:()=>{if(evgReady()&&!S.f.evgHint){S.f.evgHint=1;toast('Все четыре истории сходятся на одном имени. Ночью у Медного всадника кто-то ждёт.')}heroTalk(id)}}])}},
+  {t:'Удачи. Ещё увидимся',f:()=>{}}])}
+TALK.evg=()=>{const me=hero();if(S.f.evg)return say('Евгений','<em>Евгений стоит у Гром-камня и смотрит на воду.</em> Я держу Всадника, сколько могу. Иди. Собери тайны.');
+ say('Евгений',`<em>Человек в мокрой шинели. От него пахнет речной водой. Он смотрит на тебя без удивления.</em> ${me.n}. Я ждал. Плёнка, часы, посылка, звонок из Гавани — это всё письма мне. Я опоздал к Параше на двести лет, и Город с тех пор собирает всех, кто ехал ко мне. Вас четверо, и вы все — опоздавшие.`,[
+  {t:'Как отсюда выйти?',f:()=>{S.f.evg=1;addLore('evg','Евгений','Каждую ночь бедный Евгений из поэмы Пушкина ходит по Сенатской. Он обещал отвлекать Всадника, пока ты собираешь тайны.');
+   say('Евгений','Семь тайн и пушка в полдень — ты знаешь. А Всадника я возьму на себя: он гонится за мной двести лет, пусть погоняется ещё. Теперь он медленнее тебя, даже если ты идёшь шагом.<br><em>Медный всадник больше не догонит тебя пешком.</em>')}}])};
+function drawPortrait(cv,o){const x=cv.getContext('2d');cv.width=160;cv.height=200;x.setTransform(8,0,0,8,0,0);HCTX=x;try{human(10,19,Object.assign({skin:'#e8c4a2'},o),0,0,1,false,null)}finally{HCTX=null}}
+function showHeroes(){const L=$('#hlist');L.innerHTML='';HK.forEach(k=>{const h=HEROES[k];const b=document.createElement('button');b.type='button';b.className='hcard';
+  b.innerHTML=`<canvas></canvas><b>${h.n}</b><span class="keys">${h.who}</span><p>${h.why}</p><span class="perk">${h.perk}</span>`;drawPortrait(b.querySelector('canvas'),h.o);
+  b.onclick=()=>{audio();$('#heroov').hidden=true;startNew(k)};L.appendChild(b)});
+ $('#title').hidden=true;$('#heroov').hidden=false}
+HK.forEach(k=>{NPC_O[k]=HEROES[k].o;const n={id:k,n:HEROES[k].n+', '+HEROES[k].who,k:'man',when:h=>S.hero!==k&&(h>=6||h<1)};const[a,b]=HEROES[k].spot();const[x,y]=nearWalk(Math.round(a),Math.round(b));n.x=(x+.5)*T;n.y=(y+.5)*T;NPC.push(n);TALK[k]=()=>heroTalk(k)});
+NPC_O.evg={h:1.02,w:.92,coat:'#3a3a40',len:2,legs:'#1e1e22',hat:'fedora',hatC:'#1d1d20',hair:'long',hairC:'#2a1f18'};
+{const[a,b]=PTI('senat');const[x,y]=nearWalk(a+3,b+2);NPC.push({id:'evg',n:'Евгений',k:'evg',when:h=>(h>=22||h<5)&&evgReady(),x:(x+.5)*T,y:(y+.5)*T})}
 function drawNPC(n,t){const x=n.x,y=n.y;
  switch(n.k){
  case'ghost':case'ghost2':{ctx.globalAlpha=.55+Math.sin(t*3)*.15;ctx.fillStyle=n.k==='ghost'?'#b9d3e6':'#e8e2f0';ctx.beginPath();ctx.moveTo(x-6,y+7);ctx.quadraticCurveTo(x-7,y-10,x,y-11);ctx.quadraticCurveTo(x+7,y-10,x+6,y+7);ctx.lineTo(x+3,y+4);ctx.lineTo(x,y+7);ctx.lineTo(x-3,y+4);ctx.fill();ctx.fillStyle='#223';ctx.fillRect(x-3,y-6,2,2);ctx.fillRect(x+1,y-6,2,2);ctx.globalAlpha=1;break}
- case'officer':{const[fx,fy]=npcFace(n);human(x,y,NPC_O.germann,0,fx,fy,false,null);break}
+ case'evg':{const[fx,fy]=npcFace(n);ctx.globalAlpha=.6+Math.sin(t*2)*.12;human(x,y,NPC_O.evg,0,fx,fy,false,null);ctx.globalAlpha=1;break}
+  case'officer':{const[fx,fy]=npcFace(n);human(x,y,NPC_O.germann,0,fx,fy,false,null);break}
  case'griffin':[-1,1].forEach(s=>{ctx.fillStyle='#3a3a3a';ctx.beginPath();ctx.ellipse(x+s*7,y,4,6,0,0,7);ctx.fill();ctx.fillStyle='#e8bd4a';ctx.beginPath();ctx.moveTo(x+s*7,y-2);ctx.lineTo(x+s*14,y-10+Math.sin(t*2)*1.5);ctx.lineTo(x+s*10,y+2);ctx.fill()});break;
  case'sphinx':ctx.fillStyle='#6a6458';ctx.fillRect(x-12,y-4,24,9);ctx.fillStyle='#8a8272';ctx.beginPath();ctx.ellipse(x,y-1,10,4,0,0,7);ctx.fill();ctx.fillStyle='#a39a86';ctx.fillRect(x-11,y-9,6,7);ctx.fillStyle='#4f6e8a';ctx.fillRect(x-11,y-9,6,2);break;
  case'bird':ctx.fillStyle='#6c6a63';ctx.fillRect(x-4,y-2,8,6);ctx.fillStyle='#b08a4a';ctx.beginPath();ctx.ellipse(x,y-4,3.5,2.2,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(x+3,y-5.5,1.5,0,7);ctx.fill();break;
@@ -744,11 +854,12 @@ function render(t){const zoom=Z;let cx=S.px-VW/zoom/2,cy=S.py-VH/zoom/2;cx=clamp
  const ents=[];const vis=(x,y)=>x>cx-30&&y>cy-30&&x<cx+sw+30&&y<cy+sh+30;const night=h>=22||h<5;const umb=S.wx==='rain'||S.wx==='snow';
  FOLK.forEach(p=>{if(night&&!p.night)return;if(vis(p.x,p.y))ents.push([p.y,()=>human(p.x,p.y,p.o,(p.x+p.y)*.32,p.dir[0],p.dir[1],true,umb&&!p.o.noUmb?p.u:null)])});
  NPC.forEach(n=>{if(n.when(h)&&vis(n.x,n.y))ents.push([n.y,()=>drawNPC(n,t/1000)])});
+ METRO.forEach(m=>{if(vis(m.x,m.y))ents.push([m.y,()=>metroDraw(m)])});
  if(NOSE.on&&vis(NOSE.x,NOSE.y))ents.push([NOSE.y,drawNose]);
  const hx=(RIDER.home[0]+.5)*T,hy=(RIDER.home[1]+.5)*T;
  if(vis(hx,hy)){ctx.fillStyle='#5b544b';ctx.beginPath();ctx.ellipse(hx,hy+4,17,9,0,0,7);ctx.fill();ctx.fillStyle='#6d665b';ctx.beginPath();ctx.ellipse(hx-2,hy+2,15,7,0,0,7);ctx.fill()}
  if(!RIDER.on){if(vis(hx,hy))ents.push([hy,()=>drawRider(hx,hy-4,false,t/1000)])}else if(vis(RIDER.x,RIDER.y))ents.push([RIDER.y,()=>drawRider(RIDER.x,RIDER.y,true,t/1000)]);
- ents.push([S.py,()=>human(S.px,S.py,HERO_O,P.anim,Math.cos(P.face),Math.sin(P.face),P.moving,umb?'#1a1a1a':null)]);
+ ents.push([S.py,()=>human(S.px,S.py,hero().o,P.anim,Math.cos(P.face),Math.sin(P.face),P.moving,umb?'#1a1a1a':null)]);
  ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
  // освещение
  let dark=h>=22||h<4.5?.8:h<8?.8-(h-4.5)/3.5*.72:h<17?.08:h<22?.08+(h-17)/5*.72:.8;if(S.wx==='fog')dark=Math.min(.9,dark+.12);if(S.wx==='rain'||S.wx==='snow')dark+=.04;
@@ -756,6 +867,7 @@ function render(t){const zoom=Z;let cx=S.px-VW/zoom/2,cy=S.py-VH/zoom/2;cx=clamp
  if(dark>.12){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,lc.width,lc.height);lx.fillStyle=`rgba(6,10,26,${dark})`;lx.fillRect(0,0,lc.width,lc.height);lx.globalCompositeOperation='destination-out';
   const k=DPR*zoom;const hole=(wx,wy,r,a)=>{const X=(wx-cx)*k,Y=(wy-cy)*k,R=r*k;if(X<-R||Y<-R||X>lc.width+R||Y>lc.height+R)return;const gr=lx.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=gr;lx.fillRect(X-R,Y-R,R*2,R*2)};
   hole(S.px,S.py,(has('eye')?10:5)*T,.95);
+  if(metroOpen())METRO.forEach(m=>hole(m.x,m.y-17,1.4*T,.85));
   LAMPS.forEach(([x,y])=>hole(x,y,2.6*T,.75));if(has('ship')||!S.f.lamp||S.lamps.every(Boolean))NEVLAMPS.forEach(([x,y])=>hole(x,y,2.8*T,.8));NLAMP.forEach((l,i)=>{if(S.lamps[i])hole(l.x,l.y-10,4*T,.9)});
   NPC.forEach(n=>{if(n.k==='shop'&&n.when(h))hole(n.x,n.y,4*T,.9)});hole(PT.admT[0]*T,(PT.admT[1]-2.6)*T,4*T,.6);{const r=MAP.LMR.isaak;hole((r[0]+r[2]+1)/2*T,(r[1]+r[3]+1)/2*T,5*T,.5)}hole(PT.ppkS[0]*T,(PT.ppkS[1]-3.2)*T,3*T,.6);
   if(RIDER.on)hole(RIDER.x,RIDER.y,3*T,.7);
@@ -792,10 +904,10 @@ function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:
 let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(S){update(dt);render(t)}requestAnimationFrame(loop)}
 
-function startNew(){S=fresh();disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
- setTimeout(()=>say('Сенатская площадь','<em>Ты стоишь у Медного всадника. Мелкий дождь. Где-то бьют часы.</em> Ты уже пробовал уйти из этого города. Не вышло. Попробуй ещё раз — или поищи тех, кто знает его тайны. Говорят, на Первой линии Васильевского живёт кот, который знает всё.'),400)}
+function startNew(hk){S=fresh(hk);S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
+ const h=hero();setTimeout(()=>say(h.n+', '+h.who,`${arrival()}<br><br>${h.why} ${h.pevg}`,[{t:'Дальше',f:()=>say('Сенатская площадь',`<em>Мелкий дождь. Где-то бьют часы.</em> Ты уже ${G('пробовал','пробовала')} уйти из этого города. Не вышло. Говорят, в городе есть и другие застрявшие — и что на Первой линии Васильевского живёт кот, который знает всё.`)}]),400)}
 function cont(){if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
-$('#bNew').onclick=()=>{audio();startNew()};$('#bCont').onclick=()=>{audio();cont()};
+$('#bNew').onclick=()=>{audio();showHeroes()};$('#bHback').onclick=()=>{$('#heroov').hidden=true;$('#title').hidden=false};$('#bCont').onclick=()=>{audio();cont()};
 try{if(localStorage.getItem(SAVE))$('#bCont').hidden=false}catch(e){}
 addEventListener('pagehide',()=>{if(S)save()});
 
@@ -803,7 +915,7 @@ initFolk();placeNose();resize();
 S=fresh();spawnCoins();drawArts();
 const fontsReady=Promise.race([document.fonts?document.fonts.load('20px Oranienbaum'):Promise.resolve(),new Promise(r=>setTimeout(r,1500))]);
 fontsReady.then(()=>{drawStatic();requestAnimationFrame(loop)});
-window.__dbg={get S(){return S},PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
+window.__dbg={get S(){return S},METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
 }
 </script>
 </body>
