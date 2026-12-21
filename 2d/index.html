@@ -644,6 +644,75 @@ function renderRide(t){const r=UG.ride,c=ctx,k=r.t/r.dur,cxm=VW/2,cym=VH/2,s=Mat
  c.fillStyle='rgba(14,16,19,.88)';c.fillRect(cxm-260,VH-120,520,r.ann?84:52);c.fillStyle='#ece4cf';c.font='16px "PT Sans",sans-serif';c.textAlign='center';
  c.fillText(`Следующая станция — «${r.to}»`,cxm,VH-90);if(r.ann){c.font='italic 13px "PT Sans",sans-serif';c.fillStyle='#bfb8a6';const w=r.ann.length>70?[r.ann.slice(0,r.ann.lastIndexOf(' ',70)),r.ann.slice(r.ann.lastIndexOf(' ',70)+1)]:[r.ann];w.forEach((l,i)=>c.fillText(l,cxm,VH-66+i*17))}
  c.fillStyle='rgba(255,255,255,.08)';c.fillRect(0,VH-8,VW*k,8)}
+/* ---------- Наземный транспорт ---------- */
+const VK={tram:{n:'Трамвай',len:46,w:13,body:'#b5302a',roof:'#d9d4ca',sp:40,stop:'Т',fare:1},trol:{n:'Троллейбус',len:34,w:12,body:'#2f5d8a',roof:'#cfd3d6',sp:44,stop:'Тб',fare:1},bus:{n:'Автобус',len:32,w:12,body:'#3f7a46',roof:'#d4d8cf',sp:48,stop:'А',fare:1}};
+function nearRoad(x,y){x=Math.round(x);y=Math.round(y);for(let r=0;r<14;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const X=x+dx,Y=y+dy;if(inb(X,Y)&&g[I(X,Y)]===STREET&&REACH[I(X,Y)])return[X,Y]}return[x,y]}
+function roadPath(a,b){const cost=t=>t===STREET?1:t===BRIDGE||t===DRAW?1.2:t===SQUARE?2.5:t===EMB?3:0;
+ const[sx,sy]=nearRoad(a[0],a[1]),[ex,ey]=nearRoad(b[0],b[1]);const N=W*H,dist=new Float32Array(N).fill(1e9),prev=new Int32Array(N).fill(-1),open=[[0,I(sx,sy)]];dist[I(sx,sy)]=0;const goal=I(ex,ey);
+ const push=(f,i)=>{open.push([f,i]);let k=open.length-1;while(k>0){const p=(k-1)>>1;if(open[p][0]<=open[k][0])break;[open[p],open[k]]=[open[k],open[p]];k=p}};
+ const pop=()=>{const top=open[0],last=open.pop();if(open.length){open[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<open.length&&open[l][0]<open[m][0])m=l;if(r<open.length&&open[r][0]<open[m][0])m=r;if(m===k)break;[open[m],open[k]]=[open[k],open[m]];k=m}}return top};
+ while(open.length){const[f,i]=pop();if(i===goal)break;const x=i%W,y=i/W|0;if(f-Math.abs(x-ex)-Math.abs(y-ey)>dist[i]+1e-3)continue;
+  for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y),c=cost(g[j]);if(!c)continue;const nd=dist[i]+c;if(nd<dist[j]){dist[j]=nd;prev[j]=i;push(nd+Math.abs(X-ex)+Math.abs(Y-ey),j)}}}
+ if(prev[goal]<0)return null;const P=[];for(let i=goal;i>=0;i=prev[i]){P.push(i);if(i===I(sx,sy))break}P.reverse();
+ let pts=P.map(i=>[(i%W+.5)*T,((i/W|0)+.5)*T]);for(let k=0;k<3;k++)pts=pts.map((p,i)=>i===0||i===pts.length-1?p:[(pts[i-1][0]+p[0]*2+pts[i+1][0])/4,(pts[i-1][1]+p[1]*2+pts[i+1][1])/4]);
+ const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,L,tiles:P}}
+const STREETPTS=[['Литейный проспект',59.9390,30.3480],['Пять углов',59.9265,30.3367],['Кирочная улица',59.9435,30.3620],['Каменноостровский проспект',59.9580,30.3170],['Сытный рынок',59.9555,30.3090],['Тучков мост',59.9490,30.2890],['Кадетская линия',59.9440,30.2830],['Театральная площадь',59.9260,30.2980],['Загородный проспект',59.9240,30.3330],['Московский вокзал',59.9300,30.3600],['Пушкинская улица',59.9300,30.3540],['Литейный мост',59.9510,30.3490],['Улица Некрасова',59.9390,30.3600],['Фурштатская улица',59.9455,30.3600],['Таврический сад',59.9460,30.3730],['Кузнечный переулок',59.9260,30.3500],['Гороховая улица',59.9300,30.3200],['Вознесенский проспект',59.9270,30.3050],['Площадь Труда',59.9340,30.2960],['Конюшенная площадь',59.9400,30.3260],['Большая Морская',59.9340,30.3120],['Большой проспект П. С.',59.9600,30.3060],['Сампсониевский мост',59.9570,30.3370],['Улица Чайковского',59.9470,30.3550],['Биржевой мост',59.9470,30.2990],['Проспект Добролюбова',59.9510,30.3020],['Кронверкский проспект',59.9540,30.3150],['Зоопарк',59.9520,30.3080],['Университетская набережная',59.9410,30.2950],['Лиговский проспект',59.9230,30.3580],['Звенигородская улица',59.9220,30.3390],['Невский проспект, 100',59.9320,30.3560],['Улица Восстания',59.9380,30.3620],['Летний сад',59.9440,30.3360],['Михайловский замок',59.9400,30.3380]];
+function stopName(x,y,used){let best=null,bd=1e9;const C=[...METRO.map(m=>[m.n,m.x,m.y]),...STREETPTS.map(([n,la,lo])=>{const[a,b]=GEO(la,lo);return[n,a*T,b*T]}),...POI.map(p=>[p.n.split(' и ')[0].replace(/^(Сфинксы|Дом Пиковой дамы)$/,'$1'),p.x*T,p.y*T])];
+ for(const[n,a,b]of C){const d=Math.hypot(a-x,b-y);if(d<bd&&!used.has(n)){bd=d;best=n}}if(best&&bd<10*T){used.add(best);return best}return null}
+const ROUTES=[];
+function addRoute(kind,num,a,b,nveh){const p=roadPath(a,b);if(!p||p.L[p.L.length-1]<40*T)return;const r={kind,num,...p,stops:[],len:p.L[p.L.length-1]};const used=new Set();
+ const step=16*T;for(let s=0;s<=r.len+1;s+=step){const ss=Math.min(s,r.len),[x,y]=posAt(r,ss,0);r.stops.push({s:ss,x,y,n:stopName(x,y,used)||'по требованию'})}
+ if(r.len-r.stops[r.stops.length-1].s>6*T){const[x,y]=posAt(r,r.len,0);r.stops.push({s:r.len,x,y,n:stopName(x,y,used)||'кольцо'})}else{r.stops[r.stops.length-1].s=r.len}
+ r.veh=[];for(let k=0;k<nveh;k++){const s=r.len*k/nveh;r.veh.push({r,s,dir:k%2?-1:1,st:'run',t:0,x:0,y:0,ang:0,next:0,horn:0})}
+ r.veh.forEach(v=>{v.next=nextStop(v)});ROUTES.push(r)}
+function posAt(r,s,off){let lo=0,hi=r.L.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(r.L[m]<=s)lo=m;else hi=m}const a=r.pts[lo],b=r.pts[hi]||a,seg=(r.L[hi]-r.L[lo])||1,k=Math.min(1,Math.max(0,(s-r.L[lo])/seg));
+ const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1;return[a[0]+dx*k+(-dy/d)*off,a[1]+dy*k+(dx/d)*off,Math.atan2(dy,dx)]}
+function nextStop(v){const S2=v.r.stops;if(v.dir>0){for(let i=0;i<S2.length;i++)if(S2[i].s>v.s+1)return i;return S2.length-1}for(let i=S2.length-1;i>=0;i--)if(S2[i].s<v.s-1)return i;return 0}
+function initRoutes(){const M=n=>{const m=METRO.find(q=>q.n===n);return[m.x/T,m.y/T]};
+ addRoute('trol',10,PT.nevA,PT.nevB,3);
+ addRoute('tram',3,M('Сенная площадь'),PT.mars,2);
+ addRoute('tram',6,M('Василеостровская'),M('Горьковская'),2);
+ addRoute('bus',22,PT.senat,M('Лиговский проспект'),2);
+ addRoute('bus',49,M('Площадь Восстания'),M('Площадь Ленина'),2);
+ addRoute('trol',1,M('Технологический институт'),M('Чернышевская'),2)}
+const transportOn=()=>{const h=H2();return h>=5.75||h<1};
+const RIDE={v:null};
+function updTransport(dt){const on=transportOn();
+ for(const r of ROUTES)for(const v of r.veh){const K=VK[r.kind];
+  if(!on&&v!==RIDE.v){v.hidden=true;continue}v.hidden=false;
+  if(v.st==='stop'){v.t-=dt;if(v.t<=0){v.st='run';if(v===RIDE.v&&!on){rideOff('Последний рейс. Водитель гасит свет: «Всё, в парк».');}}}
+  else{const tgt=r.stops[v.next].s,rem=(tgt-v.s)*v.dir;let sp=K.sp*Math.min(1,.25+rem/(3*T));
+   const[ax,ay,ang]=posAt(r,v.s+v.dir*(K.len*.5+10),v.dir*5);const tile=g[I(Math.floor(ax/T),Math.floor(ay/T))];
+   if(tile===DRAW&&raised()&&!BR[bId[I(Math.floor(ax/T),Math.floor(ay/T))]].forced)sp=0;
+   if(v!==RIDE.v&&!UG.on&&Math.hypot(ax-S.px,ay-S.py)<11){sp=0;v.horn-=dt;if(v.horn<=0){v.horn=2.5;tone(r.kind==='tram'?1250:420,.25,r.kind==='tram'?'triangle':'square',.03);if(Math.hypot(v.x-S.px,v.y-S.py)<6*T)toast(r.kind==='tram'?'Дзинь-дзинь! Трамвай просит уступить путь.':'Би-би! Отойди с дороги.')}}
+   for(const o of r.veh)if(o!==v&&o.dir===v.dir&&(o.s-v.s)*v.dir>0&&(o.s-v.s)*v.dir<K.len+14)sp=0;
+   v.s+=v.dir*sp*dt;
+   if(rem<=1){v.s=tgt;v.st='stop';v.t=v===RIDE.v?6:3.5;const S2=r.stops;if((v.dir>0&&v.next===S2.length-1)||(v.dir<0&&v.next===0)){v.dir*=-1;v.t=6}v.next=nextStop(v);if(v===RIDE.v)toast('Остановка «'+r.stops[v.dir>0?v.next-1:v.next+1]?.n+'»')}}
+  const[x,y,a]=posAt(r,v.s,v.dir*5);v.x=x;v.y=y;let da=(v.dir>0?a:a+Math.PI)-v.ang;da=Math.atan2(Math.sin(da),Math.cos(da));v.ang+=da*Math.min(1,dt*6)}}
+function curStop(v){const S2=v.r.stops;let b=null,bd=1e9;for(const s of S2){const d=Math.abs(s.s-v.s);if(d<bd){bd=d;b=s}}return bd<4?b:null}
+function rideOff(msg){const v=RIDE.v;RIDE.v=null;if(!v)return;const[x,y]=nearWalk(Math.floor(v.x/T),Math.floor(v.y/T));const[ax,ay]=nearRoad(v.x/T,v.y/T);
+ let px=v.x+Math.cos(v.ang+Math.PI/2)*12,py=v.y+Math.sin(v.ang+Math.PI/2)*12;if(!walkXY(Math.floor(px/T),Math.floor(py/T))){px=(x+.5)*T;py=(y+.5)*T}S.px=px;S.py=py;if(msg)say(VK[v.r.kind].n+' №'+v.r.num,msg)}
+function transportCand(cand){
+ if(RIDE.v){cand.length=0;const v=RIDE.v,st=v.st==='stop'?curStop(v):null;if(st)cand.push({x:S.px,y:S.py,r:99,label:'выйти: «'+st.n+'»',f:()=>{rideOff();toast('Ты выходишь на остановке «'+st.n+'».')}});return}
+ for(const r of ROUTES)for(const v of r.veh){if(v.hidden||v.st!=='stop')continue;const st=curStop(v);if(!st)continue;const end=r.stops[v.dir>0?r.stops.length-1:0].n;
+  cand.push({x:v.x,y:v.y,r:2.6*T,label:`сесть: ${VK[r.kind].n.toLowerCase()} №${r.num} → «${end}»`,f:()=>{if(!payCoin(1))return say(VK[r.kind].n+' №'+r.num,'<em>Кондуктор в оранжевом жилете качает головой.</em> Проезд — копейка, голубчик. Без копейки только пешком.');
+   RIDE.v=v;v.t=Math.max(v.t,1.2);tone(700,.12,'sine',.04);say(VK[r.kind].n+' №'+r.num,`<em>${RIDEPH[Math.floor(Math.random()*RIDEPH.length)]}</em><br>Маршрут: ${r.stops.map(s=>s.n).join(' — ')}.<br>Выйти можно на любой остановке: жди, пока ${r.kind==='tram'?'трамвай':r.kind==='trol'?'троллейбус':'автобус'} остановится, и нажми E.`)}})}}
+const RIDEPH=['Кондуктор отрывает билет. На нём дата: 7 ноября 1824 года. «Не обращайте внимания, — говорит она. — Бумага старая».','В салоне тепло и пахнет мокрыми зонтами. Окна запотели, кто-то нарисовал на стекле кораблик.','Старушка у окна считает остановки вслух. Одну она называет «Гавань», хотя её нет на маршруте.','Водитель включает радио. Там читают Пушкина. Всегда одно и то же место.','Ты садишься у окна. Город плывёт мимо, как декорация, которую двигают рабочие сцены.'];
+function drawRoutes(){const c=sc;
+ for(const r of ROUTES){if(r.kind==='tram'){c.strokeStyle='rgba(150,150,150,.55)';c.lineWidth=1;for(const o of[-7,-3,3,7]){c.beginPath();r.pts.forEach((p,i)=>{const[x,y]=posAt(r,r.L[i],o);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}}
+  else if(r.kind==='trol'){c.strokeStyle='rgba(30,30,34,.35)';c.lineWidth=.6;for(const o of[-6,-4,4,6]){c.beginPath();r.pts.forEach((p,i)=>{const[x,y]=posAt(r,r.L[i],o);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}}
+  for(const st of r.stops)for(const side of[-1,1]){const[x,y]=posAt(r,st.s,side*13);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x-3,y-1,8,4);c.fillStyle='#8a8f96';c.fillRect(x-4,y-3,8,3);c.fillStyle='#2a2a2c';c.fillRect(x-.6,y-12,1.2,10);
+   c.fillStyle=r.kind==='tram'?'#e8e2d4':r.kind==='trol'?'#d8e4ef':'#e2ecd8';c.fillRect(x-3.5,y-16,7,5);c.fillStyle=VK[r.kind].body;c.font='bold 4px "PT Sans",sans-serif';c.textAlign='center';c.fillText(VK[r.kind].stop,x,y-12.3)}}}
+function drawVehicle(v,t){const r=v.r,K=VK[r.kind],c=ctx;c.save();c.translate(v.x,v.y);c.rotate(v.ang);const L=K.len,Wd=K.w;
+ c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-L/2+2,-Wd/2+3,L,Wd);
+ c.fillStyle=K.body;c.fillRect(-L/2,-Wd/2,L,Wd);c.fillStyle=K.roof;c.fillRect(-L/2+3,-Wd/2+2,L-6,Wd-4);
+ if(r.kind==='tram'){c.fillStyle=K.body;c.fillRect(-1,-Wd/2,2,Wd);c.strokeStyle='#333';c.lineWidth=.8;c.beginPath();c.moveTo(-5,-3);c.lineTo(3,0);c.lineTo(-5,3);c.stroke()}
+ if(r.kind==='trol'){c.strokeStyle='#222';c.lineWidth=.8;c.beginPath();c.moveTo(-L/2+8,-1.5);c.lineTo(-L/2-10,-2.5);c.moveTo(-L/2+8,1.5);c.lineTo(-L/2-10,2.5);c.stroke()}
+ c.fillStyle='rgba(90,100,110,.55)';for(let x=-L/2+6;x<L/2-6;x+=7)c.fillRect(x,-Wd/2+3,4,Wd-6);
+ c.fillStyle='#1d2127';c.fillRect(L/2-4,-Wd/2+1,3,Wd-2);c.fillStyle='#fff7d6';c.fillRect(L/2-1,-Wd/2+1.5,1.2,2);c.fillRect(L/2-1,Wd/2-3.5,1.2,2);
+ c.fillStyle='#c0392b';c.fillRect(-L/2,-Wd/2+1.5,1,2);c.fillRect(-L/2,Wd/2-3.5,1,2);
+ c.rotate(-v.ang);c.fillStyle='#ffcf4a';c.font='bold 6px "PT Sans",sans-serif';c.textAlign='center';c.fillStyle='rgba(14,16,19,.8)';c.fillRect(-6,-Wd/2-9,12,7);c.fillStyle='#ffcf4a';c.fillText(r.num,0,-Wd/2-3.6);
+ c.restore()}
 /* ---------- Карта и журнал ---------- */
 function toggleMap(){const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#jourov').hidden=true;o.hidden=false;paused=true;drawMap()}
 function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.drawImage(stat,0,0,W*k,H*k);
@@ -707,7 +776,7 @@ function update(dt){
  const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
  const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;return true};
- const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny;
+ if(RIDE.v){P.moving=false;S.px=RIDE.v.x;S.py=RIDE.v.y}else{const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny}
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
  const rv=S.hero==='timur'?2:1;for(let dy=-3*rv;dy<=3*rv;dy++)for(let dx=-4*rv;dx<=4*rv;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
@@ -717,7 +786,7 @@ function update(dt){
  for(const st of METRO)if(!S.seen[st.id]&&Math.hypot(st.x-S.px,st.y-S.py)<6*T){S.seen[st.id]=1;toast('Станция метро «'+st.n+'» — теперь на карте');addLore('metro','Метро','Петербургское метро — одно из самых глубоких в мире: «Адмиралтейская» лежит на глубине около 86 метров. Ночью, с половины первого до половины шестого, оно закрыто. Жетон в этом городе стоит копейку.')}
  for(const p of POI)if(!S.seen[p.id]&&Math.hypot(p.x*T-S.px,p.y*T-S.py)<6*T){addLore(p.id,p.n,p.f);toast('Новое место: '+p.n+' (в журнале)')}
  // сырость и рассудок
- const night=h>=22||h<5;let warm=NPC.some(n=>n.k==='shop'&&n.when(h)&&Math.hypot(n.x-S.px,n.y-S.py)<3*T);
+ const night=h>=22||h<5;let warm=!!RIDE.v||NPC.some(n=>n.k==='shop'&&n.when(h)&&Math.hypot(n.x-S.px,n.y-S.py)<3*T);
  let dd={rain:.7,fog:.4,snow:.9,clear:-.4}[S.wx]+(night?.25:0);if(has('coat')&&dd>0)dd*=.5;if(S.hero==='anna'&&dd>0)dd*=.6;if(warm)dd=-4;S.damp=clamp(S.damp+dd*dt,0,100);
  let ds=(S.wx==='clear'&&!night?.35:0)-(night?.12:0)-(S.wx==='fog'?.15:0)-(S.damp>70?.5:0)+(warm?1:0);
  const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;if(S.hero==='vera'&&ds<0)ds*=.6;S.san=clamp(S.san+ds*dt,0,100);
@@ -738,6 +807,7 @@ function update(dt){
    else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
  // прохожие
  for(const p of FOLK){if(night&&!p.night)continue;moveEnt(p,p.sp,dt,wander)}
+ updTransport(dt);
  // взаимодействие
  let best=null,bd=1.9*T;const cand=[];
  METRO.forEach(st=>cand.push({x:st.x,y:st.y,label:'метро «'+st.n+'»',f:()=>metroMenu(st)}));
@@ -745,6 +815,7 @@ function update(dt){
  if(S.f.lamp&&!has('ship'))NLAMP.forEach((l,i)=>{if(!S.lamps[i])cand.push({x:l.x,y:l.y,label:'зажечь фонарь',f:()=>{S.lamps[i]=1;tone(880,.3,'triangle',.06);toast(`Фонарь зажжён: ${S.lamps.filter(Boolean).length}/6`)}})});
  if(raised()&&S.items.key>0)BR.forEach(b=>{if(b.d&&!b.forced)cand.push({x:b.cx*T,y:b.cy*T,r:Math.max(b.tiles.length/2,4)*T/1.4,label:'свести '+b.n+' ключом',f:()=>{S.items.key--;b.forced=true;toast(b.n+' сведён до утра.')}})});
  for(const p of FOLK){if(night&&!p.night)continue;cand.push({x:p.x,y:p.y,label:'заговорить: '+FT[p.type].n.toLowerCase(),f:()=>say(FT[p.type].n,FT[p.type].ph[p.ph])})}
+ transportCand(cand);
  for(const c of cand){const d=Math.hypot(c.x-S.px,c.y-S.py);if(d<(c.r||bd)&&(!best||d<best.d)){best={...c,d}}}
  const pr=$('#prompt');if(best){pr.style.display='block';pr.textContent='E — '+best.label}else pr.style.display='none';
  if(actQ&&best){best.f()}actQ=false;
@@ -1006,7 +1077,8 @@ function render(t){if(UG.on){renderUG(t);renderHud();return}const zoom=Z;let cx=
  const hx=(RIDER.home[0]+.5)*T,hy=(RIDER.home[1]+.5)*T;
  if(vis(hx,hy)){ctx.fillStyle='#5b544b';ctx.beginPath();ctx.ellipse(hx,hy+4,17,9,0,0,7);ctx.fill();ctx.fillStyle='#6d665b';ctx.beginPath();ctx.ellipse(hx-2,hy+2,15,7,0,0,7);ctx.fill()}
  if(!RIDER.on){if(vis(hx,hy))ents.push([hy,()=>drawRider(hx,hy-4,false,t/1000)])}else if(vis(RIDER.x,RIDER.y))ents.push([RIDER.y,()=>drawRider(RIDER.x,RIDER.y,true,t/1000)]);
- ents.push([S.py,()=>human(S.px,S.py,hero().o,P.anim,Math.cos(P.face),Math.sin(P.face),P.moving,umb?'#1a1a1a':null)]);
+ for(const r of ROUTES)for(const v of r.veh)if(!v.hidden&&vis(v.x,v.y))drawVehicle(v,t);
+ if(!RIDE.v)ents.push([S.py,()=>human(S.px,S.py,hero().o,P.anim,Math.cos(P.face),Math.sin(P.face),P.moving,umb?'#1a1a1a':null)]);
  ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
  // освещение
  let dark=h>=22||h<4.5?.8:h<8?.8-(h-4.5)/3.5*.72:h<17?.08:h<22?.08+(h-17)/5*.72:.8;if(S.wx==='fog')dark=Math.min(.9,dark+.12);if(S.wx==='rain'||S.wx==='snow')dark+=.04;
@@ -1015,6 +1087,7 @@ function render(t){if(UG.on){renderUG(t);renderHud();return}const zoom=Z;let cx=
   const k=DPR*zoom;const hole=(wx,wy,r,a)=>{const X=(wx-cx)*k,Y=(wy-cy)*k,R=r*k;if(X<-R||Y<-R||X>lc.width+R||Y>lc.height+R)return;const gr=lx.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=gr;lx.fillRect(X-R,Y-R,R*2,R*2)};
   hole(S.px,S.py,(has('eye')?10:5)*T,.95);
   if(metroOpen())METRO.forEach(m=>hole(m.x,m.y-17,1.4*T,.85));
+  for(const r of ROUTES)for(const v of r.veh)if(!v.hidden)hole(v.x+Math.cos(v.ang)*VK[r.kind].len*.4,v.y+Math.sin(v.ang)*VK[r.kind].len*.4,2.4*T,.7);
   LAMPS.forEach(([x,y])=>hole(x,y,2.6*T,.75));if(has('ship')||!S.f.lamp||S.lamps.every(Boolean))NEVLAMPS.forEach(([x,y])=>hole(x,y,2.8*T,.8));NLAMP.forEach((l,i)=>{if(S.lamps[i])hole(l.x,l.y-10,4*T,.9)});
   NPC.forEach(n=>{if(n.k==='shop'&&n.when(h))hole(n.x,n.y,4*T,.9)});hole(PT.admT[0]*T,(PT.admT[1]-2.6)*T,4*T,.6);{const r=MAP.LMR.isaak;hole((r[0]+r[2]+1)/2*T,(r[1]+r[3]+1)/2*T,5*T,.5)}hole(PT.ppkS[0]*T,(PT.ppkS[1]-3.2)*T,3*T,.6);
   if(RIDER.on)hole(RIDER.x,RIDER.y,3*T,.7);
@@ -1023,6 +1096,7 @@ function render(t){if(UG.on){renderUG(t);renderHud();return}const zoom=Z;let cx=
   const glow=(x,y,r,cl)=>{if(!vis(x,y))return;const gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,cl);gr.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)};
   const ga=dark*.35;LAMPS.forEach(([x,y])=>glow(x,y,22,`rgba(255,180,90,${ga})`));NPC.forEach(n=>{if(n.k==='shop'&&n.when(h))glow(n.x,n.y,40,`rgba(255,170,80,${ga})`)});NLAMP.forEach((l,i)=>{if(S.lamps[i])glow(l.x,l.y-12,40,`rgba(255,190,100,${ga*1.3})`)});
   if(RIDER.on)glow(RIDER.x,RIDER.y,40,`rgba(90,255,190,${ga})`);
+  for(const r of ROUTES)for(const v of r.veh)if(!v.hidden){const K=VK[r.kind];glow(v.x+Math.cos(v.ang)*(K.len/2+14),v.y+Math.sin(v.ang)*(K.len/2+14),22,`rgba(255,240,200,${ga*1.2})`);glow(v.x,v.y,K.len*.6,`rgba(255,210,140,${ga*.6})`)}
   {const wa=Math.min(1,dark*1.15);for(let q=0;q<FAC.length;q+=3){const fx=FAC[q],fy=FAC[q+1],X=fx*T,Y=fy*T;if(X<cx-T||Y<cy-T||X>cx+sw||Y>cy+sh)continue;const Yw=Y+T*.38;
    if(FAC[q+2]){ctx.fillStyle=`rgba(255,190,110,${.45*wa})`;ctx.fillRect(X+2,Yw+6.5,T-4,T*.62-9);continue}
    for(const wx of[3,10]){const hh=hash(fx*3+wx,fy+S.day*17);if(hh<.42){ctx.fillStyle=hh<.12?`rgba(170,200,255,${.55*wa})`:`rgba(255,200,120,${.7*wa})`;ctx.fillRect(X+wx,Yw+3.5,3,5)}}}}
@@ -1052,9 +1126,9 @@ function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:
 let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(S){update(dt);render(t)}requestAnimationFrame(loop)}
 
-function startNew(hk){UG.on=false;S=fresh(hk);S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
+function startNew(hk){UG.on=false;RIDE.v=null;S=fresh(hk);S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
  const h=hero();setTimeout(()=>say(h.n+', '+h.who,`${arrival()}<br><br>${h.why} ${h.pevg}`,[{t:'Дальше',f:()=>say('Сенатская площадь',`<em>Мелкий дождь. Где-то бьют часы.</em> Ты уже ${G('пробовал','пробовала')} уйти из этого города. Не вышло. Говорят, в городе есть и другие застрявшие — и что на Первой линии Васильевского живёт кот, который знает всё.`)}]),400)}
-function cont(){UG.on=false;if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
+function cont(){UG.on=false;RIDE.v=null;if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
 $('#bNew').onclick=()=>{audio();showHeroes()};$('#bHback').onclick=()=>{$('#heroov').hidden=true;$('#title').hidden=false};$('#bCont').onclick=()=>{audio();cont()};
 try{if(localStorage.getItem(SAVE))$('#bCont').hidden=false}catch(e){}
 addEventListener('pagehide',()=>{if(S)save()});
@@ -1062,8 +1136,8 @@ addEventListener('pagehide',()=>{if(S)save()});
 initFolk();placeNose();resize();
 S=fresh();spawnCoins();drawArts();
 const fontsReady=Promise.race([document.fonts?document.fonts.load('20px Oranienbaum'):Promise.resolve(),new Promise(r=>setTimeout(r,1500))]);
-fontsReady.then(()=>{drawStatic();requestAnimationFrame(loop)});
-window.__dbg={get S(){return S},UG,METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
+fontsReady.then(()=>{initRoutes();drawStatic();drawRoutes();requestAnimationFrame(loop)});
+window.__dbg={get S(){return S},UG,ROUTES,RIDE,METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
 }
 </script>
 </body>
