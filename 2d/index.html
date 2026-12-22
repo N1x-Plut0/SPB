@@ -443,7 +443,7 @@ const TALK={
  gun(){const n=Object.keys(S.arts).length,h=H2();
   if(n<7)return say('Пушкарь','Пушка бьёт в полдень — Город сверяет часы. Говорят, в этот миг он слышит того, кто принёс ему все семь тайн. У тебя '+n+' из 7.');
   if(h<11.5||h>=12.5)return say('Пушкарь','Все семь… Приходи к полудню, с 11:30 до 12:30. Тогда Город будет слушать.');
-  final()},
+  finale()},
 };
 function cards(seq){const opts=['Тройка','Семёрка','Туз','Дама'];
  say('Штосс',`<em>Карта ${seq.length+1} из 3.</em> ${seq.length?'Уже легли: '+seq.join(', ')+'.':''} Назови карту.`,opts.map(o=>({t:o,f:()=>{const s=[...seq,o];if(s.length<3)return cards(s);
@@ -456,16 +456,54 @@ function throwCoin(){if(!payCoin(1)){$('#dtext').innerHTML='Копеек бол�
  if(ok){closeDlg();say('Чижик-Пыжик','Звяк! Монетка легла на постамент. Чижик спрыгивает к тебе на ладонь — медный, тёплый — и насвистывает: «Водку пил на Фонтанке…»',[{t:'Взять чижика',f:()=>giveArt('bird')}])}
  else $('#dtext').innerHTML=`Плюх — мимо, в Фонтанку. Копеек: ${S.coins}. Попробуй ещё.`}
 
-function final(){paused=true;const ch=[{t:'Уехать. Отпусти меня домой',f:()=>ending('leave')},{t:'Остаться. Стать хранителем Города',f:()=>ending('stay')}];
- if(S.era)ch.push({t:'Не возвращаться в 1876-й. Остаться в этом веке',f:()=>ending('era')});
- if(has('mason'))ch.push({t:'Положить циркуль на брусчатку: «Я хочу войти в ложу»',f:()=>ending('lodge')});
- if(has('tartaria'))ch.push({t:'Открыть окно Тартарии и спуститься в нижний город',f:()=>ending('under')});
- if(has('brus'))ch.push({t:'Выпить всю живую воду Брюса разом',f:()=>ending('brus')});
- if(has('snake'))ch.push({t:'Отпустить медную змею в Неву',f:()=>ending('flood')});
- if(S.f.evg&&coCount()===7)ch.push({t:'Отдать тайны Евгению: пусть он наконец найдёт Парашу',f:()=>ending('evg')});
- ch.push({t:'Попросить начать всё сначала — но помнить',f:()=>ending('loop')});
- say('Голос Города','<em>Пушка бьёт. Над крепостью поднимается тишина, в которой слышно, как Нева трётся о гранит.</em> Ты принёс мне мои сны. Чего ты хочешь?',ch)}
-function ending(k){paused=true;save();const E={
+/* ---------- Финал: разгадка, наводнение, личный эпилог ---------- */
+const FIN={on:false,k:'',tx:0,ty:0,t:0,L:0,dist:null,q:0,name:''};
+const FDEST={leave:['Московский вокзал',()=>{const n=npc('mosk');return[n.x,n.y]}],stay:['Стрелка Васильевского острова',()=>ptC('strel')],era:['любая станция метро',()=>{let b=null,bd=1e9;METRO.forEach(m=>{const d=Math.hypot(m.x-S.px,m.y-S.py);if(d<bd&&d>25*T){bd=d;b=[m.x,m.y]}});return b}],
+ lodge:['Казанский собор',()=>lmC('kazan')],under:['Исаакиевский собор',()=>lmC('isaak')],brus:['Кунсткамера',()=>lmC('kunst')],flood:['Гром-камень на Сенатской',()=>ptC('senat')],evg:['Галерная улица, к дому Параши',()=>gT(59.9338,30.2950)]};
+const PUSH=['«Нева вздувалась и ревела, котлом клокоча и клубясь…»','«И вдруг, как зверь остервенясь, на город кинулась».','«Осада! приступ! злые волны, как воры, лезут в окна».','«Лотки под мокрой пеленой, обломки хижин, брёвны, кровли…»','«Плывут по улицам! Народ зрит божий гнев и казни ждёт».','«Над возмущённою Невою стоит с простёртою рукою кумир на бронзовом коне».'];
+function finStart(k){const[nm,f]=FDEST[k];const[tx,ty]=f();Object.assign(FIN,{on:true,k,tx,ty,t:0,L:.6,q:0,name:nm});
+ const D=new Int16Array(W*H).fill(-1),q=[];for(let i=0;i<W*H;i++)if(g[i]===WATER){D[i]=0;q.push(i)}
+ for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=i/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(D[j]<0&&g[j]!==BUILD&&g[j]!==SPEC&&g[j]!==EDGE){D[j]=D[i]+1;q.push(j)}}}
+ FIN.dist=D;S.damp=Math.min(S.damp,25);S.t=12*60+5;paused=false;fade=.6;tone(70,1.4,'sawtooth',.06,40);shake=.4;
+ toast('Вода пошла. Беги: '+nm+'.');setTimeout(()=>toast(PUSH[0]),2500)}
+const finWetAt=(x,y)=>{if(!FIN.on)return false;const d=FIN.dist[I(Math.floor(x/T),Math.floor(y/T))];return d>=0&&d<=FIN.L};
+function finTick(dt){if(!FIN.on)return;FIN.t+=dt;FIN.L=.6+FIN.t/7;
+ const q=Math.min(PUSH.length-1,Math.floor(FIN.t/9));if(q>FIN.q){FIN.q=q;toast(PUSH[q])}
+ const wet=finWetAt(S.px,S.py);S.damp=clamp(S.damp+(wet?3.5:-1.5)*dt,0,100);if(wet&&Math.random()<dt*2)tone(200+Math.random()*80,.08,'sine',.02);
+ if(S.damp>=100){FIN.on=false;return ending('drown')}
+ if(Math.hypot(FIN.tx-S.px,FIN.ty-S.py)<2.2*T){FIN.on=false;toast('Ты успел'+G('','а')+'.');return ending(FIN.k)}}
+function finDraw(x0,y0,x1,y1,t){if(!FIN.on)return;const D=FIN.dist,L=FIN.L;
+ for(let y=Math.max(0,y0);y<Math.min(H,y1);y++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){const d=D[I(x,y)];if(d<1||d>L+1)continue;const a=d<=L?.5:.5*(1-(d-L));ctx.fillStyle=`rgba(52,84,112,${a})`;ctx.fillRect(x*T,y*T,T,T);
+  if(d<=L&&((x*7+y*3+Math.floor(t/300))%5===0)){ctx.strokeStyle='rgba(200,220,235,.25)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x*T+3,y*T+8);ctx.quadraticCurveTo(x*T+8,y*T+5,x*T+13,y*T+8);ctx.stroke()}}
+ const p=.5+Math.sin(t/200)*.5;ctx.strokeStyle=`rgba(232,184,74,${.5+p*.4})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(FIN.tx,FIN.ty,10+p*6,0,7);ctx.stroke()}
+function finHud(){let b=$('#finbar');if(!FIN.on){if(b)b.style.display='none';return}if(!b){b=document.createElement('div');b.id='finbar';b.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);background:rgba(14,16,19,.88);border:1px solid #3a4a5a;padding:8px 16px;border-radius:10px;color:#ece4cf;font:14px "PT Sans",sans-serif;z-index:5;text-align:center;pointer-events:none';document.body.appendChild(b)}
+ b.style.display='block';const d=Math.round(Math.hypot(FIN.tx-S.px,FIN.ty-S.py)/T*37);b.innerHTML=`<b style="color:#7fb4e0">Наводнение</b> · беги: ${FIN.name} · ${d} м<br><span style="font-size:12px;color:#bfb8a6">Вода зашла на ${Math.round(FIN.L*37/10)*10} м от берега. Промок${G('','ла')} на ${Math.round(S.damp)}%. В воде идёшь медленнее, на 100% — конец. Бег не устаёт: адреналин.</span>`}
+
+/* разгадка у пушки */
+function finale(){paused=true;const n=coCount(),others=HK.filter(k=>k!==S.hero),met=others.filter(k=>S.f['met_'+k]);
+ const pages=[['Голос Города','<em>Пушка бьёт. Тишина над крепостью такая, что слышно, как Нева трётся о гранит.</em> Ты принёс мне мои сны — все семь. Теперь слушай, кто тебя сюда позвал.'],
+  ['Голос Города','Кассирша с мокрыми рукавами — это Прасковья. Параша. Седьмого ноября 1824 года, в 5:12 утра, вода вошла в её домик в Гавани. Евгений не успел. С тех пор она продаёт билеты на тринадцатое место тем, кто способен пройти город насквозь. Она ждёт, что однажды кто-то придёт вместо Евгения.'],
+  n===7?['Голос Города',`Тимур, Вера, Семён, Анна Ильинична — и ты. Пятеро, и все с 5:12 в кармане. Плёнка, часы, посылка, звонок сестры — это одна и та же минута. Вы все опоздали в неё на двести лет. ${met.length===others.length?'Ты нашёл всех. Такого ещё не было.':''}`]
+   :['Голос Города',`Ты узнал${G('','а')} не всё: совпадений ${n} из 7${met.length<others.length?`, и ${others.length-met.length===1?'одного из застрявших':'нескольких застрявших'} ты так и не встретил${G('','а')}`:''}. Остальное я покажу в другой петле — если захочешь.`],
+  ['Голос Города','А я, Город, — плотина. Пока вы ходите по кругу, вода стоит у гранита и ждёт. Кто бы из вас ни ушёл — вода пойдёт. Так было в 1777-м, в 1824-м, в 1924-м. Выбирай дверь — и беги к ней, пока Нева не догнала.']];
+ let i=0;const next=()=>{if(i<pages.length){const[w,t]=pages[i++];say(w,t,[{t:'Дальше',f:next}])}else finChoose()};next()}
+function finChoose(){paused=true;const ch=[],lock=[];const opt=(ok,k,t)=>{if(ok)ch.push({t:t+(FDEST[k]?' → беги: '+FDEST[k][0]:''),f:()=>k==='loop'?ending('loop'):finStart(k)});else lock.push(1)};
+ opt(1,'leave','Уехать домой');opt(1,'stay','Остаться хранителем Города');opt(S.era,'era','Не возвращаться в 1876-й');opt(has('mason'),'lodge','Войти в ложу');opt(has('tartaria'),'under','Спуститься в нижний город');
+ opt(has('brus'),'brus','Выпить живую воду Брюса');opt(has('snake'),'flood','Отпустить медную змею');opt(S.f.evg&&coCount()===7,'evg','Прийти вместо Евгения');opt(1,'loop','Начать всё сначала — и помнить');
+ say('Голос Города',`Дверей у меня ${ch.length+lock.length}. Тебе открыты ${ch.length}.${lock.length?` Остальные ${lock.length} заперты: к ним нужны другие тайны, другие совпадения или другой век.`:''} Куда?`,ch)}
+
+/* личный эпилог */
+const FATE={nose:'Нос вернулся на лицо майора Ковалёва. Майор так ничего и не заметил.',coat:'Шинель снова греет Акакия Акакиевича. На Калинкином мосту больше не грабят.',card:'Пиковая дама легла в колоду в игорном доме на Малой Морской. Германн её так и не вытянул.',feather:'Перо вернулось на крыло грифона. Утром студенты заметили, что одно крыло блестит ярче.',eye:'Сфинкс снова видит. Говорят, теперь он смотрит на воду внимательнее.',bird:'Медный чижик насвистывает над Фонтанкой. Монетки на его постамент падают чаще.',ship:'Кораблик вернулся на иглу. Его нос теперь повёрнут к Московскому вокзалу.',
+ rasputin:'Пуговица Распутина однажды найдётся в проруби Малой Невки. Водолазы не поверят.',pavel:'Ключ от Михайловского замка лежит на подоконнике. Ночью в окне больше нет свечи.',brus:'Склянка Брюса стоит в Кунсткамере, в витрине без подписи. Иногда она светится.',tartaria:'Окно Тартарии снова смотрит из-под асфальта. Краевед ходит мимо и улыбается.',rotunda:'Ступень вернулась в Ротонду. Теперь вниз и вверх — поровну. Хиппи недовольны.',raskol:'Заклад процентщицы снова на её столе. Кто-то за дверью считает шаги.',snake:'Змея больше никогда не вернётся под копыто. Всадник стоит на камне один.',mason:'Циркуль лёг на стол ложи. Лучи Адмиралтейства на минуту стали чуть ровнее.',angel:'Перо ангела упало на Дворцовую площадь. Голуби его не трогают.',atlant:'Палец атланта блестит сильнее обычного. Сессию все сдали.',telushkin:'Грамота Телушкина висит в рамке над стойкой пышечной. Наливают даром.',klodt:'Подкова прибита к Аничкову мосту. Профиль на коне Клодта теперь улыбается.',aurora:'Гильза вернулась на «Аврору». В 21:40 над Невой иногда слышно эхо.'};
+const MET_FATE={timur:['Тимур проявил плёнку: на последнем кадре — вы все пятеро на Дворцовом мосту.','Тимура ты так и не встретил'+'. Где-то на Стрелке он всё ещё ждёт, когда разведут мосты.'],vera:['Часы на башне думы пошли. Вера стоит под ними и плачет от смеха.','Веру ты так и не встретил'+'. Часы на башне думы всё ещё стоят на 5:12.'],semyon:['Семён вручил посылку. Расписка — медным почерком.','Семёна ты так и не встретил'+'. Посылка на Галерную всё ещё тикает.'],anna:['Анна Ильинична поставила на окно в Гавани две чашки.','Анну Ильиничну ты так и не встретил'+'. Она всё ещё звонит сестре в 5:12.']};
+function epilogue(k){const others=HK.filter(x=>x!==S.hero),got=ASET().filter(a=>S.arts[a]);const places=POI.filter(p=>S.seen[p.id]).length;
+ const title=places>=POI.length*.8?'Того, кто прочёл его целиком':S.faints>=3?'Того, кто падал и вставал':S.attempts>=4?'Беглеца, который не сдавался':S.caught>=2?'Того, за кем скакал Всадник':coCount()===7?'Того, кто сложил пять историй в одну':S.day<=2?'Самого быстрого гостя':'Ещё одного петербуржца';
+ const fix=s=>s.replace(/не встретил(?=[ .])/g,G('не встретил','не встретила'));
+ return`<h3>Судьбы тайн</h3>${got.map(a=>`<p class="keys">${svg(ART[a].s).replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;color:'+RAR[ART[a].r][2]+'"')} ${FATE[a]}</p>`).join('')}
+ <h3>Другие застрявшие</h3>${others.map(o=>`<p class="keys">${k==='evg'?MET_FATE[o][0]:S.f['met_'+o]?MET_FATE[o][0]:fix(MET_FATE[o][1])}</p>`).join('')}
+ <h3>Город запомнит тебя как…</h3><p><em>${title}.</em></p><p class="keys">Мест открыто: ${places} из ${POI.length} · Совпадений: ${coCount()} из 7 · Тайны: ${got.filter(a=>ART[a].r==='l').length?'с легендарной':got.filter(a=>ART[a].r==='r').length+' редких'}${S.era?' · гость из 1876 года':''}</p>`}
+function ending(k){FIN.on=false;paused=true;save();const E={
+ drown:['Седьмое ноября','Вода догоняет тебя на полпути. Ты держишься за фонарный столб, потом за воздух. Последнее, что ты видишь, — кассирша с мокрыми рукавами протягивает тебе руку из окна второго этажа: «Опять опоздал'+G('','а')+'. Как он». Город перематывает петлю назад, к выстрелу пушки.'],
  leave:S.era?['Николаевская дорога','Туман над Невой расходится, и в нём — перрон Николаевского вокзала, газовые фонари, пар от паровоза. Проводник в форменной фуражке пробивает твой билет: «7 ноября 1824-го? Годится». Ты засыпаешь под стук колёс, а просыпаешься в 1876 году. В кармане — тайна из будущего, о которой никому нельзя рассказать.']:['Красная стрела','Туман над Невой расходится, и в нём — перрон. Проводница проверяет твой билет и кивает: «Вчерашний. Годится». Ты засыпаешь под стук колёс, а просыпаешься уже за Бологим, в сером утре. Город отпустил тебя. Но в кармане что-то медное всё время поворачивается на северо-запад.'],
  stay:['Гений места','Ты кладёшь тайны на брусчатку, и они расходятся по островам, каждая на своё место. Теперь ты — гений места. Ночами ты стоишь на Стрелке и смотришь, как разводят мосты. А утром на Сенатской площади растерянно оглядывается новый приезжий.'],
  rider:['Медный всадник','Ты протягиваешь тайны Всаднику. Медь под твоей ладонью теплеет, конь опускает копыто. Пётр сходит с камня, кивает тебе — и уходит пешком по Английской набережной, как обычный усталый человек. Теперь по ночам скачешь ты. И где-то на Сенатской уже стоит новый приезжий, который хочет уйти.'],
@@ -478,8 +516,9 @@ function ending(k){paused=true;save();const E={
  era:['Чужой век','Ты не садишься в поезд. Город кивает: оставайся. Ты учишься жить в веке, где по проводам говорят голоса, а подземные поезда идут без пара. Иногда в архиве ты находишь свою старую фотографию 1876 года — и подпись: «Пропал без вести».'],
  loop:['Петля','«Хорошо», — говорит Город. Пушка бьёт ещё раз, и ты снова стоишь у Медного всадника, с мокрыми рукавами и билетом на 7 ноября 1824 года. Только теперь ты помнишь всё. Город улыбается: так интереснее.']}[k];
  const seen=endMark(k),nE=Object.keys(ENDS).length;
- $('#endc').innerHTML=`<h2>${E[0]}</h2><p>${E[1]}</p><p><em>${(['leave','stay','rider'].includes(k)&&hero().end[k])||''}</em></p><p class="keys">Дней в петле: ${S.day} · Попыток уйти: ${S.attempts} · Всадник догонял: ${S.caught} · Обмороков: ${S.faints}</p><p class="keys">Концовки: ${Object.keys(seen).length} из ${nE} — ${Object.keys(ENDS).map(e=>seen[e]?ENDS[e]:'???').join(' · ')}</p><div class="row"><button class="btn gold" id="bAgain" type="button">Начать заново</button>${k==='ghost'?'':'<button class="btn" id="bBack" type="button">Вернуться в город</button>'}</div>`;
+ $('#endc').innerHTML=`<h2>${E[0]}</h2><p>${E[1]}</p><p><em>${(['leave','stay','rider'].includes(k)&&hero().end[k])||''}</em></p>${k==='loop'||k==='drown'?'':epilogue(k)}<p class="keys">Дней в петле: ${S.day} · Попыток уйти: ${S.attempts} · Всадник догонял: ${S.caught} · Обмороков: ${S.faints}</p><p class="keys">Концовки: ${Object.keys(seen).length} из ${nE} — ${Object.keys(ENDS).map(e=>seen[e]?ENDS[e]:'???').join(' · ')}</p><div class="row"><button class="btn gold" id="bAgain" type="button">Начать заново</button>${k==='ghost'?'':'<button class="btn" id="bBack" type="button">Вернуться в город</button>'}</div>`;
  $('#endov').hidden=false;$('#bAgain').onclick=()=>{try{localStorage.removeItem(SAVE)}catch(e){}$('#endov').hidden=true;showHeroes()};if($('#bBack'))$('#bBack').onclick=()=>{$('#endov').hidden=true;paused=false};
+ if(k==='drown'){$('#bAgain').textContent='Снова к пушке — бежать ещё раз';$('#bAgain').onclick=()=>{$('#endov').hidden=true;const[gx,gy]=ptC('gun');S.px=gx;S.py=gy+T;S.damp=20;paused=false;finChoose()}}
  if(k==='loop'){$('#bAgain').textContent='Проснуться у Всадника';$('#bAgain').onclick=()=>{$('#endov').hidden=true;const keep=S.lore,seenL=S.seen,hk=S.hero,era=S.era;startNew(hk);S.lore=keep;S.seen=seenL;S.era=era;S.f.memory=1;toast('Петля замкнулась. Ты помнишь всё, что узнал.')}}}
 
 /* ---------- Ввод ---------- */
@@ -888,14 +927,15 @@ function update(dt){
  // движение
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
- const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1&&(S.stam>2||has('feather'));
- const sp=(runK?112:64)*(has('angel')?1.25:1);if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
+ const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1&&(S.stam>2||has('feather')||FIN.on);
+ const sp=(runK?112:64)*(has('angel')?1.25:1)*(finWetAt(S.px,S.py)?.55:1);if(runK&&!has('feather')&&!FIN.on)S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
  const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const X=Math.floor((nx+ox)/T),Y=Math.floor((ny+oy)/T);if(!walkXY(X,Y)&&!(has('tartaria')&&inb(X,Y)&&g[I(X,Y)]===DRAW))return false}return true};
  if(RIDE.v){P.moving=false;S.px=RIDE.v.x;S.py=RIDE.v.y}else{const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny}
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
  const rv=S.hero==='timur'?2:1;for(let dy=-3*rv;dy<=3*rv;dy++)for(let dx=-4*rv;dx<=4*rv;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
+ finTick(dt);if(!FIN.on&&paused)return;
  // монетки
  for(const c of COINS)if(!c.got&&Math.abs(c.x-S.px)<9&&Math.abs(c.y-S.py)<9){c.got=1;S.coins+=has('klodt')?2:1;tone(1500,.12,'square',.03);toast('Копейка! Всего: '+S.coins)}
  // открытия
@@ -917,7 +957,7 @@ function update(dt){
   const fleeing=d<4.5&&NOSE.tired<=0;moveEnt(NOSE,fleeing?84:NOSE.tired>0?26:30,dt,e=>{if(!fleeing)return wander(e);let best=null,bd=-1;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!walkXY(X,Y)||g[I(X,Y)]===EDGE)continue;const dd=Math.hypot((X+.5)*T-S.px,(Y+.5)*T-S.py)+Math.random()*6;if(dd>bd){bd=dd;best=[X,Y]}}return best});
   if(d<.9){NOSE.on=false;S.f.noseGot=1;say('Нос в мундире статского советника','<em>Нос поправляет треуголку с плюмажем и смотрит на тебя свысока, хотя ростом тебе по колено.</em> '+G('Милостивый государь','Сударыня')+', вы, кажется, ошибаетесь: я сам по себе! Впрочем… извольте. Я разыщу для вас любую тайну этого города — лишь бы не возвращаться к майору Ковалёву.',[{t:'Взять Нос',f:()=>giveArt('nose')}])}}
  // Всадник
- const riderTime=h<5&&!has('snake');if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
+ const riderTime=(h<5||FIN.on)&&!has('snake');if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
  if(!riderTime&&RIDER.on){RIDER.on=false;toast('Рассвет. Медный всадник вернулся на Гром-камень.')}
  if(RIDER.on){RIDER.cool=Math.max(0,RIDER.cool-dt);ffTick-=dt;if(ffTick<=0){RIDER.ff=flow();ffTick=.4}
   const f=RIDER.ff;const near=rd<45&&RIDER.cool<=0;
@@ -1552,7 +1592,7 @@ const TIPS={nose:'Нос в мундире гуляет днём по Невск
 function artTarget(k){if(k==='nose')return NOSE.on?[NOSE.x,NOSE.y]:null;const sp=QSP.filter(q=>q.art===k&&q.on());if(sp.length){let b=null,bd=1e9;sp.forEach(q=>{const d=Math.hypot(q.x-S.px,q.y-S.py);if(d<bd){bd=d;b=[q.x,q.y]}});return b}
  const n=NPC.find(n=>n.art===k&&(k!=='card'||n.id==='germann'));return n?[n.x,n.y]:null}
 /* концовки */
-const ENDS={leave:'Красная стрела',stay:'Гений места',rider:'Медный всадник',ghost:'Призрак Невского',lodge:'Ложа',under:'Нижний город',brus:'Живая вода',flood:'Наводнение',evg:'Параша',era:'Чужой век',loop:'Петля'};
+const ENDS={leave:'Красная стрела',stay:'Гений места',rider:'Медный всадник',ghost:'Призрак Невского',lodge:'Ложа',under:'Нижний город',brus:'Живая вода',flood:'Наводнение',evg:'Параша',era:'Чужой век',loop:'Петля',drown:'Седьмое ноября'};
 function endSeen(){try{return JSON.parse(localStorage.getItem('petlya-ends')||'{}')}catch(e){return{}}}
 function endMark(k){const e=endSeen();e[k]=1;try{localStorage.setItem('petlya-ends',JSON.stringify(e))}catch(x){}return e}
 
@@ -1596,6 +1636,7 @@ function render(t){if(UG.on){HCOLD=false;renderUG(t);renderHud();return}{const h
  // блики на воде
  ctx.strokeStyle='rgba(190,215,235,.22)';ctx.lineWidth=1;ctx.beginPath();
  for(let y=Math.max(0,y0);y<Math.min(H,y1);y++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){const i=I(x,y);if(g[i]!==WATER&&!(g[i]===DRAW&&raised()&&!BR[bId[i]].forced))continue;const h=hash(x,y);if(h>.45)continue;const o=((t*.012+h*40)%1)*T;ctx.moveTo(x*T+o*.6,y*T+h*14+2);ctx.lineTo(x*T+o*.6+5,y*T+h*14+2)}ctx.stroke();
+ finDraw(x0,y0,x1,y1,t);
  // разводные мосты
  BR.forEach(b=>{if(!b.d)return;const up=raised()&&!b.forced;const xs=b.tiles.map(i=>i%W),ys=b.tiles.map(i=>i/W|0);const X0=Math.min(...xs)*T,Y0=Math.min(...ys)*T,X1=(Math.max(...xs)+1)*T,Y1=(Math.max(...ys)+1)*T;
   if(b.v){const L=Y1-Y0,mid=(Y0+Y1)/2;if(!up){ctx.fillStyle='#4a4f57';ctx.fillRect(X0,Y0,X1-X0,L);ctx.fillStyle='#2a2d33';ctx.fillRect(X0,Y0,2,L);ctx.fillRect(X1-2,Y0,2,L);ctx.fillStyle='#6d7480';ctx.fillRect((X0+X1)/2-.5,Y0,1,L)}
@@ -1657,7 +1698,7 @@ function renderHud(){const h=S.t/60;
  const br=raised()?'мосты разведены':(h>=0.5&&h<1)?'скоро разведут мосты':'';$('#wx').textContent=WX[S.wx]+(br?' · '+br:'')+(RIDER.on?' · Всадник не спит':'');
  $('#mSan b').style.width=S.san+'%';$('#mDamp b').style.width=S.damp+'%';$('#mStam b').style.width=(has('feather')?100:S.stam)+'%';
  $('#coins').textContent=`Копейки: ${S.coins}`+(S.items.pyshka?` · горячее: ${S.items.pyshka}`:'')+(S.items.key?` · ключ моста: ${S.items.key}`:'');
- const cp=$('#compass');if(has('nose')){const tgt=target();if(tgt){cp.style.display='grid';cp.querySelector('svg').style.transform=`rotate(${Math.atan2(tgt[1]-S.py,tgt[0]-S.px)+Math.PI/2}rad)`}}else cp.style.display='none';
+ finHud();const cp=$('#compass');if(has('nose')||FIN.on){const tgt=FIN.on?[FIN.tx,FIN.ty]:target();if(tgt){cp.style.display='grid';cp.querySelector('svg').style.transform=`rotate(${Math.atan2(tgt[1]-S.py,tgt[0]-S.px)+Math.PI/2}rad)`}}else cp.style.display='none';
 }
 function target(){let best=null,bd=1e9;
  for(const k of ASET()){if(S.arts[k])continue;let p=artTarget(k);if(!p)continue;const d=Math.hypot(p[0]-S.px,p[1]-S.py);if(d<bd){bd=d;best=p}}
@@ -1677,7 +1718,7 @@ initFolk();placeNose();resize();
 S=fresh();spawnCoins();drawArts();
 const fontsReady=Promise.race([document.fonts?document.fonts.load('20px Oranienbaum'):Promise.resolve(),new Promise(r=>setTimeout(r,1500))]);
 fontsReady.then(()=>{initRoutes();drawStatic();drawRoutes();requestAnimationFrame(loop)});
-window.__dbg={get S(){return S},ALLART,QSP,TALK,ART,POI,UG,ROUTES,RIDE,METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
+window.__dbg={get S(){return S},FIN,ALLART,QSP,TALK,ART,POI,UG,ROUTES,RIDE,METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
 }
 </script>
 </body>
