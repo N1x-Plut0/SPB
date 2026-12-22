@@ -314,10 +314,10 @@ const AK=Object.keys(ART);
 const svg=s=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
 let S;
 const SAVE='petlya-save-v2';
-function fresh(hk){hk=HEROES[hk]?hk:'timur';const[sx,sy]=nearWalk(...PTI('start'));return{hero:hk,co:{},t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:hk==='semyon'?5:2,arts:{},items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0}}
+function fresh(hk){hk=HEROES[hk]?hk:'timur';const[sx,sy]=nearWalk(...PTI('start'));return{hero:hk,co:{},t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:hk==='semyon'?5:2,arts:{},items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0,set:pickSet(),era:0}}
 let disc=new Uint8Array((W/4)*(H/4));
 function save(){try{S.disc=Array.from(disc).join('');localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);S.co=S.co||{};S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));return true}}catch(e){}return false}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);if(!s.set)S.set=AK0.slice();S.co=S.co||{};S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));return true}}catch(e){}return false}
 
 /* ---------- Персонажи ---------- */
 const NPC=[
@@ -391,10 +391,10 @@ function say(who,text,ch,extra){dlgOpen=true;$('#dlg').hidden=false;$('#dwho').t
 function closeDlg(){dlgOpen=false;$('#dlg').hidden=true;CHZ.on=false}
 function pick(i){const c=dlgC[i];if(!c)return;if(c.keep){c.f&&c.f();return}closeDlg();c.f&&c.f()}
 $('#dch').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
-function giveArt(k,line){S.arts[k]=1;chime();toast('Тайна найдена: '+ART[k].n);addLore('art-'+k,ART[k].n,ART[k].d);drawArts();save();
+function giveArt(k,line){S.arts[k]=1;chime();const R=RAR[ART[k].r];toast((ART[k].r==='l'?'Легендарная тайна! ':ART[k].r==='r'?'Редкая тайна! ':'Тайна найдена: ')+ART[k].n);addLore('art-'+k,ART[k].n+' · '+R[0]+' тайна',ART[k].st+' <em>'+ART[k].d+'</em>');drawArts();save();
  const n=Object.keys(S.arts).length;const v={1:'Голос Города: «Ещё один пытается со мной договориться. Ну-ну.»',3:'Голос Города: «Ты ходишь по моим снам. Осторожнее — в них легко остаться.»',5:'Голос Города: «Я помню всех, кто хотел уйти. Почти никто не ушёл.»',7:'Голос Города: «Семь. Приходи в полдень к пушке. Я буду слушать.»'}[n];if(v)setTimeout(()=>toast(v),1600)}
-function addLore(id,n,f){if(S.seen[id])return;S.seen[id]=1;S.lore.unshift({n,f})}
-function drawArts(){$('#arts').innerHTML=AK.map(k=>`<div class="${S.arts[k]?'on':''}" title="${S.arts[k]?ART[k].n:'?'}">${svg(ART[k].s)}</div>`).join('')}
+function addLore(id,n,f,m){if(S.seen[id])return;S.seen[id]=1;S.lore.unshift(m?{n,f,m}:{n,f})}
+function drawArts(){$('#arts').innerHTML=ASET().map(k=>`<div class="${S.arts[k]?'on':''}" title="${S.arts[k]?ART[k].n+' · '+RAR[ART[k].r][0]:'?'}" style="${S.arts[k]?'border-color:'+RAR[ART[k].r][2]:''}">${svg(ART[k].s)}</div>`).join('')}
 const H2=()=>S.t/60;
 const fmt=t=>{const h=Math.floor(t/60)%24,m=Math.floor(t%60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
 const WX={rain:'Дождь',fog:'Туман',clear:'Редкое солнце',snow:'Мокрый снег'};
@@ -402,8 +402,8 @@ const WX={rain:'Дождь',fog:'Туман',clear:'Редкое солнце',s
 /* ---------- Диалоги ---------- */
 const has=k=>!!S.arts[k];
 function payCoin(n){if(S.coins<n)return false;S.coins-=n;return true}
-function shop(n,name,txt){say(name,txt,[{t:'Взять пышки и кофе из бака (1 копейка)',f:()=>{if(!payCoin(1))return say(name,'<em>Касса молчит. Нужна копейка — они валяются по всему городу, ищи блеск на мостовой.</em>');S.san=Math.min(100,S.san+35);S.damp=Math.max(0,S.damp-45);say(name,'Горячие пышки в сахарной пудре и сладкий кофе с молоком. Мир снова держится на месте.')}},
- {t:'Взять горячее с собой, в бумажном пакете (1 копейка)',f:()=>{if(!payCoin(1))return say(name,'<em>Нужна копейка.</em>');S.items.pyshka++;toast('С собой: горячее в пакете ('+S.items.pyshka+')')}},{t:'Уйти'}])}
+function shop(n,name,txt){const tq=S.f.tel&&!S.f.telGot&&!has('telushkin')?[{t:'Спросить про грамоту кровельщика Телушкина',f:()=>{if(S.f.telShop===n){S.f.telGot=1;say(name,'<em>Хозяйка роется в ящике под кассой.</em> Эта, что ли? С орлом? Лежит тут лет сто, никто не забирает. Берите, отнесите хозяину.')}else say(name,'Грамота? С орлом? Нет, у нас такой нет. Спросите в другом месте — у нас тут все бумажки наперечёт.')}}]:[];say(name,txt+(has('telushkin')?' <em>Тебе наливают даром: грамота Телушкина.</em>':''),[...tq,{t:'Взять пышки и кофе из бака (1 копейка)',f:()=>{if(!has('telushkin')&&!payCoin(1))return say(name,'<em>Касса молчит. Нужна копейка — они валяются по всему городу, ищи блеск на мостовой.</em>');S.san=Math.min(100,S.san+35);S.damp=Math.max(0,S.damp-45);say(name,'Горячие пышки в сахарной пудре и сладкий кофе с молоком. Мир снова держится на месте.')}},
+ {t:'Взять горячее с собой, в бумажном пакете (1 копейка)',f:()=>{if(!has('telushkin')&&!payCoin(1))return say(name,'<em>Нужна копейка.</em>');S.items.pyshka++;toast('С собой: горячее в пакете ('+S.items.pyshka+')')}},{t:'Уйти'}])}
 const TALK={
  akakiy(){if(has('coat'))return say('Призрак титулярного советника','Тепло… Теперь тепло. Носите шинель бережно — не дайте её снять никому, даже значительному лицу.');
   if(S.items.pyshka>0)return say('Призрак титулярного советника','Холодно… Ветер с залива… Что это у вас? Тёплое?',[{t:'Отдать горячее из пакета',f:()=>{S.items.pyshka--;say('Призрак титулярного советника','Ах… Горячее. Я сто девяносто лет не держал в руках горячего. Вот — возьмите. Это моя шинель, новая, на кошке. Мне она больше не нужна — я согрелся.',[{t:'Взять шинель',f:()=>giveArt('coat')}])}},{t:'Уйти'}]);
@@ -431,7 +431,7 @@ const TALK={
   if(lit<6)return say('Фонарщик',`Зажжено ${lit} из 6. Невский длинный — до самой Фонтанки и дальше.`);
   say('Фонарщик','Светло! Как при Екатерине. Держи — кораблик с адмиралтейской иглы. Не спрашивай, как я его снял.',[{t:'Взять кораблик',f:()=>giveArt('ship')}])},
  cat(){const today=S.catDay!==S.day;const tips={nose:'Нос в мундире гуляет днём по Невскому. Догоняй бегом, он быстро устаёт.',coat:'Ночью на Калинкином мосту мёрзнет призрак. Принеси ему горячего из пышечной.',card:'Германн играет днём у дома Пиковой дамы на Малой Морской. Ночью там бывает графиня — она знает карты.',feather:'Грифоны на Банковском мосту любят копейки и правильные ответы.',eye:'Сфинксы на Университетской набережной задают вопросы о городе.',bird:'Чижик у Михайловского замка, над Фонтанкой. Бери копейки.',ship:'Фонарщик выходит вечером к Адмиралтейству.'};
-  const left=AK.filter(k=>!S.arts[k]);let t=left.length?'Мрр. '+left.slice(0,2).map(k=>tips[k]).join(' '):'Мрр. Все семь у тебя. В полдень — к пушке в крепости. Или ночью — к Всаднику, если не боишься.';
+  const left=ASET().filter(k=>!S.arts[k]);let t=left.length?'Мрр. '+left.slice(0,2).map(k=>TIPS[k]).join(' '):'Мрр. Все семь у тебя. В полдень — к пушке в крепости. Или ночью — к Всаднику, если не боишься.';
   if(today){S.catDay=S.day;S.coins++;t+=' <em>Кот подталкивает к тебе лапой копейку.</em>'}say('Кот Василеостровский',t)},
  bridge(){say('Мостовщик','Мосты разводят с часу ночи до пяти утра — баржи идут. Кто не успел, тот ночует на острове. За две копейки дам ключ: один раз сведу для тебя любой мост.',[{t:'Купить ключ (2 копейки)',f:()=>{if(!payCoin(2))return say('Мостовщик','Две копейки, не меньше.');S.items.key++;toast('Ключ от разводного моста: '+S.items.key)}},{t:'Уйти'}])},
  pysh(){shop('pysh','Пышечная на Большой Конюшенной','Очередь, запах жареного теста, кофе со сгущёнкой из алюминиевого бака. Здесь ничего не меняется с 1958 года.')},
@@ -456,14 +456,31 @@ function throwCoin(){if(!payCoin(1)){$('#dtext').innerHTML='Копеек бол�
  if(ok){closeDlg();say('Чижик-Пыжик','Звяк! Монетка легла на постамент. Чижик спрыгивает к тебе на ладонь — медный, тёплый — и насвистывает: «Водку пил на Фонтанке…»',[{t:'Взять чижика',f:()=>giveArt('bird')}])}
  else $('#dtext').innerHTML=`Плюх — мимо, в Фонтанку. Копеек: ${S.coins}. Попробуй ещё.`}
 
-function final(){paused=true;say('Голос Города','<em>Пушка бьёт. Над крепостью поднимается тишина, в которой слышно, как Нева трётся о гранит.</em> Ты принёс мне мои сны. Чего ты хочешь?',[
- {t:'Уехать. Отпусти меня домой',f:()=>ending('leave')},{t:'Остаться. Стать хранителем Города',f:()=>ending('stay')}])}
+function final(){paused=true;const ch=[{t:'Уехать. Отпусти меня домой',f:()=>ending('leave')},{t:'Остаться. Стать хранителем Города',f:()=>ending('stay')}];
+ if(S.era)ch.push({t:'Не возвращаться в 1876-й. Остаться в этом веке',f:()=>ending('era')});
+ if(has('mason'))ch.push({t:'Положить циркуль на брусчатку: «Я хочу войти в ложу»',f:()=>ending('lodge')});
+ if(has('tartaria'))ch.push({t:'Открыть окно Тартарии и спуститься в нижний город',f:()=>ending('under')});
+ if(has('brus'))ch.push({t:'Выпить всю живую воду Брюса разом',f:()=>ending('brus')});
+ if(has('snake'))ch.push({t:'Отпустить медную змею в Неву',f:()=>ending('flood')});
+ if(S.f.evg&&coCount()===7)ch.push({t:'Отдать тайны Евгению: пусть он наконец найдёт Парашу',f:()=>ending('evg')});
+ ch.push({t:'Попросить начать всё сначала — но помнить',f:()=>ending('loop')});
+ say('Голос Города','<em>Пушка бьёт. Над крепостью поднимается тишина, в которой слышно, как Нева трётся о гранит.</em> Ты принёс мне мои сны. Чего ты хочешь?',ch)}
 function ending(k){paused=true;save();const E={
- leave:['Красная стрела','Туман над Невой расходится, и в нём — перрон. Проводница проверяет твой билет и кивает: «Вчерашний. Годится». Ты засыпаешь под стук колёс, а просыпаешься уже за Бологим, в сером утре. В кармане — медный кораблик. Город отпустил тебя. Но кораблик всё время поворачивается носом на северо-запад.'],
- stay:['Гений места','Ты кладёшь тайны на брусчатку, и они расходятся по островам, каждая на своё место: нос — на Невский, шинель — на Калинкин мост, чижик — над Фонтанкой. Теперь ты — гений места. Ночами ты стоишь на Стрелке и смотришь, как разводят мосты. А утром на Сенатской площади растерянно оглядывается новый приезжий.'],
- rider:['Медный всадник','Ты протягиваешь тайны Всаднику. Медь под твоей ладонью теплеет, конь опускает копыто. Пётр сходит с камня, кивает тебе — и уходит пешком по Английской набережной, как обычный усталый человек. Теперь по ночам скачешь ты. И где-то на Сенатской уже стоит новый приезжий, который хочет уйти.']}[k];
- $('#endc').innerHTML=`<h2>${E[0]}</h2><p>${E[1]}</p><p><em>${hero().end[k]||''}</em></p><p class="keys">Дней в петле: ${S.day} · Попыток уйти: ${S.attempts} · Всадник догонял: ${S.caught} · Обмороков: ${S.faints}</p><div class="row"><button class="btn gold" id="bAgain" type="button">Начать заново</button><button class="btn" id="bBack" type="button">Вернуться в город</button></div>`;
- $('#endov').hidden=false;$('#bAgain').onclick=()=>{try{localStorage.removeItem(SAVE)}catch(e){}$('#endov').hidden=true;showHeroes()};$('#bBack').onclick=()=>{$('#endov').hidden=true;paused=false}}
+ leave:S.era?['Николаевская дорога','Туман над Невой расходится, и в нём — перрон Николаевского вокзала, газовые фонари, пар от паровоза. Проводник в форменной фуражке пробивает твой билет: «7 ноября 1824-го? Годится». Ты засыпаешь под стук колёс, а просыпаешься в 1876 году. В кармане — тайна из будущего, о которой никому нельзя рассказать.']:['Красная стрела','Туман над Невой расходится, и в нём — перрон. Проводница проверяет твой билет и кивает: «Вчерашний. Годится». Ты засыпаешь под стук колёс, а просыпаешься уже за Бологим, в сером утре. Город отпустил тебя. Но в кармане что-то медное всё время поворачивается на северо-запад.'],
+ stay:['Гений места','Ты кладёшь тайны на брусчатку, и они расходятся по островам, каждая на своё место. Теперь ты — гений места. Ночами ты стоишь на Стрелке и смотришь, как разводят мосты. А утром на Сенатской площади растерянно оглядывается новый приезжий.'],
+ rider:['Медный всадник','Ты протягиваешь тайны Всаднику. Медь под твоей ладонью теплеет, конь опускает копыто. Пётр сходит с камня, кивает тебе — и уходит пешком по Английской набережной, как обычный усталый человек. Теперь по ночам скачешь ты. И где-то на Сенатской уже стоит новый приезжий, который хочет уйти.'],
+ ghost:['Призрак Невского','Ты теряешь сознание в пятый раз — и больше не приходишь в себя. Утром прохожие идут сквозь тебя. Теперь ты один из тех, кого видят краем глаза в белые ночи: силуэт на мосту, шаги в пустой парадной. Ты по-прежнему ищешь выход. Теперь — вечно.'],
+ lodge:['Ложа','Господин в белых перчатках выходит из тумана и подаёт тебе руку. Вас ведут по подземному ходу под Казанским собором в зал, где на полу выложены лучи Адмиралтейства. За столом — люди в масках, среди них ты узнаёшь Брюса и Монферрана. «Город — это чертёж, — говорят тебе. — Мы его чертим. Теперь и ты». Выйти ты больше не хочешь: ты знаешь, где все двери.'],
+ under:['Нижний город','Окно Тартарии открывается в мостовую, как люк. Ты спускаешься по лестнице, которая ведёт вверх, — и выходишь на улицу засыпанного города. Здесь всё то же, только этажом ниже, и небо из гранита. Люди в старинных платьях не удивляются: «Ещё один сверху. Добро пожаловать домой». Конспирологи наверху так и не узнают, что были правы.'],
+ brus:['Живая вода','Ты выпиваешь склянку до дна. Вода горит изнутри — и ты больше не стареешь. Годы идут мимо: снимают леса со Спаса, роют новые станции, меняют вывески на Невском. Ты остаёшься. Как Брюс, как Сен-Жермен, как все бессмертные этого города, ты иногда пишешь сам себе письма — чтобы не забыть, кем был до петли.'],
+ flood:['Наводнение','Медная змея скользит в Неву — и вода начинает подниматься. Как 7 ноября 1824 года: волна идёт по Галерной, лодки плывут по Невскому. Город уходит под воду и смывает петлю вместе с собой. Ты просыпаешься в поезде. В вагоне сухо. Только на твоём билете проступает влажное пятно в форме змеи.'],
+ evg:['Параша','Евгений берёт тайны дрожащими руками. «Она жива?» — «Она ждёт». Он идёт к Гавани, и впервые за двести лет Всадник не скачет за ним. В окне домика горит свет. Петля, которая держала вас всех — тебя, Тимура, Веру, Семёна, Анну Ильиничну, — рвётся в 5:12 утра. Все пятеро просыпаются в разных поездах и так никогда и не встретятся. Но все помнят.'],
+ era:['Чужой век','Ты не садишься в поезд. Город кивает: оставайся. Ты учишься жить в веке, где по проводам говорят голоса, а подземные поезда идут без пара. Иногда в архиве ты находишь свою старую фотографию 1876 года — и подпись: «Пропал без вести».'],
+ loop:['Петля','«Хорошо», — говорит Город. Пушка бьёт ещё раз, и ты снова стоишь у Медного всадника, с мокрыми рукавами и билетом на 7 ноября 1824 года. Только теперь ты помнишь всё. Город улыбается: так интереснее.']}[k];
+ const seen=endMark(k),nE=Object.keys(ENDS).length;
+ $('#endc').innerHTML=`<h2>${E[0]}</h2><p>${E[1]}</p><p><em>${(['leave','stay','rider'].includes(k)&&hero().end[k])||''}</em></p><p class="keys">Дней в петле: ${S.day} · Попыток уйти: ${S.attempts} · Всадник догонял: ${S.caught} · Обмороков: ${S.faints}</p><p class="keys">Концовки: ${Object.keys(seen).length} из ${nE} — ${Object.keys(ENDS).map(e=>seen[e]?ENDS[e]:'???').join(' · ')}</p><div class="row"><button class="btn gold" id="bAgain" type="button">Начать заново</button>${k==='ghost'?'':'<button class="btn" id="bBack" type="button">Вернуться в город</button>'}</div>`;
+ $('#endov').hidden=false;$('#bAgain').onclick=()=>{try{localStorage.removeItem(SAVE)}catch(e){}$('#endov').hidden=true;showHeroes()};if($('#bBack'))$('#bBack').onclick=()=>{$('#endov').hidden=true;paused=false};
+ if(k==='loop'){$('#bAgain').textContent='Проснуться у Всадника';$('#bAgain').onclick=()=>{$('#endov').hidden=true;const keep=S.lore,seenL=S.seen,hk=S.hero,era=S.era;startNew(hk);S.lore=keep;S.seen=seenL;S.era=era;S.f.memory=1;toast('Петля замкнулась. Ты помнишь всё, что узнал.')}}}
 
 /* ---------- Ввод ---------- */
 const keys={};let actQ=false;
@@ -497,15 +514,15 @@ function metroQuick(st){const lines=st.L.map(l=>MLINE[l][1]).join(' и ');
  if(!metroOpen())return say('Метро «'+st.n+'»','<em>Решётка опущена. Метро закрыто с половины первого ночи до половины шестого утра.</em>');
  const dest=METRO.filter(m=>m!==st&&S.seen[m.id]).sort((a,b)=>Math.hypot(a.x-st.x,a.y-st.y)-Math.hypot(b.x-st.x,b.y-st.y));
  if(!dest.length)return say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Эскалатор уходит вниз так глубоко, что конца не видно. Но ехать пока некуда: ты не знаешь других станций. Найди их наверху — красная буква «М» видна издалека.`);
- say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Жетон стоит копейку. У тебя: ${S.coins}. Куда едем?`,[...dest.slice(0,8).map(m=>({t:'«'+m.n+'»',f:()=>{if(!payCoin(1))return say('Метро','<em>Турникет не пускает без жетона. Нужна копейка.</em>');
+ say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Жетон стоит копейку. У тебя: ${S.coins}. Куда едем?`,[...dest.slice(0,8).map(m=>({t:'«'+m.n+'»',f:()=>{if(!payFare(1))return say('Метро','<em>Турникет не пускает без жетона. Нужна копейка.</em>');
    const mins=Math.round(8+Math.hypot(m.x-st.x,m.y-st.y)/T*.25);S.px=m.x;S.py=m.y+T*.6;S.t+=mins;if(S.t>=1440){S.t-=1440;S.day++}lastH=Math.floor(S.t/60);fade=1;tone(520,.2,'sine',.05);setTimeout(()=>tone(390,.3,'sine',.05),250);
    if(Math.random()<.45)say('Метро',`<em>${MANN[Math.floor(Math.random()*MANN.length)]}</em><br>Станция «${m.n}». Дорога заняла ${mins} минут.`);else toast(`Станция «${m.n}». Осторожно, двери закрываются. В пути: ${mins} мин.`)}})),{t:'Остаться наверху'}])}
 function metroMenu(st){const lines=st.L.map(l=>MLINE[l][1]).join(' и ');
  if(!metroOpen())return say('Метро «'+st.n+'»','<em>Решётка опущена. Метро закрыто с половины первого ночи до половины шестого утра.</em>');
- const ch=st.L.map(l=>({t:(st.L.length>1?MLINE[l][1]+' линия: ':'')+'спуститься на платформу (жетон — копейка)',f:()=>{if(!payCoin(1))return say('Метро','<em>Турникет не пускает без жетона. Нужна копейка.</em>');tone(520,.2,'sine',.05);ugEnter(st.n,l,'top');escStart('down');toast('Турникет мигает зелёной стрелкой. Впереди — эскалатор.')}}));
+ const ch=st.L.map(l=>({t:(st.L.length>1?MLINE[l][1]+' линия: ':'')+'спуститься на платформу (жетон — копейка)',f:()=>{if(!payFare(1))return say('Метро','<em>Турникет не пускает без жетона. Нужна копейка.</em>');tone(520,.2,'sine',.05);ugEnter(st.n,l,'top');escStart('down');toast('Турникет мигает зелёной стрелкой. Впереди — эскалатор.')}}));
  if(METRO.some(m=>m!==st&&S.seen[m.id]))ch.push({t:'Не спускаться пешком — сразу доехать до знакомой станции…',f:()=>metroQuick(st)});
  ch.push({t:'Остаться наверху'});
- say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Тяжёлые двери, тёплый ветер из вестибюля, запах креозота. Жетон — копейка. У тебя: ${S.coins}.`,ch)}
+ say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Тяжёлые двери, тёплый ветер из вестибюля, запах креозота. Жетон — копейка. У тебя: ${S.coins}.`+(has('raskol')?' <em>Турникет тебя не замечает.</em>':'')+eraNote('metro','Подземная железная дорога! В Лондоне, говорят, такую уже прорыли — но там паровозы и дым, а здесь вагоны бегут сами, на электричестве.'),ch)}
 /* ---------- Метро: реальные детали ---------- */
 // глубина станций (примерно, в метрах)
 const MDEPTH={'Площадь Ленина':67,'Чернышевская':70,'Площадь Восстания':58,'Владимирская':57,'Пушкинская':57,'Технологический институт':52,'Петроградская':50,'Горьковская':60,'Невский проспект':63,'Сенная площадь':60,'Горный институт':70,'Театральная':70,'Василеостровская':64,'Гостиный двор':54,'Маяковская':54,'Площадь Александра Невского':60,'Спасская':59,'Достоевская':62,'Лиговский проспект':61,'Чкаловская':50,'Спортивная':61,'Адмиралтейская':86,'Садовая':71,'Звенигородская':57,'Обводный канал':61};
@@ -787,8 +804,8 @@ function rideOff(msg){const v=RIDE.v;RIDE.v=null;if(!v)return;const[x,y]=nearWal
 function transportCand(cand){
  if(RIDE.v){cand.length=0;const v=RIDE.v,st=v.st==='stop'?curStop(v):null;if(st)cand.push({x:S.px,y:S.py,r:99,label:'выйти: «'+st.n+'»',f:()=>{rideOff();toast('Ты выходишь на остановке «'+st.n+'».')}});return}
  for(const r of ROUTES)for(const v of r.veh){if(v.hidden||v.st!=='stop')continue;const st=curStop(v);if(!st)continue;const end=r.stops[v.dir>0?r.stops.length-1:0].n;
-  cand.push({x:v.x,y:v.y,r:2.6*T,label:`сесть: ${VK[r.kind].n.toLowerCase()} №${r.num} → «${end}»`,f:()=>{if(!payCoin(1))return say(VK[r.kind].n+' №'+r.num,'<em>Кондуктор в оранжевом жилете качает головой.</em> Проезд — копейка, голубчик. Без копейки только пешком.');
-   RIDE.v=v;v.t=Math.max(v.t,1.2);tone(700,.12,'sine',.04);say(VK[r.kind].n+' №'+r.num,`<em>${RIDEPH[Math.floor(Math.random()*RIDEPH.length)]}</em><br>Маршрут: ${r.stops.map(s=>s.n).join(' — ')}.<br>Выйти можно на любой остановке: жди, пока ${r.kind==='tram'?'трамвай':r.kind==='trol'?'троллейбус':'автобус'} остановится, и нажми E.`)}})}}
+  cand.push({x:v.x,y:v.y,r:2.6*T,label:`сесть: ${VK[r.kind].n.toLowerCase()} №${r.num} → «${end}»`,f:()=>{if(!payFare(1))return say(VK[r.kind].n+' №'+r.num,'<em>Кондуктор в оранжевом жилете качает головой.</em> Проезд — копейка, голубчик. Без копейки только пешком.');
+   RIDE.v=v;v.t=Math.max(v.t,1.2);tone(700,.12,'sine',.04);say(VK[r.kind].n+' №'+r.num,`<em>${RIDEPH[Math.floor(Math.random()*RIDEPH.length)]}</em>${eraNote('tram','Вагон без лошадей! В твоё время по Невскому ходила конка, и кондуктор свистел в свисток.')}<br>Маршрут: ${r.stops.map(s=>s.n).join(' — ')}.<br>Выйти можно на любой остановке: жди, пока ${r.kind==='tram'?'трамвай':r.kind==='trol'?'троллейбус':'автобус'} остановится, и нажми E.`)}})}}
 const RIDEPH=['Кондуктор отрывает билет. На нём дата: 7 ноября 1824 года. «Не обращайте внимания, — говорит она. — Бумага старая».','В салоне тепло и пахнет мокрыми зонтами. Окна запотели, кто-то нарисовал на стекле кораблик.','Старушка у окна считает остановки вслух. Одну она называет «Гавань», хотя её нет на маршруте.','Водитель включает радио. Там читают Пушкина. Всегда одно и то же место.','Ты садишься у окна. Город плывёт мимо, как декорация, которую двигают рабочие сцены.'];
 function drawRoutes(){const c=sc;
  for(const r of ROUTES){if(r.kind==='tram'){c.strokeStyle='rgba(150,150,150,.55)';c.lineWidth=1;for(const o of[-7,-3,3,7]){c.beginPath();r.pts.forEach((p,i)=>{const[x,y]=posAt(r,r.L[i],o);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}}
@@ -811,22 +828,25 @@ function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.get
  if(!has('card')){x.fillStyle='rgba(8,12,18,.86)';x.beginPath();for(let y=0;y<H/4;y++)for(let X=0;X<W/4;X++)if(!disc[y*(W/4)+X])x.rect(X*4*k,y*4*k,4*k,4*k);x.fill()}
  x.font='14px "PT Sans"';x.textAlign='center';
  const mark=(px,py,cl,t)=>{x.fillStyle=cl;x.beginPath();x.arc(px/T*k,py/T*k,5,0,7);x.fill();if(t){x.fillStyle='#ece4cf';x.fillText(t,px/T*k,py/T*k-10)}};
- NPC.forEach(n=>{const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(/[ ,]/)[0])});
+ NPC.forEach(n=>{if(n.art&&!inSet(n.art))return;const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(/[ ,]/)[0])});
  if(has('card')&&NOSE.on)mark(NOSE.x,NOSE.y,'#e3c98d','Нос');
+ if(has('mason')){POI.forEach(p=>mark(p.x*T,p.y*T,'#b9a0d8',''));QSP.forEach(q=>{if(q.on())mark(q.x,q.y,'#e8b84a','✶')})}
  if(RIDER.on&&has('bird'))mark(RIDER.x,RIDER.y,'#c0392b','Всадник');
  METRO.forEach(m=>{if(!S.seen[m.id]&&!has('card'))return;const X=m.x/T*k,Y=m.y/T*k;x.fillStyle='#c0392b';x.beginPath();x.arc(X,Y,8,0,7);x.fill();x.fillStyle='#fff';x.font='bold 11px "PT Sans"';x.fillText('М',X,Y+4);x.font='14px "PT Sans"'});
  mark(S.px,S.py,'#d9a93c','Ты')}
 function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#mapov').hidden=true;o.hidden=false;paused=true;
  const n=Object.keys(S.arts).length;
  const goals=[['Собрать семь тайн Города ('+n+'/7)',n===7],['Прийти в полдень к пушке Петропавловской крепости',false]];
- const hints=[];if(S.f.akakiy&&!has('coat'))hints.push('Принести горячее призраку на Калинкин мост (ночью).');if(S.f.germann&&!has('card'))hints.push('Узнать три верные карты для Германна. Ночью у дома Пиковой дамы кто-то бродит.');if(S.f.lamp&&!has('ship'))hints.push(`Зажечь фонари на Невском: ${S.lamps.filter(Boolean).length}/6.`);
- const me=hero();$('#jour').innerHTML=`<h2 style="font-size:32px">Журнал · ${me.n}</h2><p class="keys">${me.who[0].toUpperCase()+me.who.slice(1)}. ${me.why}</p>
+ const hints=[];const cnt=a=>a.filter(i=>S.f['sp_'+i]).length;if(S.f.brus&&!has('brus'))hints.push(`Набрать три воды для Брюса: ${cnt(['wNeva','wMoika','wFont'])}/3.`);if(S.f.tart&&!has('tartaria'))hints.push(`Осмотреть полуподвальные окна: ${cnt(['tGor','tVO','tLit'])}/3.`);if(S.f.mason&&!has('mason'))hints.push(`Найти масонские знаки: ${cnt(['mKaz','mMikh','mRot'])}/3.`);if(S.f.rsk&&S.f.rsk.on)hints.push('Дойти от дома Раскольникова до дома процентщицы, не плутая.');if(S.f.tel&&!has('telushkin'))hints.push(S.f.telGot?'Отнести грамоту Телушкину к Петропавловскому собору (вечером).':'Найти грамоту Телушкина в пышечных, кофейнях и чайных.');if(S.f.rasp&&!has('rasputin'))hints.push('Принести горячее призраку у Юсуповского дворца (ночью).');if(S.f.klodt&&!has('klodt'))hints.push('Осмотреть всех коней Клодта на Аничковом мосту.');if(S.era)hints.push('Ты — гость из 1876 года. Город перепутал века.');
+ if(S.f.akakiy&&!has('coat'))hints.push('Принести горячее призраку на Калинкин мост (ночью).');if(S.f.germann&&!has('card'))hints.push('Узнать три верные карты для Германна. Ночью у дома Пиковой дамы кто-то бродит.');if(S.f.lamp&&!has('ship'))hints.push(`Зажечь фонари на Невском: ${S.lamps.filter(Boolean).length}/6.`);
+ const me=hero();$('#jour').innerHTML=`<h2 style="font-size:32px">Журнал · ${me.n}${S.era?' · 1876':''}</h2><p class="keys">${me.who[0].toUpperCase()+me.who.slice(1)}. ${me.why}</p>
  <ul id="jl">${goals.map(([t,d])=>`<li class="${d?'done':''}">${t}</li>`).join('')}${hints.map(t=>`<li>${t}</li>`).join('')}</ul>
- <h3>Тайны</h3>${AK.map(k=>`<div class="artl" style="opacity:${S.arts[k]?1:.35}">${svg(ART[k].s)}<div><b>${S.arts[k]?ART[k].n:'Неизвестная тайна'}</b><br><span class="keys">${S.arts[k]?ART[k].d:'Ещё не найдена.'}</span></div></div>`).join('')}
+ <h3>Тайны · ${n}/7</h3><p class="keys">В этой петле Городу снятся семь тайн из ${ALLART.length}. Какие — решает он сам.</p>${ASET().map(k=>`<div class="artl" style="opacity:${S.arts[k]?1:.45}">${svg(ART[k].s)}<div><b style="color:${S.arts[k]?RAR[ART[k].r][2]:'inherit'}">${S.arts[k]?ART[k].n:'Неизвестная '+RAR[ART[k].r][0]+' тайна'}</b><br><span class="keys">${S.arts[k]?ART[k].d:TIPS[k]}</span></div></div>`).join('')}
+ <p class="keys">Концовки: найдено ${Object.keys(endSeen()).length} из ${Object.keys(ENDS).length}.</p>
  <p class="keys">Копейки: ${S.coins} · Горячее с собой: ${S.items.pyshka} · Ключи от мостов: ${S.items.key} · Попыток уйти из города: ${S.attempts}</p>
  <h3>Совпадения · ${coCount()}/7</h3>${CO.map(c=>{const f=coFound(c);const pcs=c.pk?HK.filter(k=>S.co[c.id+':'+k]).map(k=>`<br>· ${HEROES[k][c.pk]}`).join(''):'';return`<div class="co ${f?'':'off'}"><b>${f?c.n:'???'}</b> — ${f?c.d:'Пока не замечено. Поговори с другими застрявшими.'}${f?pcs:''}</div>`}).join('')}
  <p class="keys">Другие застрявшие: ${HK.filter(k=>k!==S.hero).map(k=>HEROES[k].n+(S.f['met_'+k]?' ✓':'')).join(' · ')}</p>
- <h3>Записки о городе</h3>${S.lore.length?S.lore.map(l=>`<div class="lore"><b>${l.n}.</b> ${l.f}</div>`).join(''):'<p class="keys">Пока пусто. Гуляй — город сам расскажет о себе.</p>'}
+ <h3>Записки о городе</h3>${S.lore.length?S.lore.map(l=>`<div class="lore"><b>${l.n}.</b> ${l.f}${l.m?`<br><span style="color:#b9a0d8">✶ Мистика.</span> <em>${l.m}</em>`:''}</div>`).join(''):'<p class="keys">Пока пусто. Гуляй — город сам расскажет о себе.</p>'}
  <div class="row"><button class="btn" id="bJc" type="button">Закрыть · J</button></div>`;$('#bJc').onclick=toggleJour}
 function cycleStyle(){const i=STYLES.findIndex(s=>s[0]===STYLE);setStyle(STYLES[(i+1)%STYLES.length][0]);toast('Стиль персонажей: '+STYLES.find(s=>s[0]===STYLE)[1]+' (K — следующий)')}
 $('#bStyle').onclick=()=>{audio();cycleStyle()};
@@ -840,6 +860,8 @@ let lastH=0,fade=0,shake=0,ffTick=0,saveT=0,hoofT=0;
 function hourEvents(h){
  if(h===1){toast('Час ночи. Мосты разводят!');BR.forEach(b=>b.forced=false);unstuck()}
  if(h===5)toast('Пять утра. Мосты сводят.');
+ if(h===6&&has('brus')){S.san=100;S.damp=0;toast('Глоток живой воды Брюса. Рассудок ясен, одежда суха.')}
+ if(h===7&&has('atlant')){S.coins+=2;toast('В кармане — две копейки. Атлант помнит тебя.')}
  if(h===0){toast('Полночь. Где-то на Сенатской скрипнула медь…')}
  if(h===6)spawnCoins();
  if(h===12){boom();shake=.6;toast('БАХ! Полдень. Пушка Петропавловской крепости.');save()}
@@ -867,37 +889,42 @@ function update(dt){
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
  const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1&&(S.stam>2||has('feather'));
- const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
+ const sp=(runK?112:64)*(has('angel')?1.25:1);if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
- const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!walkXY(Math.floor((nx+ox)/T),Math.floor((ny+oy)/T)))return false;return true};
+ const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const X=Math.floor((nx+ox)/T),Y=Math.floor((ny+oy)/T);if(!walkXY(X,Y)&&!(has('tartaria')&&inb(X,Y)&&g[I(X,Y)]===DRAW))return false}return true};
  if(RIDE.v){P.moving=false;S.px=RIDE.v.x;S.py=RIDE.v.y}else{const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny}
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
  const rv=S.hero==='timur'?2:1;for(let dy=-3*rv;dy<=3*rv;dy++)for(let dx=-4*rv;dx<=4*rv;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
  // монетки
- for(const c of COINS)if(!c.got&&Math.abs(c.x-S.px)<9&&Math.abs(c.y-S.py)<9){c.got=1;S.coins++;tone(1500,.12,'square',.03);toast('Копейка! Всего: '+S.coins)}
+ for(const c of COINS)if(!c.got&&Math.abs(c.x-S.px)<9&&Math.abs(c.y-S.py)<9){c.got=1;S.coins+=has('klodt')?2:1;tone(1500,.12,'square',.03);toast('Копейка! Всего: '+S.coins)}
  // открытия
  for(const st of METRO)if(!S.seen[st.id]&&Math.hypot(st.x-S.px,st.y-S.py)<6*T){S.seen[st.id]=1;toast('Станция метро «'+st.n+'» — теперь на карте');addLore('metro','Метро','Петербургское метро — одно из самых глубоких в мире: «Адмиралтейская» лежит на глубине около 86 метров. Ночью, с половины первого до половины шестого, оно закрыто. Жетон в этом городе стоит копейку.')}
- for(const p of POI)if(!S.seen[p.id]&&Math.hypot(p.x*T-S.px,p.y*T-S.py)<6*T){addLore(p.id,p.n,p.f);toast('Новое место: '+p.n+' (в журнале)')}
+ for(const p of POI)if(!S.seen[p.id]&&Math.hypot(p.x*T-S.px,p.y*T-S.py)<6*T){addLore(p.id,p.n,p.f,p.m);toast('Новое место: '+p.n+(p.m?' — в журнале мистический факт':' (в журнале)'))}
+ rskTick();
  // сырость и рассудок
  const night=h>=22||h<5;let warm=!!RIDE.v||NPC.some(n=>n.k==='shop'&&n.when(h)&&Math.hypot(n.x-S.px,n.y-S.py)<3*T);
  let dd={rain:.7,fog:.4,snow:.9,clear:-.4}[S.wx]+(night?.25:0);if(has('coat')&&dd>0)dd*=.5;if(S.hero==='anna'&&dd>0)dd*=.6;if(warm)dd=-4;S.damp=clamp(S.damp+dd*dt,0,100);
  let ds=(S.wx==='clear'&&!night?.35:0)-(night?.12:0)-(S.wx==='fog'?.15:0)-(S.damp>70?.5:0)+(warm?1:0);
- const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;if(S.hero==='vera'&&ds<0)ds*=.6;S.san=clamp(S.san+ds*dt,0,100);
+ if(has('pavel')&&night&&ds<0)ds=0;
+ const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;if(S.hero==='vera'&&ds<0)ds*=.6;S.san=clamp(S.san+ds*dt,0,100);if(has('rotunda'))S.san=Math.max(S.san,25);
+ if(S.san<=0&&has('rasputin')){S.san=70;toast('Пуговица Распутина обжигает ладонь — и ты не падаешь. Его тоже не могли уложить.')}
+ if(S.san<=0&&S.faints>=4){S.faints++;S.san=60;return ending('ghost')}
  if(S.san<=0){S.faints++;S.san=60;S.damp=30;teleportHome('Ты теряешь сознание… и приходишь в себя на скамейке у Сенатской. Утро.',8*60);addLore('faint','Обморок','Когда рассудок кончается, Город возвращает тебя к Медному всаднику. Пышки, кофе и редкое солнце помогают держаться.')}
  // Нос
- const noseDay=h>=9&&h<19&&!has('nose');if(noseDay&&!NOSE.on){NOSE.on=true;placeNose()}if(!noseDay)NOSE.on=false;
+ const noseDay=h>=9&&h<19&&!has('nose')&&inSet('nose');if(noseDay&&!NOSE.on){NOSE.on=true;placeNose()}if(!noseDay)NOSE.on=false;
  if(NOSE.on){const d=Math.hypot(NOSE.x-S.px,NOSE.y-S.py)/T;NOSE.tired=Math.max(0,NOSE.tired-dt);if(d<4.5&&NOSE.tired<=0){NOSE.flee+=dt;if(NOSE.flee>6){NOSE.tired=3;NOSE.flee=0;toast('Нос запыхался!')}}else if(d>8)NOSE.flee=0;
   const fleeing=d<4.5&&NOSE.tired<=0;moveEnt(NOSE,fleeing?84:NOSE.tired>0?26:30,dt,e=>{if(!fleeing)return wander(e);let best=null,bd=-1;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!walkXY(X,Y)||g[I(X,Y)]===EDGE)continue;const dd=Math.hypot((X+.5)*T-S.px,(Y+.5)*T-S.py)+Math.random()*6;if(dd>bd){bd=dd;best=[X,Y]}}return best});
   if(d<.9){NOSE.on=false;S.f.noseGot=1;say('Нос в мундире статского советника','<em>Нос поправляет треуголку с плюмажем и смотрит на тебя свысока, хотя ростом тебе по колено.</em> '+G('Милостивый государь','Сударыня')+', вы, кажется, ошибаетесь: я сам по себе! Впрочем… извольте. Я разыщу для вас любую тайну этого города — лишь бы не возвращаться к майору Ковалёву.',[{t:'Взять Нос',f:()=>giveArt('nose')}])}}
  // Всадник
- const riderTime=h<5;if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
+ const riderTime=h<5&&!has('snake');if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
  if(!riderTime&&RIDER.on){RIDER.on=false;toast('Рассвет. Медный всадник вернулся на Гром-камень.')}
  if(RIDER.on){RIDER.cool=Math.max(0,RIDER.cool-dt);ffTick-=dt;if(ffTick<=0){RIDER.ff=flow();ffTick=.4}
   const f=RIDER.ff;const near=rd<45&&RIDER.cool<=0;
   moveEnt(RIDER,near?(S.f.evg?52:has('bird')?66:80):20,dt,e=>{if(!near||!f)return null;let best=null,bv=1e9;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!inb(X,Y))continue;const v=f[I(X,Y)];if(v>=0&&v<bv){bv=v;best=[X,Y]}}const here=f[I(e.tx,e.ty)];return best&&(here<0||bv<here)?best:null});
   if(near&&rd<18){hoofT-=dt;if(hoofT<=0){hoofT=rd<8?.28:.45;tone(70,.12,'square',.08,40);shake=Math.max(shake,.12)}if(has('bird')&&Math.random()<dt*.6)tone(2200,.08,'sine',.03)}
   if(rd<.8&&RIDER.cool<=0){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
+   else if(has('aurora')){RIDER.cool=40;tone(90,.5,'sawtooth',.06,40);toast('Ты поднимаешь гильзу «Авроры» — эхо холостого выстрела. Конь шарахается, Всадник отступает.')}
    else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
  // прохожие
  for(const p of FOLK){if(night&&!p.night)continue;moveEnt(p,p.sp,dt,wander)}
@@ -910,6 +937,7 @@ function update(dt){
  if(raised()&&S.items.key>0)BR.forEach(b=>{if(b.d&&!b.forced)cand.push({x:b.cx*T,y:b.cy*T,r:Math.max(b.tiles.length/2,4)*T/1.4,label:'свести '+b.n+' ключом',f:()=>{S.items.key--;b.forced=true;toast(b.n+' сведён до утра.')}})});
  for(const p of FOLK){if(night&&!p.night)continue;cand.push({x:p.x,y:p.y,label:'заговорить: '+FT[p.type].n.toLowerCase(),f:()=>say(FT[p.type].n,FT[p.type].ph[p.ph])})}
  transportCand(cand);
+ QSP.forEach(q=>{if(q.on())cand.push({x:q.x,y:q.y,label:q.label,f:q.f})});
  for(const c of cand){const d=Math.hypot(c.x-S.px,c.y-S.py);if(d<(c.r||bd)&&(!best||d<best.d)){best={...c,d}}}
  const pr=$('#prompt');if(best){pr.style.display='block';pr.textContent='E — '+best.label}else pr.style.display='none';
  if(actQ&&best){best.f()}actQ=false;
@@ -1312,7 +1340,7 @@ const HEROES={
    stay:'Ты живёшь в Гавани, в доме сестры. Каждое утро ставишь на окно вторую чашку — для Евгения.',
    rider:'Ночами ты скачешь к Гавани и останавливаешься у одного окна. В нём всегда горит свет.'}}};
 const HK=Object.keys(HEROES);
-const hero=()=>HEROES[S&&S.hero]||HEROES.timur;
+const hero=()=>{const k=HEROES[S&&S.hero]?S.hero:'timur';return S&&S.era?HOLDF[k]:HEROES[k]};
 function G(m,f){return hero().g==='f'?f:m}
 // совпадения
 const CO=[
@@ -1324,7 +1352,7 @@ const CO=[
  {id:'t512',n:'5:12',pk:'p512',d:'Время, на котором у каждого что-то остановилось.'},
  {id:'evg',n:'Евгений',pk:'pevg',d:'Имя, которое есть в каждой истории. У Пушкина Евгений — бедный чиновник, чья невеста Параша жила у самого залива и погибла в наводнение.'}];
 const ARRIVE=['train','cashier','car13','hooves','date'];
-function arrival(){return`Касса на вокзале была пустой, только в окошке сидела кассирша — с её рукавов капала вода. Она молча протянула билет на «Красную стрелу»: вагон 13, место 13. Поезд остановился там, где никогда не останавливается. Под Бологим по крыше вагона застучали копыта. ${G('Проснулся','Проснулась')} ты на скамейке у Медного всадника. Рукава мокрые, а на билете дата — 7 ноября 1824 года.`}
+function arrival(){if(S&&S.era)return`Касса Николаевского вокзала была пустой, только в окошке сидела кассирша — с её рукавов капала вода. Она протянула билет: вагон 13, место 13. Под Бологим по крыше вагона застучали копыта. ${G('Проснулся','Проснулась')} ты у Медного всадника — но над Невским висят провода, по рельсам без лошадей катятся вагоны, у прохожих в руках светятся стеклянные пластинки. Это Петербург, только на полтора века позже. А на билете дата — 7 ноября 1824 года.`;return`Касса на вокзале была пустой, только в окошке сидела кассирша — с её рукавов капала вода. Она молча протянула билет на «Красную стрелу»: вагон 13, место 13. Поезд остановился там, где никогда не останавливается. Под Бологим по крыше вагона застучали копыта. ${G('Проснулся','Проснулась')} ты на скамейке у Медного всадника. Рукава мокрые, а на билете дата — 7 ноября 1824 года.`}
 function coFound(c){if(!S.co)S.co={};if(c.pk)return HK.filter(k=>S.co[c.id+':'+k]).length>=2;return!!S.co[c.id]}
 function coAdd(id){if(!S.co)S.co={};if(S.co[id])return false;S.co[id]=1;return true}
 function coCount(){return CO.filter(coFound).length}
@@ -1346,12 +1374,202 @@ function drawPortrait(cv,o){const x=cv.getContext('2d');cv.width=160;cv.height=2
 function showHeroes(){const hs=$('#hstyle');hs.innerHTML='<span class="keys" style="align-self:center">Стиль персонажей:</span>'+STYLES.map(([k,n])=>`<button type="button" class="btn${k===STYLE?' gold':''}" data-s="${k}">${n}</button>`).join('');hs.querySelectorAll('button').forEach(b=>b.onclick=()=>{setStyle(b.dataset.s);showHeroes()});const L=$('#hlist');L.innerHTML='';HK.forEach(k=>{const h=HEROES[k];const b=document.createElement('button');b.type='button';b.className='hcard';
   b.innerHTML=`<canvas></canvas><b>${h.n}</b><span class="keys">${h.who}</span><p>${h.why}</p><span class="perk">${h.perk}</span>`;drawPortrait(b.querySelector('canvas'),h.o);
   b.onclick=()=>{audio();$('#heroov').hidden=true;startNew(k)};L.appendChild(b)});
+ {let nt=$('#eranote');if(!nt){nt=document.createElement('p');nt.id='eranote';nt.className='keys';L.after(nt)}nt.textContent='С шансом примерно 30% Город выберет твоего героя не из нашего времени, а из Петербурга 1876 года. А семь тайн каждый раз другие: обычные, редкие и легендарные.'}
  $('#title').hidden=true;$('#heroov').hidden=false}
 HK.forEach(k=>{NPC_O[k]=HEROES[k].o;const n={id:k,n:HEROES[k].n+', '+HEROES[k].who,k:'man',when:h=>S.hero!==k&&(h>=6||h<1)};const[a,b]=HEROES[k].spot();const[x,y]=nearWalk(Math.round(a),Math.round(b));n.x=(x+.5)*T;n.y=(y+.5)*T;NPC.push(n);TALK[k]=()=>heroTalk(k)});
 NPC_O.evg={h:1.02,w:.92,coat:'#3a3a40',len:2,legs:'#1e1e22',hat:'fedora',hatC:'#1d1d20',hair:'long',hairC:'#2a1f18'};
 {const[a,b]=PTI('senat');const[x,y]=nearWalk(a+3,b+2);NPC.push({id:'evg',n:'Евгений',k:'evg',when:h=>(h>=22||h<5)&&evgReady(),x:(x+.5)*T,y:(y+.5)*T})}
+/* ---------- Тайны Города: пул, редкость, задания ---------- */
+const RAR={c:['обычная',10,'#bfb8a6'],r:['редкая',5,'#7fb4e0'],l:['легендарная',2,'#e8b84a']};
+const AK0=['nose','coat','card','feather','eye','bird','ship'];
+Object.assign(ART.nose,{r:'c',st:'В 1836 году Гоголь напечатал повесть о том, как у майора Ковалёва сбежал нос и стал статским советником. Говорят, сюжет Гоголю приснился на Вознесенском проспекте, где жил цирюльник. Нос гуляет по Невскому до сих пор: петербуржцы не удивляются.'});
+Object.assign(ART.coat,{r:'c',st:'Акакий Акакиевич копил на шинель полгода, а у него её отняли в первую же ночь. Гоголь описал мертвеца, который срывал шинели у Калинкина моста. Городовые 1840-х, говорят, всерьёз боялись ходить там ночью.'});
+Object.assign(ART.card,{r:'r',st:'Тройка, семёрка, туз. Прототип старой графини — княгиня Наталья Голицына, «усатая княгиня», дожила до 97 лет. Её внук проигрался, и она назвала ему три карты — их ей открыл граф Сен-Жермен, алхимик, который, по слухам, жил вечно.'});
+Object.assign(ART.feather,{r:'c',st:'Грифонов Банковского моста отлили в 1826 году. Грифон в мифах — страж золота, а за мостом стоял Ассигнационный банк. Студенты Финэка трут им лапы перед экзаменом. Говорят, ночами грифоны пересчитывают монеты в канале.'});
+Object.assign(ART.eye,{r:'r',st:'Сфинксов с ликом Аменхотепа III нашли в Фивах и привезли в Петербург в 1832 году. Ходит поверье: сфинксы меняют выражение лица перед бедой, а в наводнение 1824 года, которого они не застали, вода будто бы поднималась до их будущего постамента.'});
+Object.assign(ART.bird,{r:'c',st:'«Чижик-пыжик, где ты был? На Фонтанке водку пил». Чижиками звали студентов Императорского училища правоведения в жёлто-зелёных мундирах. Бронзовую птичку крали больше семи раз — но она всякий раз возвращается.'});
+Object.assign(ART.ship,{r:'c',d:'Знает дорогу домой: стрелка цели не сбивается, а Город слышит твою просьбу уйти громче.',st:'Кораблик на игле Адмиралтейства весит около 65 килограммов. Его происхождение — загадка: одни говорят, это первый корабль, пришедший в новый порт, другие — что это «Летучий голландец», которого Пётр приковал к шпилю, чтобы тот не уплыл.'});
+Object.assign(ART,{
+ rasputin:{n:'Пуговица с шубы Распутина',r:'r',d:'Тебя не берёт обморок: когда рассудок кончается, ты остаёшься на ногах.',st:'В ночь на 17 декабря 1916 года во дворце Юсуповых на Мойке Распутину подали пирожные с цианидом. Яд не подействовал. В него стреляли трижды, а тело бросили в прорубь Малой Невки. Говорят, руки у него были развязаны — он пытался выбраться. Есть версия, что последний выстрел сделал британский агент.',s:'<circle cx="12" cy="12" r="8"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="10" r="1"/><circle cx="10" cy="14" r="1"/><circle cx="14" cy="14" r="1"/>'},
+ pavel:{n:'Ключ от Михайловского замка',r:'r',d:'Ночь больше не отнимает рассудок: призрак Павла светит тебе в окно.',st:'Юродивая Ксения, по преданию, сказала Павлу I: проживёшь столько лет, сколько букв в надписи над воротами твоего замка. Букв было 47. Павел прожил в замке сорок дней и погиб в ночь на 12 марта 1801 года, на сорок седьмом году жизни. Заговорщики, говорят, вошли с ведома его сына.',s:'<circle cx="8" cy="8" r="4"/><path d="M11 11l9 9M16 16l2-2M18 18l2-2"/>'},
+ brus:{n:'Склянка живой воды Брюса',r:'r',d:'Каждое утро в шесть рассудок возвращается полностью, а одежда высыхает.',st:'Яков Брюс, сподвижник Петра, астроном и составитель «Брюсова календаря», слыл чернокнижником. Говорят, он варил живую и мёртвую воду: слуга должен был разрубить его тело и полить сначала мёртвой, потом живой. Слуга испугался — и великий колдун не воскрес.',s:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7 15h10"/>'},
+ tartaria:{n:'Окно Тартарии',r:'l',d:'Ты знаешь древние броды: разведённые мосты тебя не держат.',st:'Конспирологи уверены: Петербург не построен с нуля, а откопан. Первые этажи старых домов будто бы ушли под землю при «грязевом потопе», а гранитные колонны Исаакия не вытесаны, а отлиты древней цивилизацией — Великой Тартарией. Историки только вздыхают. Но полуподвальные окна в городе и правда смотрят из-под земли.',s:'<path d="M4 20h16"/><path d="M6 20v-9a6 6 0 0 1 12 0v9"/><path d="M12 5v15M6 13h12"/>'},
+ rotunda:{n:'Ступень Ротонды',r:'r',d:'Рассудок не опускается ниже четверти: Ротонда держит тех, кто считал её ступени.',st:'Круглый подъезд дома на Гороховой, 57 называют «пупом Петербурга». В семидесятые здесь собирались хиппи и мистики, писали на стенах письма Воланду. Говорят, что ступеней вниз здесь всегда на одну больше, чем вверх, а в доме когда-то собиралась масонская ложа.',s:'<circle cx="12" cy="12" r="9"/><path d="M12 3v4M21 12h-4M12 21v-4M3 12h4"/><circle cx="12" cy="12" r="3"/>'},
+ raskol:{n:'Заклад старухи-процентщицы',r:'c',d:'Кондукторы и турникеты тебя не замечают: метро и транспорт бесплатно.',st:'«Шагов от ворот его дома ровно семьсот тридцать», — пишет Достоевский. Дом Раскольникова в Столярном переулке и дом процентщицы на канале Грибоедова существуют на самом деле, и шаги действительно пересчитывали. Говорят, в подъезде процентщицы до сих пор кто-то считает вслух.',s:'<circle cx="12" cy="14" r="6"/><path d="M9 6l3-3 3 3M12 3v5"/>'},
+ snake:{n:'Медная змея из-под копыта',r:'l',d:'Всадник больше не сходит с Гром-камня.',st:'Под задним копытом коня Фальконе — змея. Её считают завистью и изменой, которые Пётр попирает. В 1812 году Александр I хотел вывезти памятник, но майору Батурину приснился Всадник: «Пока я стою здесь, моему городу нечего опасаться». Памятник оставили. Говорят, змею можно унести только ночью, когда Всадник скачет по городу.',s:'<path d="M4 18c3 0 3-4 6-4s3 4 6 4 3-6 0-8-6-1-6-4 4-3 6-2"/><circle cx="18" cy="4" r="1"/>'},
+ mason:{n:'Масонский циркуль',r:'r',d:'На карте видны все тайные места и метки заданий.',st:'Над входом в Казанский собор — Всевидящее око в треугольнике. В XVIII–XIX веках в Петербурге работали десятки масонских лож; масонами были архитекторы, генералы и, говорят, сам Павел I, магистр Мальтийского ордена. Конспирологи читают город как книгу символов: лучи Адмиралтейства, циркуль улиц, око на соборе.',s:'<path d="M12 3l-7 17M12 3l7 17M8 13h8"/><path d="M4 20h16"/>'},
+ angel:{n:'Перо ангела с колонны',r:'c',d:'Ходишь на четверть быстрее.',st:'Александровская колонна весом около 600 тонн ничем не прикреплена к постаменту — она держится собственной тяжестью. Горожане боялись ходить рядом, и Монферран каждое утро гулял под ней с собакой. У ангела на вершине, говорят, лицо Александра I, а крест он попирает змеёй — как Всадник.',s:'<path d="M12 8c-3-4-8-4-9 0 3 0 5 2 6 5M12 8c3-4 8-4 9 0-3 0-5 2-6 5"/><path d="M12 8v13"/>'},
+ atlant:{n:'Гранитная крошка с пальца атланта',r:'c',d:'Каждое утро в семь находишь в кармане две копейки.',st:'Десять атлантов держат портик Нового Эрмитажа на Миллионной с 1848 года. Выпускники трут им пальцы на ногах на удачу — пальцы блестят. Говорят, атланты держат не портик, а петербургское небо, и если они устанут, небо ляжет на крыши.',s:'<path d="M6 4h12M7 4v16M17 4v16M5 20h14M10 7v10M14 7v10"/>'},
+ telushkin:{n:'Грамота кровельщика Телушкина',r:'r',d:'В пышечных, кофейнях и чайных тебя кормят бесплатно.',st:'В 1830 году кровельщик Пётр Телушкин без лесов, на одних верёвках, поднялся на шпиль Петропавловского собора и починил ангела. Николай I пожаловал ему грамоту на бесплатную выпивку в любом кабаке. Грамоту Телушкин потерял, и ему, говорят, поставили клеймо на подбородке: щёлкни по горлу — и нальют. Отсюда и жест.',s:'<path d="M6 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8"/><path d="M6 4a2 2 0 0 0 0 4h2M8 8v12a2 2 0 1 1-2-2"/><path d="M11 9h4M11 12h4"/>'},
+ klodt:{n:'Подкова коня Клодта',r:'c',d:'Каждая найденная копейка — за две.',st:'Четыре конные группы на Аничковом мосту отлил барон Клодт. Ходит легенда: на одном из коней, в месте, о котором не говорят вслух, скульптор изобразил профиль любовника своей жены. По другой версии — Наполеона. Экскурсоводы показывают, туристы ищут.',s:'<path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 7h2M16 7h2M6 11h2M16 11h2"/>'},
+ aurora:{n:'Гильза холостого выстрела «Авроры»',r:'r',d:'Всадник, догнав тебя, пугается и отступает без вреда.',st:'25 октября 1917 года в 21:40 «Аврора» дала холостой выстрел — сигнал к штурму Зимнего. Боевых снарядов на борту, говорят, не было. Конспирологи добавляют: после реставрации 1984 года корпус заменили, а настоящая «Аврора» затоплена в Финском заливе.',s:'<path d="M9 21V9l3-6 3 6v12z"/><path d="M9 13h6"/>'}});
+const ALLART=Object.keys(ART);
+const inSet=k=>!!(S&&(S.set||AK0).includes(k));
+function pickSet(){const pool=ALLART.slice(),out=[];while(out.length<7&&pool.length){const tot=pool.reduce((a,k)=>a+RAR[ART[k].r][1],0);let r=Math.random()*tot,i=0;for(;i<pool.length;i++){r-=RAR[ART[pool[i]].r][1];if(r<=0)break}out.push(pool.splice(Math.min(i,pool.length-1),1)[0])}return out}
+const ASET=()=>S.set||AK0;
+
+/* места */
+const gT=(la,lo)=>{const[a,b]=GEO(la,lo);const[x,y]=nearWalk(Math.floor(a),Math.floor(b));return[(x+.5)*T,(y+.5)*T]};
+const lmC=id=>{const r=MAP.LMR[id];const[x,y]=nearWalk(Math.floor((r[0]+r[2]+1)/2),Math.floor((r[1]+r[3]+1)/2));return[(x+.5)*T,(y+.5)*T]};
+const ptC=id=>{const[x,y]=nearWalk(...PTI(id));return[(x+.5)*T,(y+.5)*T]};
+const MYST={
+ adm:'Говорят, в позолоченном шаре под корабликом лежит шкатулка с монетами всех годов, когда шпиль чинили. Конспирологи считают, что игла — громоотвод, собирающий «небесное электричество» для всего города.',
+ zimn:'Ночами по залам Эрмитажа, говорят, ходит Николай I. В подвалах с времён Елизаветы живут эрмитажные коты — их держат как стражу от крыс и, по слухам, от того, что выходит из картин.',
+ isaak:'Монферрану предсказали: умрёшь, как только достроишь собор. Строили сорок лет. Он умер через месяц после освящения. Конспирологи уверены, что 48 гранитных колонн не вытесаны, а отлиты.',
+ kazan:'Над входом — Всевидящее око в треугольнике, знак масонов. Здесь похоронен Кутузов; говорят, пока его прах в соборе, ни один враг не войдёт в город.',
+ spas:'Леса на куполе простояли несколько десятилетий. Горожане шептались: пока стоят леса — стоит и власть. Леса сняли в начале девяностых.',
+ mikh:'В окне второго этажа ночью видят силуэт Павла I со свечой. Охранники музея рассказывают о шагах в пустых залах и о двери, которая открывается сама в ночь на 12 марта.',
+ kunst:'Здесь хранились склянки Якова Брюса, «петровского колдуна». Говорят, часы в башне иногда останавливаются сами — в те минуты, когда в городе кто-то воскресает.',
+ birzha:'Ростральные колонны были маяками. Говорят, если их огонь зажгли без праздника — Город кого-то ищет.',
+ ppk:'По легенде, княжна Тараканова утонула в каземате крепости во время наводнения 1777 года. Её белую фигуру видят у Невских ворот, через которые выводили на казнь.',
+ mosk:'Николаевский вокзал строили по одному проекту с Ленинградским в Москве — два зеркальных здания. Говорят, если долго смотреть на табло, рейс на Москву сменится рейсом на Петербург.',
+ finl:'Под стеклом стоит паровоз, на котором Ленин бежал в Финляндию в 1917 году. Конспирологи до сих пор спорят о «пломбированном вагоне» и чьих деньгах.',
+ kresty:'Легенда: архитектор построил 999 камер, а тысячную — для себя. Его будто бы замуровали в стене, и по ночам он пересчитывает камеры.',
+ mechet:'Купол повторяет мавзолей Гур-Эмир в Самарканде, где похоронен Тамерлан. Говорят, гробницу Тамерлана вскрыли 20 июня 1941 года — за два дня до войны.',
+ lavra:'Здесь похоронены Ломоносов, Суворов, Достоевский. На могиле Суворова только надпись «Здесь лежит Суворов» — по его собственной воле. Ночью, говорят, слышен барабан.',
+ mari:'В колосниках театра, говорят, живёт призрак рабочего сцены. Если на премьере падает декорация — значит, спектакль ему не понравился.',
+ gost:'Под Гостиным двором — подвалы и, по слухам, подземный ход к Аничкову дворцу. Купцы прятали там товар от таможни, а потом — люди от людей.',
+ senat:'В 1812 году Всадник явился во сне майору Батурину: «Пока я стою здесь, моему городу нечего опасаться». Памятник не вывезли даже в блокаду — его укрыли мешками с песком.',
+ sfinx:'Сфинксы, говорят, меняют выражение лица перед бедой. Долго смотреть им в глаза не советуют: можно забыть, зачем шёл.',
+ bank:'Потри крыло грифона и брось монету в канал — к деньгам. Грифоны, говорят, по ночам пересчитывают монеты на дне.',
+ chizh:'Чижика крали много раз, и он каждый раз «возвращался» — его отливали заново. Говорят, настоящий давно улетел.',
+ kalin:'Гоголь не придумал мертвеца у Калинкина моста: в 1840-х здесь грабили прохожих, и полиция никак не могла поймать «призрака».',
+ pdam:'Портрет старой княгини в доме, говорят, щурится, когда мимо проходит человек, который проигрался.',
+ letn:'Статуи на зиму прячут в деревянные ящики. Сторожа рассказывают, что из ящиков слышен шёпот. Один англичанин, по легенде, приплыл посмотреть на решётку сада — и уплыл обратно, не сходя на берег: лучшего в городе он всё равно бы не увидел.',
+ mars:'До Марсова поля здесь были болота. Говорят, ночевать на поле нельзя: утром проснёшься в другом году.',
+ anich:'На одном из коней Клодта, по легенде, спрятан профиль недруга скульптора. Найти его — к удаче.',
+ strel:'Говорят, Пётр хотел поставить центр города именно здесь. Город послушался не его, а Неву.',
+ yusup:'Здесь в 1916 году убивали Распутина: яд, три выстрела, прорубь. Экскурсоводы говорят, что пирожные в подвальной столовой до сих пор пахнут миндалём.',
+ rotunda:'«Пуп Петербурга». Говорят, ступеней вниз здесь больше, чем вверх, а в дверях можно встретить самого Воланда.',
+ raskol:'«Семьсот тридцать шагов» до дома процентщицы. На стене дома — надписи читателей, обращённые к Родиону Романовичу, будто он жив.',
+ proc:'Квартира старухи под самой крышей. Говорят, на лестнице иногда слышно, как кто-то считает шаги вслух.',
+ atlant:'Десять атлантов держат портик, а студенты трут им пальцы на удачу. Говорят, если атланты устанут, небо ляжет на крыши.',
+ acol:'Колонна держится собственным весом, без креплений. Монферран гулял под ней каждое утро. У ангела, говорят, лицо Александра I — а Александр, по другой легенде, не умер в Таганроге, а стал сибирским старцем Фёдором Кузьмичом.',
+ aur:'Холостой выстрел в 21:40, 25 октября 1917 года. Конспирологи уверяют: нынешняя «Аврора» — копия, а настоящая лежит на дне Финского залива.',
+ pel:'Во дворе аптеки Пеля — кирпичная «башня грифонов». Говорят, алхимик Пель выводил здесь грифонов, и они до сих пор вылетают по ночам.',
+ bolshoy:'«Большой дом» на Литейном — здание госбезопасности. Мрачная шутка: самое высокое здание в городе, из его подвалов видна Колыма. Говорят, под землёй у него столько же этажей, сколько над.',
+ zinger:'Американская компания хотела поставить небоскрёб, но строить выше Зимнего дворца было нельзя. По слухам, в стеклянном шаре на башне стояла антенна, а шпионы следили из него за Невским.',
+ litcafe:'Отсюда 27 января 1837 года Пушкин уехал на дуэль на Чёрную речку. Говорят, его стакан лимонада так и стоит на том столике — невидимый.'};
+POI.forEach(p=>{if(MYST[p.id])p.m=MYST[p.id]});
+[['yusup','Юсуповский дворец',59.9294,30.2994,'Дворец Юсуповых на Мойке, 94. Его хозяева были богаче царской семьи.'],['rotunda','Ротонда на Гороховой',59.9224,30.3252,'Парадная дома на Гороховой, 57 с круглой колоннадой и винтовой лестницей.'],
+ ['raskol','Дом Раскольникова',59.9273,30.3125,'Угол Гражданской улицы и Столярного переулка. Здесь Достоевский поселил героя «Преступления и наказания».'],['proc','Дом старухи-процентщицы',59.9238,30.3053,'Канал Грибоедова, 104. По Достоевскому, сюда шёл Раскольников.'],
+ ['atlant','Атланты Нового Эрмитажа',59.9416,30.3200,'Миллионная улица, 35. Десять гранитных атлантов скульптора Теребенёва.'],['acol','Александровская колонна',PT.acol,null,'Колонна в честь победы над Наполеоном, поднята в 1832 году.'],
+ ['aur','Крейсер «Аврора»',PT.aur,null,'Крейсер на Петроградской набережной, ныне музей.'],['pel','Аптека Пеля',59.9409,30.2797,'7-я линия Васильевского острова, 16. Старейшая аптека острова.'],
+ ['bolshoy','Большой дом',59.9478,30.3487,'Литейный проспект, 4. Построен в 1932 году для ОГПУ.'],['zinger','Дом Зингера',59.9358,30.3259,'Невский, 28. Здание компании швейных машинок, ныне Дом книги.'],['litcafe','Литературное кафе',59.9363,30.3175,'Невский, 18. Бывшая кондитерская Вольфа и Беранже.']]
+ .forEach(([id,n,la,lo,f])=>{let x,y;if(Array.isArray(la)){[x,y]=la}else{[x,y]=GEO(la,lo)}POI.push({id,n,f,m:MYST[id],x,y})});
+
+/* персонажи новых тайн */
+const QN=[
+ {id:'rasputin',art:'rasputin',n:'Призрак в бобровой шубе',k:'ghostman',at:gT(59.9294,30.2994),when:h=>h>=23||h<5},
+ {id:'pavel',art:'pavel',n:'Призрак императора Павла',k:'ghostman',at:lmC('mikh'),when:h=>h>=22||h<4},
+ {id:'brus',art:'brus',n:'Яков Брюс, чернокнижник',k:'ghostman',at:lmC('kunst'),when:h=>h>=18||h<3},
+ {id:'kraeved',art:'tartaria',n:'Краевед с папкой',k:'man',at:lmC('isaak'),when:h=>h>=10&&h<19},
+ {id:'hippie',art:'rotunda',n:'Хиппи на лестнице Ротонды',k:'man',at:gT(59.9224,30.3252),when:()=>1},
+ {id:'student',art:'raskol',n:'Студент в потёртом пальто',k:'man',at:gT(59.9273,30.3125),when:h=>h>=7&&h<23},
+ {id:'masonm',art:'mason',n:'Господин в белых перчатках',k:'man',at:lmC('kazan'),when:h=>h>=11&&h<20},
+ {id:'monf',art:'angel',n:'Призрак архитектора Монферрана',k:'ghostman',at:ptC('acol'),when:h=>h>=5&&h<10},
+ {id:'atlg',art:'atlant',n:'Студентка у атлантов',k:'man',at:gT(59.9416,30.3200),when:h=>h>=9&&h<21},
+ {id:'telu',art:'telushkin',n:'Кровельщик Телушкин',k:'ghostman',at:ptC('ppkS'),when:h=>h>=17&&h<23},
+ {id:'guide',art:'klodt',n:'Экскурсовод на Аничковом мосту',k:'man',at:ptC('anich'),when:h=>h>=10&&h<20},
+ {id:'sailor',art:'aurora',n:'Матрос-сигнальщик',k:'man',at:ptC('aur'),when:h=>h>=20}];
+Object.assign(NPC_O,{rasputin:{h:1.1,w:1.1,coat:'#2a2420',len:2,legs:'#1a1714',hair:'long',hairC:'#2a1f18',beard:'full',skin:'#e8d8c8'},
+ pavel:{h:.96,w:.95,coat:'#26302a',len:2,legs:'#e0ddd4',epaul:1,hat:'officer',hatC:'#1a1a1a',hair:'short',hairC:'#d8d4ca',skin:'#efe4d6'},
+ brus:{h:1.06,w:1,coat:'#1f1c1a',len:2,legs:'#1a1a1a',hair:'long',hairC:'#d6d2c8',skin:'#e6d6c4',glasses:1},
+ kraeved:{h:1,w:1.05,coat:'#4a3e32',len:1,legs:'#2a2a2e',hat:'flatcap',hatC:'#3a3028',beard:'full',hairC:'#6a6058',glasses:1,item:'folder'},
+ hippie:{h:1.02,w:.9,coat:'#5a4632',len:1,legs:'#3a3a40',hair:'long',hairC:'#8a6a42',beard:'full',scarf:'#7a5a3a'},
+ student:{h:1.06,w:.86,coat:'#3a3632',len:2,legs:'#26231f',hat:'beanie',hatC:'#2a2624',hair:'short',hairC:'#2a1f18',stoop:1,skin:'#e8d0b8'},
+ masonm:{h:1.04,w:1,coat:'#1d1d20',len:2,legs:'#1a1a1a',hat:'fedora',hatC:'#151515',glove:'#f2f0ea',beard:'must',hairC:'#5a5048',item:'cane'},
+ monf:{h:1,w:1,coat:'#2e2a26',len:2,legs:'#26231f',hat:'fedora',hatC:'#1a1a1a',hairC:'#8a8278',beard:'must',quirk:'dog'},
+ atlg:{h:.97,w:.9,coat:'#5a5048',len:1,legs:'#2a2a2e',hair:'pony',hairC:'#6b4a2e',back:'backpack',backC:'#3a3028',scarf:'#8a7a66'},
+ telu:{h:1.02,w:1.08,coat:'#4a3a2a',len:0,legs:'#2a2420',hat:'flatcap',hatC:'#2a2420',beard:'full',hairC:'#7a5a3a'},
+ guide:{h:.99,w:.95,coat:'#3c3d41',len:1,legs:'#24242a',hair:'bob',hairC:'#5a4632',glasses:1,item:'map',scarf:'#6a5a4a'},
+ sailor:{h:1.05,w:1.05,coat:'#1c1f26',len:0,legs:'#1c1f26',hat:'beskozyrka',hatC:'#151820',quirk:'stripes',hairC:'#2a1f18'}});
+QN.forEach(q=>{NPC.push({id:q.id,art:q.art,n:q.n,k:q.k,x:q.at[0],y:q.at[1],when:q.when})});
+NPC.forEach(n=>{const art=n.art||{akakiy:'coat',germann:'card',countess:'card',griffin:'feather',sphinx:'eye',chizhik:'bird',lamp:'ship'}[n.id];if(!art)return;n.art=art;const w=n.when;n.when=h=>inSet(art)&&w(h)});
+
+/* точки заданий */
+const QSP=[];const qsp=(id,art,flag,at,label,f)=>QSP.push({id,art,flag,x:at[0],y:at[1],label,f});
+for(const[id,n,at]of[['wNeva','набрать воды из Невы',ptC('strel')],['wMoika','набрать воды из Мойки',gT(59.9393,30.3205)],['wFont','набрать воды из Фонтанки',ptC('anich')]])
+ qsp(id,'brus','brus',at,n,()=>{S.f['sp_'+id]=1;tone(700,.2,'sine',.05);const k=['wNeva','wMoika','wFont'].filter(i=>S.f['sp_'+i]).length;toast(`Вода набрана: ${k}/3. ${k===3?'Неси Брюсу в Кунсткамеру.':''}`)});
+for(const[id,n,at]of[['tGor',' на Гороховой',gT(59.9290,30.3155)],['tVO',' на 1-й линии',gT(59.9410,30.2860)],['tLit',' на Литейном',gT(59.9430,30.3480)]])
+ qsp(id,'tartaria','tart',at,'осмотреть полуподвальное окно'+n,()=>{S.f['sp_'+id]=1;const k=['tGor','tVO','tLit'].filter(i=>S.f['sp_'+i]).length;say('Полуподвальное окно',['<em>Окно на уровне тротуара, наличник уходит в землю. За стеклом — комната с лепным потолком, будто это не подвал, а второй этаж.</em>','<em>Арка окна обрезана асфальтом ровно посередине. Внутри — лестница, ведущая не вниз, а вверх.</em>','<em>В окне горит свеча. Человек за столом пишет гусиным пером и не замечает, что его дом засыпан до подоконника.</em>'][k-1]+` Окон осмотрено: ${k}/3.`)});
+for(const[id,n,at]of[['mKaz','найти знак на Казанском соборе',lmC('kazan')],['mMikh','найти знак на Михайловском замке',lmC('mikh')],['mRot','найти знак в Ротонде',gT(59.9224,30.3252)]])
+ qsp(id,'mason','mason',at,n,()=>{S.f['sp_'+id]=1;const k=['mKaz','mMikh','mRot'].filter(i=>S.f['sp_'+i]).length;say('Знак',{mKaz:'<em>Над входом — глаз в треугольнике, в лучах. Тебе кажется, что зрачок следит за тобой.</em>',mMikh:'<em>На воротах — мальтийский крест. Павел был магистром ордена. Под крестом кто-то нацарапал циркуль.</em>',mRot:'<em>На потолке Ротонды — круг из шести колонн. В середине, на полу, — звезда, затёртая подошвами.</em>'}[id]+` Знаков найдено: ${k}/3.`)});
+{const[a,b]=ptC('anich');[[-1.6,-1.2],[1.6,-1.2],[-1.6,1.2],[1.6,1.2]].forEach(([dx,dy],i)=>qsp('k'+i,'klodt','klodt',[a+dx*T,b+dy*T],'осмотреть коня Клодта',()=>{S.f['sp_k'+i]=1;if(i===S.f.klodtK){say('Конь Клодта','<em>Ты заглядываешь туда, куда приличные люди не заглядывают — и видишь его: профиль с бакенбардами, отлитый в бронзе. Скульптор отомстил. Под копытом что-то звякает — старая подкова.</em>',[{t:'Взять подкову',f:()=>giveArt('klodt')}])}else say('Конь Клодта','<em>Бронзовый конь, напряжённые жилы, раздутые ноздри. Ничего лишнего.</em> Не этот.')}))}
+qsp('rskDoor','raskol','rsk',gT(59.9238,30.3053),'подняться к квартире процентщицы',()=>{const r=S.f.rsk;if(!r||!r.on)return;r.on=0;const steps=Math.round(r.d*r.k);
+ if(steps>=480&&steps<=950)say('Квартира под крышей',`<em>Ты считал всю дорогу. Шагов: ${steps} — почти как у Достоевского.</em> Дверь приоткрыта на цепочку. Сухая рука просовывает в щель медное колечко на бечёвке, с бумажкой: «Заклад. Не выкуплен».`,[{t:'Взять заклад',f:()=>giveArt('raskol')}]);
+ else say('Квартира под крышей',`<em>Шагов: ${steps}. Не то: ты ${steps>950?'плутал':'срезал там, где нельзя срезать'}.</em> Дверь заперта. Начни снова от дома Раскольникова — и иди прямо.`)});
+qsp('snakeSp','snake','snakeOn',ptC('senat'),'заглянуть под пустой Гром-камень',()=>{say('Медная змея','<em>Камень пуст: Всадник скачет где-то по городу. На граните, где было копыто, свернулась медная змея. Она поднимает голову.</em> Ответь, кто я, — и уноси.',[
+ {t:'Шведский король',f:()=>{S.san-=15;say('Змея','<em>Шипит.</em> Мелко. <em>Рассудок −15</em>')}},{t:'Зависть и измена, которые Пётр попирает',f:()=>say('Змея','<em>Змея обвивает твоё запястье и холодеет — металл, просто металл.</em> Теперь он не сойдёт с камня. Но кто удержит воду?',[{t:'Унести змею',f:()=>giveArt('snake')}])},{t:'Нева',f:()=>{S.san-=15;say('Змея','Нева — его невеста, а не враг. <em>Рассудок −15</em>')}},{t:'Уйти',f:()=>{}}])});
+QSP.forEach(q=>q.on=()=>inSet(q.art)&&!has(q.art)&&(q.flag==='snakeOn'?RIDER.on:q.flag==='rsk'?!!(S.f.rsk&&S.f.rsk.on):!!S.f[q.flag])&&!S.f['sp_'+q.id]);
+function rskTick(){const r=S.f.rsk;if(!r||!r.on)return;if(r.lx!=null){const d=Math.hypot(S.px-r.lx,S.py-r.ly);if(d<40)r.d+=d}r.lx=S.px;r.ly=S.py}
+function drawSpot(q,t){const a=.45+Math.sin(t*4+q.x)*.25;ctx.strokeStyle=`rgba(232,184,74,${a})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(q.x,q.y,5+Math.sin(t*3)*1.2,0,7);ctx.stroke();ctx.fillStyle=`rgba(255,230,160,${a})`;ctx.beginPath();ctx.arc(q.x,q.y,1.6,0,7);ctx.fill()}
+const payFare=n=>has('raskol')?true:payCoin(n);
+
+/* разговоры */
+const qAsk=(who,qs,win)=>{let i=0;const ask=()=>{const[t,opts,r]=qs[i];const o=opts.map((x,k)=>({x,ok:k===r})).sort(()=>Math.random()-.5);
+ say(who,(qs.length>1?`<em>Вопрос ${i+1} из ${qs.length}.</em> `:'')+t,o.map(q=>({t:q.x,f:()=>{if(q.ok){i++;if(i<qs.length)ask();else win()}else{S.san-=10;say(who,'Нет. <em>Рассудок −10.</em> Приходи, когда вспомнишь.')}}})))};ask()};
+Object.assign(TALK,{
+ rasputin(){if(has('rasputin'))return say('Призрак в шубе','Иди. Тебя теперь не уложат ни пирожные, ни пули.');
+  if(!S.f.rasp){S.f.rasp=1;return say('Призрак в бобровой шубе','<em>Высокий бородатый человек стоит у ворот дворца, с шубы капает невская вода.</em> Пирожные, мадера, граммофон «Янки дудл»… А потом — пули. Я замёрз в проруби, милый. Принеси мне тёплого. Только не пирожных. Пирожных мне уже носили.')}
+  if(S.items.pyshka<1)return say('Призрак в бобровой шубе','Тёплого… Из пышечной. Без миндаля.');
+  S.items.pyshka--;qAsk('Призрак в бобровой шубе',[['<em>Он греет руки о пакет, но не ест.</em> Сколько раз в меня стреляли той ночью?',['Трижды','Ни разу — я утонул','Двенадцать'],0]],()=>say('Призрак в бобровой шубе','Трижды. А я всё равно поднялся и пошёл. Держи пуговицу с моей шубы. Пока она с тобой, ты тоже будешь подниматься.',[{t:'Взять пуговицу',f:()=>giveArt('rasputin')}]))},
+ pavel(){if(has('pavel'))return say('Призрак императора','<em>Павел кивает тебе из окна и задёргивает штору.</em>');
+  say('Призрак императора Павла','<em>Маленький человек в мундире, со свечой, у ворот своего замка.</em> Юродивая сказала мне: проживёшь столько лет, сколько букв над воротами. Я велел выбить: «Дому твоему подобает святыня Господня в долготу дний». Ты грамотный? Сосчитай.',[{t:'Считать буквы',f:()=>qAsk('Павел I',[['Сколько букв в надписи?',['47','33','52'],0],['Сколько дней я прожил в этом замке?',['Сорок','Год','Триста'],0]],()=>say('Павел I','Сорок семь. И сорок дней. Мне было сорок шесть, когда они вошли. Возьми ключ — этой двери они так и не нашли. Ночью она светит.',[{t:'Взять ключ',f:()=>giveArt('pavel')}]))},{t:'Уйти'}])},
+ brus(){if(has('brus'))return say('Яков Брюс','Береги склянку. Мёртвая вода у тебя и так всегда под ногами — это Нева.');
+  if(!S.f.brus){S.f.brus=1;return say('Яков Брюс, чернокнижник','<em>Сухой старик в парике, с подзорной трубой, листает книгу, в которой нет букв.</em> Живую воду делают из трёх: из Невы, из Мойки и из Фонтанки. Набери по склянке — у Стрелки, у Певческого моста и у Аничкова. Только не путай с мёртвой: мёртвая — та, что приходит сама, наводнением.')}
+  const k=['wNeva','wMoika','wFont'].filter(i=>S.f['sp_'+i]).length;if(k<3)return say('Яков Брюс',`Воды у тебя ${k} из 3. Стрелка, Певческий мост, Аничков мост.`);
+  say('Яков Брюс','<em>Он сливает три воды в одну склянку, шепчет над ней по-латыни, и вода начинает светиться.</em> Слуга мой испугался и не полил меня. Ты не испугаешься? Пей по глотку каждое утро.',[{t:'Взять склянку',f:()=>giveArt('brus')}])},
+ kraeved(){if(has('tartaria'))return say('Краевед','Видели? Видели! Город откопан, я вам говорил. Только никому.');
+  if(!S.f.tart){S.f.tart=1;return say('Краевед с папкой','<em>В папке — распечатки фотографий, обведённые маркером.</em> Вы знаете, что колонны Исаакия отлиты, а не вытесаны? Что первые этажи по всему городу засыпаны? Был грязевой потоп, а до нас тут стоял город Тартарии! Проверьте сами: три полуподвальных окна — на Гороховой, на 1-й линии Васильевского и на Литейном. Посмотрите, что за ними.')}
+  const k=['tGor','tVO','tLit'].filter(i=>S.f['sp_'+i]).length;if(k<3)return say('Краевед',`Окон осмотрено: ${k} из 3. Гороховая, 1-я линия, Литейный.`);
+  say('Краевед','<em>Он слушает тебя, бледнея.</em> Внутри — люди? Живые? Значит, нижний город ещё там. Держите — это рама от одного из окон. Через такие ходили, когда мостов не было.',[{t:'Взять окно Тартарии',f:()=>giveArt('tartaria')}])},
+ hippie(){if(has('rotunda'))return say('Хиппи','Peace. Ступеньку не потеряй.');
+  const up=28+Math.floor(Math.random()*12),down=up+1;
+  say('Хиппи на лестнице Ротонды','<em>На ступенях сидит парень с гитарой, стены исписаны: «Воланд, приходи», «Я здесь был в 1979-м и сейчас».</em> Ротонда проверяет всех. Поднимись, посчитай ступени. Спустись — посчитай снова.',[{t:'Подняться и спуститься, считая',f:()=>say('Ротонда',`<em>Вверх — ${up}. Вниз — ${down}.</em> Ты пересчитываешь ещё раз. То же самое.`,[{t:'Сказать: вниз на одну больше',f:()=>say('Хиппи','Вот! Значит, одна ступенька ведёт туда, куда не ходят. Отколол её прошлой зимой. Бери, она твоя.',[{t:'Взять ступень',f:()=>giveArt('rotunda')}])},{t:'Сказать: поровну',f:()=>{S.san-=10;say('Хиппи','Ты не считал. Ротонда не любит, когда врут. <em>Рассудок −10</em>')}}])},{t:'Уйти'}])},
+ student(){if(has('raskol'))return say('Студент','<em>Он смотрит мимо тебя и шепчет:</em> «Тварь ли я дрожащая…»');
+  const[a,b]=gT(59.9238,30.3053);const k=730/(Math.hypot(a-S.px,b-S.py)*1.25);
+  say('Студент в потёртом пальто','<em>Бледный, худой, в шляпе-циммермане.</em> Семьсот тридцать шагов от ворот моего дома. Я считал. Пройдите их до дома процентщицы на канале — и считайте. Только не сбивайтесь и не плутайте. У неё остался невыкупленный заклад.',[{t:'Пойти и считать шаги',f:()=>{S.f.rsk={on:1,d:0,k,lx:null};toast('Считаешь шаги. Иди прямо к дому процентщицы на канале Грибоедова.')}},{t:'Уйти'}])},
+ masonm(){if(has('mason'))return say('Господин в белых перчатках','<em>Он кладёт палец на губы.</em>');
+  if(!S.f.mason){S.f.mason=1;return say('Господин в белых перчатках','<em>Он чертит тростью на брусчатке треугольник.</em> Город строили не только каменщики, но и вольные каменщики. Найдите три знака: на этом соборе, на замке Павла и в Ротонде на Гороховой. Тогда поговорим.')}
+  const k=['mKaz','mMikh','mRot'].filter(i=>S.f['sp_'+i]).length;if(k<3)return say('Господин в белых перчатках',`Знаков найдено: ${k} из 3.`);
+  qAsk('Господин в белых перчатках',[['Последний вопрос ученика: сколько лучей расходится от Адмиралтейства?',['Три','Четыре','Шесть'],0]],()=>say('Господин в белых перчатках','Три луча, три знака, три ступени. Возьмите циркуль. Им отмеряют города — и выходы из них.',[{t:'Взять циркуль',f:()=>giveArt('mason')}]))},
+ monf(){if(has('angel'))return say('Монферран','<em>Архитектор гуляет под колонной с собакой и не смотрит вверх.</em>');
+  say('Призрак архитектора Монферрана','<em>Пожилой господин в цилиндре гуляет с собакой у подножия колонны.</em> Все боялись, что она упадёт. А я гулял здесь каждое утро. Ответьте мне — и ангел уронит вам перо.',[{t:'Отвечать',f:()=>qAsk('Монферран',[['Чем колонна прикреплена к постаменту?',['Ничем — держится своим весом','Железными штырями','Свинцовой заливкой'],0],['Чьё лицо, говорят, у ангела?',['Александра I','Петра I','Самого Монферрана'],0]],()=>say('Монферран','<em>Сверху, кружась, падает перо — бронзовое и лёгкое, как настоящее.</em>',[{t:'Поймать перо',f:()=>giveArt('angel')}]))},{t:'Уйти'}])},
+ atlg(){if(has('atlant'))return say('Студентка','Палец блестит — значит, сдашь. Удачи!');
+  say('Студентка у атлантов','Завтра сопромат. Все трут атланту палец на удачу. А ты знаешь, сколько их тут?',[{t:'Положить копейку на ступню и ответить',f:()=>{if(!payCoin(1))return say('Студентка','Без монетки не работает. Это все знают.');qAsk('Атланты',[['Сколько атлантов держат портик?',['Десять','Четыре','Двенадцать'],0]],()=>say('Студентка','<em>Ты трёшь гранитный палец, и в ладони остаётся тёплая серая крошка.</em> Ого. Тебе он ответил.',[{t:'Взять крошку',f:()=>giveArt('atlant')}]))}},{t:'Уйти'}])},
+ telu(){if(has('telushkin'))return say('Телушкин','<em>Щёлкает себя по горлу и подмигивает.</em>');
+  if(S.f.telGot)return say('Кровельщик Телушкин','<em>Он разворачивает мятый лист с орлом и плачет.</em> Она! Грамота государева! Бери, мне она там не нужна — наверху не наливают.',[{t:'Взять грамоту',f:()=>giveArt('telushkin')}]);
+  if(!S.f.tel){S.f.tel=1;S.f.telShop=rpick(['pysh','cafe','bulka','chai']);}
+  say('Кровельщик Телушкин','<em>Призрак в фартуке сидит на бочке у собора и смотрит на шпиль.</em> В тридцатом году я залез туда без лесов, на верёвках, и поправил ангела. Царь дал грамоту: в любом кабаке наливать даром. А я её потерял. Поищи по чайным да кофейням — у кого-нибудь да осталась.')},
+ guide(){if(has('klodt'))return say('Экскурсовод','Нашли? Только не говорите группе.');
+  if(S.f.klodt==null){S.f.klodt=1;S.f.klodtK=Math.floor(Math.random()*4)}
+  say('Экскурсовод на Аничковом мосту','Говорят, Клодт спрятал на одном из коней профиль любовника своей жены. Или Наполеона. Где именно — неприлично говорить. Осмотрите всех четырёх. Внимательно.')},
+ sailor(){if(has('aurora'))return say('Матрос','Холостой — а сколько шума.');
+  const h=H2();say('Матрос-сигнальщик','<em>Бушлат, бескозырка с лентами «Аврора».</em> Выстрел был холостой, понял? Холостой. Скажи, в котором часу он грохнул?',[{t:'В 21:40',f:()=>{if(h>=21.5&&h<22.2)say('Матрос-сигнальщик','<em>Ровно в этот миг над Невой проходит эхо выстрела, которого не было.</em> Держи гильзу. Пугнёшь ею кого надо.',[{t:'Взять гильзу',f:()=>giveArt('aurora')}]);else say('Матрос-сигнальщик','Верно. Вот и приходи в 21:40. Не раньше, не позже.')}},{t:'В полночь',f:()=>{S.san-=10;say('Матрос','Мимо. <em>Рассудок −10</em>')}},{t:'В шесть утра',f:()=>{S.san-=10;say('Матрос','Мимо. <em>Рассудок −10</em>')}}])}});
+const TIPS={nose:'Нос в мундире гуляет днём по Невскому. Догоняй бегом, он быстро устаёт.',coat:'Ночью на Калинкином мосту мёрзнет призрак. Принеси ему горячего из пышечной.',card:'Германн играет днём на Малой Морской. Верные карты шепчет ночью старая графиня.',feather:'Грифоны на Банковском мосту любят копейки и знают про банк.',eye:'Сфинксы на Университетской набережной спрашивают про город.',bird:'Чижик над Фонтанкой ловит монетки.',ship:'Фонарщик на Невском ищет помощника по вечерам.',
+ rasputin:'У Юсуповского дворца на Мойке ночью стоит мокрый бородач. Ему нужно тёплое — не пирожные.',pavel:'У Михайловского замка ночью бродит император со свечой. Умеешь считать буквы?',brus:'Вечером в Кунсткамере ждёт старый колдун. Ему нужны три воды.',tartaria:'Днём у Исаакия краевед ищет тех, кто поверит в нижний город.',rotunda:'В Ротонде на Гороховой считают ступени.',raskol:'У Столярного переулка студент считает шаги.',snake:'Под копытом Всадника — змея. Её видно только ночью, когда камень пуст.',mason:'У Казанского собора днём господин в белых перчатках ищет учеников.',angel:'На рассвете у Александровской колонны гуляет архитектор с собакой.',atlant:'У атлантов на Миллионной студентка трёт палец на удачу.',telushkin:'Вечером у Петропавловского собора сидит кровельщик, потерявший грамоту.',klodt:'Экскурсовод на Аничковом мосту знает неприличную тайну коней.',aurora:'У «Авроры» вечером ждёт матрос. Время важно.'};
+function artTarget(k){if(k==='nose')return NOSE.on?[NOSE.x,NOSE.y]:null;const sp=QSP.filter(q=>q.art===k&&q.on());if(sp.length){let b=null,bd=1e9;sp.forEach(q=>{const d=Math.hypot(q.x-S.px,q.y-S.py);if(d<bd){bd=d;b=[q.x,q.y]}});return b}
+ const n=NPC.find(n=>n.art===k&&(k!=='card'||n.id==='germann'));return n?[n.x,n.y]:null}
+/* концовки */
+const ENDS={leave:'Красная стрела',stay:'Гений места',rider:'Медный всадник',ghost:'Призрак Невского',lodge:'Ложа',under:'Нижний город',brus:'Живая вода',flood:'Наводнение',evg:'Параша',era:'Чужой век',loop:'Петля'};
+function endSeen(){try{return JSON.parse(localStorage.getItem('petlya-ends')||'{}')}catch(e){return{}}}
+function endMark(k){const e=endSeen();e[k]=1;try{localStorage.setItem('petlya-ends',JSON.stringify(e))}catch(x){}return e}
+
+/* герой из 1876 года */
+const HOLD={timur:{who:'фотограф-светописец из Казани, 1876 год',why:'Приехал снять на стеклянные пластины, как строят Литейный мост. Последнюю пластину проявил на рассвете — и не узнал на ней набережной.',pevg:'На пластине — человек в мокрой шинели на наплавном Исаакиевском мосту. Он спросил: «Вы не видели Парашу?» — и назвался Евгением.',o:{len:2,hat:'fedora',hatC:'#1a1a1a',back:null,beard:'must',scarf:'#5a4632'},
+  end:{leave:'Ты просыпаешься в Казани, в 1876 году. На последней пластине — Невский, по которому едут вагоны без лошадей. Никто тебе не верит.',stay:'Ты фотографируешь город, который ещё не построен. На твоих пластинах — метро.',rider:'В 1876 году в Казани находят твою пластину: медный конь скачет по проспекту, которого нет.'}},
+ vera:{who:'часовых дел мастерица из Москвы, 1876 год',why:'Её выписали поправить часы на каланче Городской думы. Письмо пришло с одной буквой вместо подписи.',pevg:'Письмо подписано «Е.», и в нём одна просьба: «Запустите часы раньше, чем придёт вода».',o:{len:2,hat:'platok',hatC:'#2a2624',glasses:0},
+  end:{leave:'В 1876 году часы на каланче думы бьют 5:12 — и идут. Ты знаешь, что они будут идти ещё полтораста лет.',stay:'Ты чинишь часы двух веков сразу. Они идут, только когда ты рядом.',rider:'Часы думы пошли назад, к 1824 году. Ты скачешь мимо каждую ночь.'}},
+ semyon:{who:'артельный рассыльный из Твери, 1876 год',why:'Везёт посылку на Галерную улицу. Обратный адрес размыт водой, а внутри что-то тикает.',pevg:'Посылка адресована «Евгению, Галерная. Вручить лично до наводнения».',o:{len:1,hat:'flatcap',hatC:'#2a2420',phones:0,back:'box',backC:'#5a4632'},
+  end:{leave:'Ты возвращаешься в Тверь 1876 года. В посылке — часовой ключ и квитанция метрополитена.',stay:'Ты разносишь письма адресатам, которые ещё не родились.',rider:'Посылку ты вручил. Расписались медной рукой — в 1824 году.'}},
+ anna:{who:'классная дама из Пскова, 1876 год',why:'Едет к младшей сестре в Гавань. Сестру зовут Прасковья, а дома всегда звали Парашей.',pevg:'Телеграмма от сестры: «У НАС ВОДА ТЧК ЕВГЕНИЙ НЕ ПРИШЁЛ».',o:{len:2,hat:'platok',hatC:'#3a3028'},
+  end:{leave:'В Пскове 1876 года тебя ждёт телеграмма: «ВОДА УШЛА ТЧК ПРИЕЗЖАЙ». Ты едешь — и всё время смотришь в окно, нет ли проводов над рельсами.',stay:'Ты живёшь в Гавани двух веков. Утром ставишь на окно чашку для Евгения, вечером — для сестры.',rider:'Ночами ты скачешь к Гавани. Окно сестры светит керосиновой лампой.'}}};
+const HOLDF={};HK.forEach(k=>{const b=HEROES[k],o=HOLD[k];HOLDF[k]=Object.assign({},b,o,{o:Object.assign({},b.o,o.o),end:o.end})});
+function eraNote(key,txt){if(!S.era||S.f['era_'+key])return'';S.f['era_'+key]=1;return'<br><br><em>'+txt+'</em>'}
 function drawNPC(n,t){const x=n.x,y=n.y;
  switch(n.k){
+ case'ghostman':{const[fx,fy]=npcFace(n);ctx.globalAlpha=.6+Math.sin(t*2)*.1;human(x,y,NPC_O[n.id],0,fx,fy,false,null);ctx.globalAlpha=1;break}
  case'ghost':case'ghost2':{ctx.globalAlpha=.55+Math.sin(t*3)*.15;ctx.fillStyle=n.k==='ghost'?'#b9d3e6':'#e8e2f0';ctx.beginPath();ctx.moveTo(x-6,y+7);ctx.quadraticCurveTo(x-7,y-10,x,y-11);ctx.quadraticCurveTo(x+7,y-10,x+6,y+7);ctx.lineTo(x+3,y+4);ctx.lineTo(x,y+7);ctx.lineTo(x-3,y+4);ctx.fill();ctx.fillStyle='#223';ctx.fillRect(x-3,y-6,2,2);ctx.fillRect(x+1,y-6,2,2);ctx.globalAlpha=1;break}
  case'evg':{const[fx,fy]=npcFace(n);ctx.globalAlpha=.6+Math.sin(t*2)*.12;human(x,y,NPC_O.evg,0,fx,fy,false,null);ctx.globalAlpha=1;break}
   case'officer':{const[fx,fy]=npcFace(n);human(x,y,NPC_O.germann,0,fx,fy,false,null);break}
@@ -1393,6 +1611,7 @@ function render(t){if(UG.on){HCOLD=false;renderUG(t);renderHud();return}{const h
  const ents=[];const vis=(x,y)=>x>cx-30&&y>cy-30&&x<cx+sw+30&&y<cy+sh+30;const night=h>=22||h<5;const umb=S.wx==='rain'||S.wx==='snow';
  FOLK.forEach(p=>{if(night&&!p.night)return;if(vis(p.x,p.y))ents.push([p.y,()=>human(p.x,p.y,p.o,(p.x+p.y)*.32,p.dir[0],p.dir[1],true,umb&&!p.o.noUmb?p.u:null)])});
  NPC.forEach(n=>{if(n.when(h)&&vis(n.x,n.y))ents.push([n.y,()=>drawNPC(n,t/1000)])});
+ QSP.forEach(q=>{if(q.on()&&vis(q.x,q.y))ents.push([q.y-20,()=>drawSpot(q,t/1000)])});
  METRO.forEach(m=>{if(vis(m.x,m.y))ents.push([m.y,()=>metroDraw(m)])});
  if(NOSE.on&&vis(NOSE.x,NOSE.y))ents.push([NOSE.y,drawNose]);
  const hx=(RIDER.home[0]+.5)*T,hy=(RIDER.home[1]+.5)*T;
@@ -1440,15 +1659,15 @@ function renderHud(){const h=S.t/60;
  $('#coins').textContent=`Копейки: ${S.coins}`+(S.items.pyshka?` · горячее: ${S.items.pyshka}`:'')+(S.items.key?` · ключ моста: ${S.items.key}`:'');
  const cp=$('#compass');if(has('nose')){const tgt=target();if(tgt){cp.style.display='grid';cp.querySelector('svg').style.transform=`rotate(${Math.atan2(tgt[1]-S.py,tgt[0]-S.px)+Math.PI/2}rad)`}}else cp.style.display='none';
 }
-function target(){const map={coat:'akakiy',card:'germann',feather:'griffin',eye:'sphinx',bird:'chizhik',ship:'lamp'};let best=null,bd=1e9;
- for(const k of AK){if(S.arts[k])continue;let p=k==='nose'?(NOSE.on?[NOSE.x,NOSE.y]:null):[npc(map[k]).x,npc(map[k]).y];if(!p)continue;const d=Math.hypot(p[0]-S.px,p[1]-S.py);if(d<bd){bd=d;best=p}}
+function target(){let best=null,bd=1e9;
+ for(const k of ASET()){if(S.arts[k])continue;let p=artTarget(k);if(!p)continue;const d=Math.hypot(p[0]-S.px,p[1]-S.py);if(d<bd){bd=d;best=p}}
  if(!best){const n=npc('gun');best=[n.x,n.y]}return best}
 
 let last=performance.now();
 function loop(t){NOWT=t/1000;const dt=Math.min(.05,(t-last)/1000);last=t;if(S){update(dt);render(t)}requestAnimationFrame(loop)}
 
-function startNew(hk){UG.on=false;RIDE.v=null;S=fresh(hk);S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
- const h=hero();setTimeout(()=>say(h.n+', '+h.who,`${arrival()}<br><br>${h.why} ${h.pevg}`,[{t:'Дальше',f:()=>say('Сенатская площадь',`<em>Мелкий дождь. Где-то бьют часы.</em> Ты уже ${G('пробовал','пробовала')} уйти из этого города. Не вышло. Говорят, в городе есть и другие застрявшие — и что на Первой линии Васильевского живёт кот, который знает всё.`)}]),400)}
+function startNew(hk){UG.on=false;RIDE.v=null;S=fresh(hk);S.era=Math.random()<.3?1876:0;S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
+ const h=hero();const rare=ASET().filter(k=>ART[k].r!=='c').map(k=>RAR[ART[k].r][0]);setTimeout(()=>say(h.n+', '+h.who,`${S.era?'<em>Город перепутал века: ты приехал'+(h.g==='f'?'а':'')+' из Петербурга 1876 года.</em><br><br>':''}${arrival()}<br><br>${h.why} ${h.pevg}<br><br><em>Этой ночью Городу снятся семь тайн${rare.length?': среди них '+rare.length+' '+(rare.includes('легендарная')?'— и одна легендарная':'редких'):''}.</em>`,[{t:'Дальше',f:()=>say('Сенатская площадь',`<em>Мелкий дождь. Где-то бьют часы.</em> Ты уже ${G('пробовал','пробовала')} уйти из этого города. Не вышло. Говорят, в городе есть и другие застрявшие — и что на Первой линии Васильевского живёт кот, который знает всё.`)}]),400)}
 function cont(){UG.on=false;RIDE.v=null;if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
 $('#bNew').onclick=()=>{audio();showHeroes()};$('#bHback').onclick=()=>{$('#heroov').hidden=true;$('#title').hidden=false};$('#bCont').onclick=()=>{audio();cont()};
 try{if(localStorage.getItem(SAVE))$('#bCont').hidden=false}catch(e){}
@@ -1458,7 +1677,7 @@ initFolk();placeNose();resize();
 S=fresh();spawnCoins();drawArts();
 const fontsReady=Promise.race([document.fonts?document.fonts.load('20px Oranienbaum'):Promise.resolve(),new Promise(r=>setTimeout(r,1500))]);
 fontsReady.then(()=>{initRoutes();drawStatic();drawRoutes();requestAnimationFrame(loop)});
-window.__dbg={get S(){return S},UG,ROUTES,RIDE,METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
+window.__dbg={get S(){return S},ALLART,QSP,TALK,ART,POI,UG,ROUTES,RIDE,METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
 }
 </script>
 </body>
