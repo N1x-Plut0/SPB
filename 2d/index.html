@@ -490,8 +490,8 @@ const METRO=MAP.METRO.map(([n,x,y])=>{const[a,b]=nearWalk(Math.floor(x),Math.flo
 const metroOpen=()=>{const h=H2();return h>=5.5||h<.5};
 const MANN=['Голос в вагоне: «Следующая станция — Сенатская площадь». Такой станции нет. Поезд проезжает её без остановки.','В вагоне пахнет мокрой шерстью. Напротив дремлет кассирша с мокрыми рукавами — или просто похожая.','Эскалатор едет три минуты. Ты успеваешь прочитать все объявления: «Утерянные вещи — на Сенной». И ниже, мелко: «Утерянные дни — там же».','На стене тоннеля мелькает отметка уровня воды. 1824.','Поезд стоит в тоннеле. Где-то сверху стучат копыта. Потом поезд трогается.','Женщина в вагоне читает «Медного всадника». На той же странице, что и вчера.'];
 function metroDraw(m){const x=m.x,y=m.y,c=ctx;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x+1,y+3,5,2,0,0,7);c.fill();c.fillStyle='#2a2a2c';c.fillRect(x-.8,y-15,1.6,18);
- c.fillStyle='#c0392b';c.beginPath();c.arc(x,y-17,5.2,0,7);c.fill();c.strokeStyle='#f2efe8';c.lineWidth=.8;c.stroke();
- c.fillStyle='#fff';c.font='bold 7px "PT Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('М',x,y-16.6);c.textBaseline='alphabetic';
+ c.fillStyle='#f4f2ec';c.beginPath();c.arc(x,y-17,5.2,0,7);c.fill();c.strokeStyle='#1d5bb8';c.lineWidth=.9;c.stroke();
+ c.fillStyle='#1d5bb8';c.font='bold 7px "PT Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('М',x,y-16.6);c.textBaseline='alphabetic';
  m.L.forEach((l,i)=>{c.fillStyle=MLINE[l][0];c.fillRect(x-3+i*4,y-10,3,2)})}
 function metroQuick(st){const lines=st.L.map(l=>MLINE[l][1]).join(' и ');
  if(!metroOpen())return say('Метро «'+st.n+'»','<em>Решётка опущена. Метро закрыто с половины первого ночи до половины шестого утра.</em>');
@@ -502,10 +502,81 @@ function metroQuick(st){const lines=st.L.map(l=>MLINE[l][1]).join(' и ');
    if(Math.random()<.45)say('Метро',`<em>${MANN[Math.floor(Math.random()*MANN.length)]}</em><br>Станция «${m.n}». Дорога заняла ${mins} минут.`);else toast(`Станция «${m.n}». Осторожно, двери закрываются. В пути: ${mins} мин.`)}})),{t:'Остаться наверху'}])}
 function metroMenu(st){const lines=st.L.map(l=>MLINE[l][1]).join(' и ');
  if(!metroOpen())return say('Метро «'+st.n+'»','<em>Решётка опущена. Метро закрыто с половины первого ночи до половины шестого утра.</em>');
- const ch=st.L.map(l=>({t:(st.L.length>1?MLINE[l][1]+' линия: ':'')+'спуститься на платформу (жетон — копейка)',f:()=>{if(!payCoin(1))return say('Метро','<em>Турникет не пускает без жетона. Нужна копейка.</em>');tone(520,.2,'sine',.05);ugEnter(st.n,l,'top');toast('Эскалатор везёт тебя вниз. Долго.')}}));
+ const ch=st.L.map(l=>({t:(st.L.length>1?MLINE[l][1]+' линия: ':'')+'спуститься на платформу (жетон — копейка)',f:()=>{if(!payCoin(1))return say('Метро','<em>Турникет не пускает без жетона. Нужна копейка.</em>');tone(520,.2,'sine',.05);ugEnter(st.n,l,'top');escStart('down');toast('Турникет мигает зелёной стрелкой. Впереди — эскалатор.')}}));
  if(METRO.some(m=>m!==st&&S.seen[m.id]))ch.push({t:'Не спускаться пешком — сразу доехать до знакомой станции…',f:()=>metroQuick(st)});
  ch.push({t:'Остаться наверху'});
  say('Метро «'+st.n+'»',`<em>${lines} линия.</em> Тяжёлые двери, тёплый ветер из вестибюля, запах креозота. Жетон — копейка. У тебя: ${S.coins}.`,ch)}
+/* ---------- Метро: реальные детали ---------- */
+// глубина станций (примерно, в метрах)
+const MDEPTH={'Площадь Ленина':67,'Чернышевская':70,'Площадь Восстания':58,'Владимирская':57,'Пушкинская':57,'Технологический институт':52,'Петроградская':50,'Горьковская':60,'Невский проспект':63,'Сенная площадь':60,'Горный институт':70,'Театральная':70,'Василеостровская':64,'Гостиный двор':54,'Маяковская':54,'Площадь Александра Невского':60,'Спасская':59,'Достоевская':62,'Лиговский проспект':61,'Чкаловская':50,'Спортивная':61,'Адмиралтейская':86,'Садовая':71,'Звенигородская':57,'Обводный канал':61};
+// облик станций: kind — pylon (пилонная), vault (односводчатая), lift (закрытого типа, с дверями в стене)
+const MDES={'Петроградская':{kind:'lift',floor:'#8e8a84',wall:'#b9b3a6'},'Василеостровская':{kind:'lift',floor:'#948b7f',wall:'#c4baa6'},'Гостиный двор':{kind:'lift',floor:'#8f8880',wall:'#bdb4a2'},'Маяковская':{kind:'lift',floor:'#8a8480',wall:'#c9c2b6',accent:'#b03030'},
+ 'Площадь Александра Невского':{lift4:true},'Чернышевская':{kind:'vault',floor:'#9a948a',wall:'#e2dccf'},
+ 'Площадь Восстания':{feat:'medal',pylon:'#d8c3b0',floor:'#8f877d'},'Пушкинская':{feat:'pushkin',pylon:'#e6e1d6',floor:'#9a948a'},'Технологический институт':{feat:'sci',pylon:'#cfc7b8',floor:'#8c8378'},
+ 'Адмиралтейская':{pylon:'#5b5650',floor:'#6f6962',accent:'#c8a24a'},'Владимирская':{pylon:'#ddd3c0'},'Невский проспект':{pylon:'#c9c3b8'},'Сенная площадь':{pylon:'#d2c8b4'},'Спортивная':{pylon:'#c6ccd0'},'Садовая':{pylon:'#cbbfa8'}};
+const SCI=[['1869','Менделеев'],['1895','Попов'],['1904','Павлов'],['1748','Ломоносов'],['1888','Циолковский'],['1918','Лебедев'],['1934','Семёнов'],['1896','Попов'],['1903','Цвет'],['1938','Капица']];
+function stDes(st,line){const d=Object.assign({kind:'pylon'},MDES[st]||{});if(d.lift4&&line===4)Object.assign(d,{kind:'lift',floor:'#8f8a84',wall:'#c2bba9'});return d}
+const dn=(st,line)=>st==='Площадь Александра Невского'?st+(line===4?'-2':'-1'):st;
+// направление поезда на каждом пути; «Технологический институт» — кросс-платформенная пересадка
+function trLD(side){if(UG.st==='Технологический институт')return side==='L'?[1,-1]:[2,-1];return[UG.line,side==='L'?1:-1]}
+const rushK=()=>{const h=H2();return(h>=7.5&&h<10)||(h>=17&&h<20)?2:(h>=22||h<6.5)?.5:1};
+function doorYs(){const out=[];for(let k=0;k<4;k++)for(const dy of[10,32,54,72])out.push(PY+8+k*85+dy);return out}
+
+/* Эскалатор: вид вдоль наклонного тоннеля с торшерами */
+function escStart(dir){const d=MDEPTH[UG.st]||60,fl=UG.st==='Адмиралтейская'?2:1,L=d*2/fl,dur=4+d*.13/fl;
+ const pax=[];let w=6+Math.random()*4;while(w<L+20){pax.push({lane:0,w0:w,o:escPax()});w+=3+Math.random()*(rushK()>1?3:7)}
+ for(let w2=0;w2<L*2.2;w2+=4+Math.random()*(rushK()>1?4:10))pax.push({lane:-1,w0:w2,o:escPax()});
+ const idle=Math.random()<.35;if(!idle)for(let w3=8;w3<L+20;w3+=6+Math.random()*10)pax.push({lane:1,w0:w3,o:escPax()});
+ UG.esc={dir,L,dur,v:L/dur,E:0,Wk:0,fl:1,fls:fl,pax,idle,depth:d,ann:0,annT:0};fade=1;tone(300,.25,'sine',.03)}
+function escPax(){const ty=FTW[Math.floor(Math.random()*FTW.length)],o=FT[ty].o();o.skin=o.skin||rpick(SKINS);o.seed=Math.random()*100;return o}
+const ESCANN=['Уважаемые пассажиры! Стойте справа, проходите слева.','Держитесь за поручень. Не ставьте вещи на ступени.','Не задерживайтесь при сходе с эскалатора.','Детей держите на руках или за руку.','Не бегите по эскалатору.','Вниманию пассажиров: утерянные вещи можно найти на станции «Сенная площадь». Утерянные дни — там же.'];
+function updEsc(dt){const E=UG.esc;let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
+ const walk=Math.hypot(mx,my)>.1||tRun.on||keys.ShiftLeft||keys.ShiftRight;P.moving=walk;if(walk)P.anim+=dt*9;
+ E.E+=E.v*dt;if(walk)E.Wk+=E.v*.8*dt;E.hx=(E.hx==null?.28:E.hx)+((walk?-.28:.28)-(E.hx==null?.28:E.hx))*Math.min(1,dt*5);
+ E.annT-=dt;if(E.annT<=0){E.annT=7;E.ann=(E.ann+1)%ESCANN.length;E.annIdx=Math.random()<.15?ESCANN.length-1:E.ann%(ESCANN.length-1)}
+ const pr=$('#prompt');pr.style.display='block';pr.textContent='E — сойти сразу · зажми W или ↑ — идти по левой стороне';
+ if(actQ){actQ=false;E.E=E.L}
+ if(E.E+E.Wk>=E.L){if(E.fl<E.fls){E.fl++;E.E=0;E.Wk=0;fade=1;toast('Промежуточный зал «Адмиралтейской». Второй эскалатор — ещё ниже.');return}
+  const mins=Math.max(2,Math.round(E.depth*2/.75/60));S.t+=mins;if(S.t>=1440){S.t-=1440;S.day++}lastH=Math.floor(S.t/60);
+  UG.esc=null;pr.style.display='none';fade=1;if(E.dir==='down'){UG.x=PW/2;UG.y=12;toast(`Ты на платформе «${dn(UG.st,UG.line)}». Спуск занял ${mins} мин.`)}else ugLeave()}}
+function renderEsc(t){const E=UG.esc,c=ctx,f=VH*.62,cx=VW/2,vy=VH*.36,F=2.4,camU=E.E+E.Wk-3.2,zEnd=E.L-camU;
+ const pj=(X,Y,z)=>[cx+X*f/z,vy+Y*f/z],zn=.7,zf=Math.min(zEnd,70);
+ // стены тоннеля: светлые у камеры, тёмные вдали
+ let g=c.createRadialGradient(cx,vy,0,cx,vy,Math.max(VW,VH)*.75);g.addColorStop(0,'#0c0b0a');g.addColorStop(.12,'#3a342b');g.addColorStop(.45,'#a89a80');g.addColorStop(1,'#d8ccb2');c.fillStyle=g;c.fillRect(0,0,VW,VH);
+ // рёбра тюбингов
+ const R=3.8;for(let w=Math.floor(camU/1.5)*1.5+60;w>camU+zn;w-=1.5){const z=w-camU;if(z>zf+8)continue;const a=Math.min(.5,6/z)*.6;c.strokeStyle=`rgba(60,48,34,${a})`;c.lineWidth=Math.max(.5,f/z*.08);
+  c.beginPath();let p=pj(-R,F,z);c.moveTo(p[0],p[1]);p=pj(-R,0,z);c.lineTo(p[0],p[1]);c.arc(cx,vy,R*f/z,Math.PI,0);p=pj(R,F,z);c.lineTo(p[0],p[1]);c.stroke()}
+ // ступени и балюстрады
+ const quad=(X1,Y1,X2,Y2,z1,z2,col)=>{const a=pj(X1,Y1,z1),b=pj(X2,Y2,z1),d=pj(X2,Y2,z2),e=pj(X1,Y1,z2);c.fillStyle=col;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(d[0],d[1]);c.lineTo(e[0],e[1]);c.closePath();c.fill()};
+ quad(-R,F,R,F,zn,zf,'#3b3630');
+ for(const lx of[-2.1,0,2.1]){quad(lx-.5,F,lx+.5,F,zn,zf,'#26231f');const mv=lx<0?-E.E:lx>0&&E.idle?0:E.E;
+  c.strokeStyle='rgba(170,165,150,.35)';c.lineWidth=1;c.beginPath();for(let k=Math.ceil((camU+zn-mv)/.4);;k++){const z=k*.4+mv-camU;if(z>Math.min(22,zf))break;if(z<zn)continue;const a=pj(lx-.5,F,z),b=pj(lx+.5,F,z);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])}c.stroke()}
+ for(const[X1,X2]of[[-3.3,-2.6],[-1.6,-.5],[.5,1.6],[2.6,3.3]]){const top=F-.95;quad(X1,top,X2,top,zn,zf,'#cbbf9f');
+  if(X1>0)quad(X1,F,X1,top,zn,zf,'#a3967a');else quad(X2,F,X2,top,zn,zf,'#a3967a');
+  c.strokeStyle='#141414';c.lineWidth=2;for(const X of[X1+.06,X2-.06]){const a=pj(X,top-.02,zn),b=pj(X,top-.02,zf);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}}
+ if(E.idle&&zEnd>4){const z=Math.max(zn+.3,4);const a=pj(1.6,F-.7,z),b=pj(2.6,F-.7,z);c.strokeStyle='#c0392b';c.lineWidth=f/z*.12;c.setLineDash([f/z*.15,f/z*.15]);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([])}
+ // нижний (или верхний) зал
+ if(zEnd<70){quad(-R,F,R,F,Math.max(zn,zEnd),zEnd+8,'#9a9184');const a=pj(-R,F,zEnd+8),b=pj(R,-R,zEnd+8);c.fillStyle='#cfc6b2';c.fillRect(a[0],b[1],b[0]-a[0],a[1]-b[1]);
+  const d1=pj(-1.4,F,zEnd+8),d2=pj(1.4,F-3,zEnd+8);const gl=c.createLinearGradient(0,d2[1],0,d1[1]);gl.addColorStop(0,'#fff1c8');gl.addColorStop(1,'#e8c98a');c.fillStyle=gl;c.fillRect(d1[0],d2[1],d2[0]-d1[0],d1[1]-d2[1]);
+  if(E.dir==='down'){const b1=pj(2.4,F,zEnd+1.2),b2=pj(3.5,F-2.2,zEnd+1.2);c.fillStyle='rgba(190,215,225,.45)';c.fillRect(b1[0],b2[1],b2[0]-b1[0],b1[1]-b2[1]);c.strokeStyle='#2a2a2a';c.lineWidth=2;c.strokeRect(b1[0],b2[1],b2[0]-b1[0],b1[1]-b2[1]);
+   const k=f/(zEnd+1.4)*.08,p=pj(2.95,F,zEnd+1.4);c.save();c.translate(p[0],p[1]);c.scale(k,k);human(0,-5,ESCDEZH,0,-1,1,false,null);c.restore()}
+  else for(let i=-2;i<=2;i++){const p1=pj(i*1.3-.35,F,zEnd+4),p2=pj(i*1.3+.35,F-1,zEnd+4);c.fillStyle='#8a8f96';c.fillRect(p1[0],p2[1],p2[0]-p1[0],p1[1]-p2[1]);c.fillStyle=i%2?'#3bd16f':'#3bd16f';c.fillRect(p1[0]+(p2[0]-p1[0])*.3,p2[1]+2,(p2[0]-p1[0])*.4,(p1[1]-p2[1])*.15)}}
+ // торшеры и люди, от дальних к ближним
+ const obj=[];for(let k=Math.ceil((camU+zn)/3);k*3-camU<zf;k++){const z=k*3-camU;for(const X of[-1.05,1.05])obj.push([z,()=>{const a=pj(X,F-.95,z),b=pj(X,F-2.05,z),r=f/z*.12;c.strokeStyle='#3b342a';c.lineWidth=Math.max(1,f/z*.05);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
+   const gg=c.createRadialGradient(b[0],b[1],0,b[0],b[1],r*5);gg.addColorStop(0,'rgba(255,225,160,.55)');gg.addColorStop(1,'rgba(255,225,160,0)');c.fillStyle=gg;c.fillRect(b[0]-r*5,b[1]-r*5,r*10,r*10);c.fillStyle='#fff3d2';c.fillRect(b[0]-r*.7,b[1]-r*1.8,r*1.4,r*2.2)}])}
+ for(const p of E.pax){const w=p.lane<0?p.w0-E.E:p.lane>0&&E.idle?-99:p.w0+E.E;if(p.lane>0&&E.idle)continue;const z=w-camU;if(z<zn+.4||z>zf)continue;const X=p.lane*2.1+(p.lane===0?.28:.2);
+  obj.push([z,()=>{const k=f/z*.08,q=pj(X,F,z);c.save();c.translate(q[0],q[1]);c.scale(k,k);human(0,-5,p.o,0,0,p.lane<0?1:-1,false,null);c.restore()}])}
+ obj.push([3.2,()=>{const k=f/3.2*.08,q=pj(E.hx==null?.28:E.hx,F,3.2);c.save();c.translate(q[0],q[1]);c.scale(k,k);human(0,-5,hero().o,P.anim,0,-1,P.moving,null);c.restore()}]);
+ obj.sort((a,b)=>b[0]-a[0]).forEach(o=>o[1]());
+ // туман вдали
+ const fa=Math.min(1,zEnd/30);g=c.createRadialGradient(cx,vy,0,cx,vy,VH*.3);g.addColorStop(0,`rgba(8,8,9,${.95*fa})`);g.addColorStop(1,'rgba(8,8,9,0)');c.fillStyle=g;c.fillRect(0,0,VW,VH);
+ // табло
+ const bx=Math.max(12,VW/2-230),by=14;c.fillStyle='rgba(14,16,19,.85)';c.fillRect(bx,by,460,58);c.fillStyle=MLINE[UG.line][0];c.fillRect(bx,by,6,58);c.textAlign='left';c.fillStyle='#ece4cf';c.font='16px Oranienbaum, Georgia, serif';
+ c.fillText((E.dir==='down'?'Эскалатор вниз · «':'Эскалатор наверх · «')+dn(UG.st,UG.line)+'»'+(E.fls>1?` · марш ${E.fl} из ${E.fls}`:''),bx+16,by+22);
+ c.fillStyle='#bfb8a6';c.font='12px "PT Sans",sans-serif';c.fillText(`Глубина около ${E.depth} м. `+ESCANN[E.annIdx||0],bx+16,by+42);
+ c.fillStyle='rgba(255,255,255,.1)';c.fillRect(bx,by+54,460,4);c.fillStyle=MLINE[UG.line][0];c.fillRect(bx,by+54,460*Math.min(1,((E.fl-1)*E.L+E.E+E.Wk)/(E.L*E.fls)),4);
+ if(fade>0){c.fillStyle=`rgba(10,10,12,${fade})`;c.fillRect(0,0,VW,VH)}}
+const ESCDEZH={h:1,w:1.05,coat:'#2a2a2e',len:1,legs:'#2a2a2e',hat:'officer',hatC:'#1c2420',hair:'bun',hairC:'#5a3e2a',skin:'#e8c4a2',seed:3};
 /* ---------- Подземка: платформы и поезда ---------- */
 const MLN={1:['Площадь Ленина','Чернышевская','Площадь Восстания','Владимирская','Пушкинская','Технологический институт'],
  2:['Петроградская','Горьковская','Невский проспект','Сенная площадь','Технологический институт'],
@@ -519,10 +590,10 @@ const UG={on:false,st:'',line:1,x:48,y:30,trains:[],pax:[],ride:null};
 const mNext=(line,st,d)=>{const L=MLN[line],i=L.indexOf(st);return L[i+d]||null};
 const mSurf=n=>METRO.find(m=>m.n===n);
 function mXfer(st,line){const g=MXFER.find(a=>a.includes(st))||[st];const out=[];g.forEach(n=>Object.keys(MLN).forEach(l=>{l=+l;if(MLN[l].includes(n)&&!(n===st&&l===line))out.push([n,l])}));return out}
-function newTrain(side,delay){return{side,st:'away',t:-(delay||0),dur:10+Math.random()*12,y:0,open:0}}
+function newTrain(side,delay){const r=rushK();return{side,st:'away',t:-(delay||0),dur:r>1?5+Math.random()*5:r<1?18+Math.random()*14:10+Math.random()*10,y:0,open:0,since:Math.random()*20}}
 function ugEnter(st,line,how){UG.on=true;UG.st=st;UG.line=line;UG.ride=null;UG.x=PW/2;UG.y=how==='edge'?PL/2:12;
  UG.trains=[newTrain('L',Math.random()*6),newTrain('R',3+Math.random()*8)];
- UG.pax=[];for(let i=0;i<7;i++)UG.pax.push(ugPax(true));fade=1}
+ UG.esc=null;UG.pax=[];const np=Math.round(7*rushK());for(let i=0;i<np;i++)UG.pax.push(ugPax(true));fade=1}
 function ugPax(any){const ty=FTW[Math.floor(Math.random()*FTW.length)],o=FT[ty].o();o.skin=o.skin||rpick(SKINS);
  return{x:28+Math.random()*(PW-56),y:any?40+Math.random()*(PL-80):8,tx:28+Math.random()*(PW-56),ty:40+Math.random()*(PL-80),o,ph:Math.random()*9,face:[0,1],wait:Math.random()*3,talk:Math.floor(Math.random()*MPAX.length)}}
 function ugLeave(){const m=mSurf(UG.st);UG.on=false;UG.ride=null;if(m){S.px=m.x;S.py=m.y+T*.6}fade=1;$('#prompt').style.display='none';toast('Ты поднимаешься на поверхность: «'+UG.st+'».')}
@@ -534,19 +605,21 @@ function trainY(tr){const stopY=PY+8,ease=k=>k*k*(3-2*k);
 function updUG(dt,h){
  if(!metroOpen()&&!UG.ride){ugLeave();say('Дежурная по станции','<em>Женщина в красной фуражке звонит в колокольчик.</em> Станция закрывается! Все наверх, граждане, все наверх. Метро откроется в половине шестого.');return}
  S.damp=clamp(S.damp-dt*1.2,0,100);
- for(const tr of UG.trains){tr.t+=dt;const nxt=mNext(UG.line,UG.st,tr.side==='L'?1:-1);
+ for(const tr of UG.trains){tr.t+=dt;tr.since=(tr.since||0)+dt;const[tl,td]=trLD(tr.side),nxt=mNext(tl,UG.st,td);
   if(tr.st==='away'&&tr.t>tr.dur){tr.st='arr';tr.t=0;tone(60,1.6,'sawtooth',.03,90)}
   else if(tr.st==='arr'&&tr.t>=4){tr.st='stop';tr.t=0;if(nxt){tr.open=1;tone(660,.15,'sine',.04)}else toast('Поезд дальше не идёт. Просьба выйти из вагонов.')}
-  else if(tr.st==='stop'){if(tr.t>9&&tr.open){tr.open=0;tone(880,.18,'sine',.05);setTimeout(()=>tone(660,.25,'sine',.05),220);if(Math.abs((tr.side==='L'?6:PW-6)-UG.x)<30)toast('Осторожно, двери закрываются!')}if(tr.t>10.5){tr.st='dep';tr.t=0}}
-  else if(tr.st==='dep'&&tr.t>=4){Object.assign(tr,newTrain(tr.side,0))}
+  else if(tr.st==='stop'){if(tr.t>9&&tr.open){tr.open=0;tone(880,.18,'sine',.05);setTimeout(()=>tone(660,.25,'sine',.05),220);if(Math.abs((tr.side==='L'?6:PW-6)-UG.x)<30)toast('Осторожно, двери закрываются!')}if(tr.t>10.5){tr.st='dep';tr.t=0;tr.since=0}}
+  else if(tr.st==='dep'&&tr.t>=4){Object.assign(tr,newTrain(tr.side,0),{since:tr.since})}
   tr.y=trainY(tr)}
+ if(UG.esc){updEsc(dt);return}
  if(UG.ride){actQ=false;$('#prompt').style.display='none';UG.ride.t+=dt;if(UG.ride.t>=UG.ride.dur)ugArrive();return}
  // движение
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1;const sp=runK?100:60;
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
  const free=(x,y)=>{if(y<-58||y>PL-6)return false;if(y<0)return x>32&&x<PW-32;if(x<5||x>PW-5)return false;
-   if((x>12&&x<26)||(x>PW-26&&x<PW-12)){const k=(y-PY)%(36+PG);if(y>PY&&y<PL-30&&k<36)return false}return true};
+   const D=stDes(UG.st,UG.line);if(D.kind==='pylon'&&((x>12&&x<26)||(x>PW-26&&x<PW-12))){const k=(y-PY)%(36+PG);if(y>PY&&y<PL-30&&k<36)return false}
+   if(D.feat==='pushkin'&&Math.abs(x-PW/2)<11&&y>PL-46&&y<PL-22)return false;return true};
  const nx=UG.x+mx*sp*dt,ny=UG.y+my*sp*dt;if(free(nx,UG.y))UG.x=nx;if(free(UG.x,ny))UG.y=ny;
  // пассажиры
  for(const p of UG.pax){p.wait-=dt;if(p.wait>0){p.mv=false;continue}const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);
@@ -555,45 +628,51 @@ function updUG(dt,h){
  for(const tr of UG.trains)if(tr.st==='stop'&&tr.open&&tr.t>1&&tr.t<1+dt*1.5){const k=Math.floor(Math.random()*UG.pax.length);UG.pax.splice(k,1);UG.pax.push(ugPax(false))}
  // взаимодействие
  const cand=[];
- if(UG.st!=='Театральная')cand.push({x:PW/2,y:-14,r:24,label:'подняться в город: «'+UG.st+'»',f:ugLeave});
+ if(UG.st!=='Театральная')cand.push({x:PW/2,y:-14,r:24,label:'подняться в город: «'+dn(UG.st,UG.line)+'»',f:()=>escStart('up')});
  else cand.push({x:PW/2,y:-14,r:24,label:'выход в город',f:()=>say('Театральная','<em>Наверху эскалатора — глухая стена, на ней афиша оперы, которую ещё не написали.</em> Выхода в город с этой станции нет. Поезжай дальше.')});
  mXfer(UG.st,UG.line).forEach(([n,l],i,a)=>cand.push({x:PW/2+(i-(a.length-1)/2)*30,y:PL-10,r:18,label:`переход на «${n}» (${MLINE[l][1]})`,f:()=>{ugEnter(n,l,'edge');UG.y=PL-24;toast(`Переход на станцию «${n}». ${MLINE[l][1]} линия.`)}}));
- for(const tr of UG.trains){if(tr.st!=='stop'||!tr.open)continue;const dir=tr.side==='L'?1:-1,nx2=mNext(UG.line,UG.st,dir);if(!nx2)continue;
-  const ex=tr.side==='L'?6:PW-6;if(Math.abs(UG.x-ex)<10&&UG.y>tr.y&&UG.y<tr.y+TRL)cand.push({x:UG.x,y:UG.y,r:99,label:'войти в поезд → «'+nx2+'»',f:()=>ugBoard(tr,dir)})}
+ const lift=stDes(UG.st,UG.line).kind==='lift';
+ for(const tr of UG.trains){if(tr.st!=='stop'||!tr.open)continue;const[tl,td]=trLD(tr.side),nx2=mNext(tl,UG.st,td);if(!nx2)continue;
+  const ex=tr.side==='L'?6:PW-6;if(lift&&!doorYs().some(d=>Math.abs(UG.y-d)<7))continue;if(Math.abs(UG.x-ex)<(lift?12:10)&&UG.y>tr.y&&UG.y<tr.y+TRL)cand.push({x:UG.x,y:UG.y,r:99,label:'войти в поезд → «'+dn(nx2,tl)+'»'+(tl!==UG.line?' ('+MLINE[tl][1]+')':''),f:()=>ugBoard(tr)})}
  for(const p of UG.pax)cand.push({x:p.x,y:p.y,label:'заговорить с пассажиром',f:()=>say('Пассажир',MPAX[p.talk])});
  let best=null;for(const c of cand){const d=Math.hypot(c.x-UG.x,c.y-UG.y);if(d<(c.r||22)&&(!best||d<best.d))best={...c,d}}
  const pr=$('#prompt');if(best){pr.style.display='block';pr.textContent='E — '+best.label}else pr.style.display='none';
  if(actQ&&best)best.f();actQ=false}
-function ugBoard(tr,dir){const to=mNext(UG.line,UG.st,dir);UG.ride={from:UG.st,to,dir,t:0,dur:5,ann:Math.random()<.4?MANN[Math.floor(Math.random()*MANN.length)]:'',side:tr.side};
+function ugBoard(tr){const[line,dir]=trLD(tr.side),to=mNext(line,UG.st,dir);UG.line=line;const xs=mXfer(to,line).map(([n,l])=>'«'+dn(n,l)+'»');
+ UG.ride={from:UG.st,to,dir,line,t:0,dur:5,xs,ann:Math.random()<.3?MANN[Math.floor(Math.random()*MANN.length)]:'',side:tr.side};
  tr.open=0;tone(880,.18,'sine',.05);setTimeout(()=>tone(660,.25,'sine',.05),220);$('#prompt').style.display='none'}
-function ugArrive(){const r=UG.ride;const mins=3;S.t+=mins;if(S.t>=1440){S.t-=1440;S.day++}lastH=Math.floor(S.t/60);
+function ugArrive(){const r=UG.ride;r.side=r.dir>0?'L':'R';const a=mSurf(r.from),b=mSurf(r.to);const mins=a&&b?Math.max(2,Math.round(Math.hypot(a.x-b.x,a.y-b.y)/T*37/660+1)):3;UG.line=r.line;S.t+=mins;if(S.t>=1440){S.t-=1440;S.day++}lastH=Math.floor(S.t/60);
  UG.st=r.to;UG.trains=[newTrain('L',4+Math.random()*6),newTrain('R',4+Math.random()*6)];const tr=UG.trains[r.side==='L'?0:1];tr.st='stop';tr.t=0;tr.open=1;tr.y=trainY(tr);
- UG.pax=[];for(let i=0;i<7;i++)UG.pax.push(ugPax(true));UG.x=r.side==='L'?8:PW-8;UG.y=PL/2;UG.ride=null;
- const nxt=mNext(UG.line,UG.st,r.dir);const xs=mXfer(UG.st,UG.line).map(([n,l])=>`«${n}» (${MLINE[l][1]})`);
- say('Станция «'+UG.st+'»',`<em>Поезд тормозит, двери открываются.</em> Станция «${UG.st}».`+(xs.length?` Переход на ${xs.join(', ')}.`:'')+(nxt?'':' <em>Конечная в этом городе: дальше тоннель уходит в туман.</em>'),
-  [{t:'Выйти на платформу',f:()=>{}},...(nxt?[{t:'Ехать дальше → «'+nxt+'»',f:()=>ugBoard(tr,r.dir)}]:[])])}
+ UG.pax=[];const np=Math.round(7*rushK());for(let i=0;i<np;i++)UG.pax.push(ugPax(true));UG.x=r.side==='L'?8:PW-8;UG.y=PL/2;UG.ride=null;
+ const nxt=mNext(UG.line,UG.st,r.dir);const xs=mXfer(UG.st,UG.line).map(([n,l])=>`«${dn(n,l)}» (${MLINE[l][1]})`);
+ say('Станция «'+dn(UG.st,UG.line)+'»',`<em>Поезд тормозит, двери открываются.</em> «Станция „${dn(UG.st,UG.line)}“.`+(xs.length?` Переход на ${xs.join(', ')}.`:'')+` Уважаемые пассажиры, при выходе из поезда не забывайте свои вещи». В пути ${mins} мин.`+(nxt?'':' <em>Конечная в этом городе: дальше тоннель уходит в туман.</em>'),
+  [{t:'Выйти на платформу',f:()=>{}},...(nxt?[{t:'Ехать дальше → «'+dn(nxt,UG.line)+'»',f:()=>ugBoard(tr)}]:[])])}
 /* рисование подземки */
 function renderUG(t){const zoom=Z*1.15;const rideOn=!!UG.ride;
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0e1013';ctx.fillRect(0,0,VW,VH);
+ if(UG.esc)return renderEsc(t);
  if(rideOn)return renderRide(t);
  const cx=PW/2-VW/zoom/2,cy=UG.y-VH/zoom/2;
- ctx.setTransform(DPR*zoom,0,0,DPR*zoom,-cx*DPR*zoom,-cy*DPR*zoom);const c=ctx,col=MLINE[UG.line][0];
+ ctx.setTransform(DPR*zoom,0,0,DPR*zoom,-cx*DPR*zoom,-cy*DPR*zoom);const c=ctx,col=MLINE[UG.line][0],D=stDes(UG.st,UG.line),SN=dn(UG.st,UG.line);
  const y0=cy-20,y1=cy+VH/zoom+20;
  // стены тоннелей
  for(const[sx,dir]of[[-60,-1],[PW+60,1]]){c.fillStyle='#2b2d31';c.fillRect(dir<0?sx-400:sx,y0,400,y1-y0);
   c.fillStyle='#c9c2b4';c.fillRect(dir<0?sx-14:sx,Math.max(y0,-10),14,Math.min(y1,PL+20)-Math.max(y0,-10));
   c.fillStyle='rgba(0,0,0,.12)';for(let y=-10;y<PL+20;y+=10)if(y>y0&&y<y1)c.fillRect(dir<0?sx-14:sx,y,14,1);
   c.save();c.translate(dir<0?sx-7:sx+7,0);c.rotate(dir<0?-Math.PI/2:Math.PI/2);c.fillStyle='#1e2a3a';c.font='bold 8px "PT Sans",sans-serif';c.textAlign='center';
-  for(let y=60;y<PL;y+=150)c.fillText(UG.st.toUpperCase(),dir<0?-y:y,3);c.restore()}
+  for(let y=60;y<PL;y+=150)c.fillText(SN.toUpperCase(),dir<0?-y:y,3);c.restore()}
  // пути
  for(const sx of[-56,PW+4]){c.fillStyle='#24211e';c.fillRect(sx,y0,52,y1-y0);c.fillStyle='#3d342b';for(let y=Math.floor(y0/9)*9;y<y1;y+=9)c.fillRect(sx+8,y,36,4);
   c.fillStyle='#8a9098';c.fillRect(sx+14,y0,2,y1-y0);c.fillRect(sx+36,y0,2,y1-y0);c.fillStyle='#5a5148';c.fillRect(sx+(sx<0?3:45),y0,3,y1-y0)}
  // платформа
- c.fillStyle='#958d82';c.fillRect(0,-4,PW,PL+4);c.strokeStyle='rgba(0,0,0,.10)';c.lineWidth=.6;c.beginPath();for(let x=0;x<=PW;x+=12){c.moveTo(x,-4);c.lineTo(x,PL)}for(let y=0;y<PL;y+=12){c.moveTo(0,y);c.lineTo(PW,y)}c.stroke();
+ c.fillStyle=D.floor||'#958d82';c.fillRect(0,-4,PW,PL+4);c.strokeStyle='rgba(0,0,0,.10)';c.lineWidth=.6;c.beginPath();for(let x=0;x<=PW;x+=12){c.moveTo(x,-4);c.lineTo(x,PL)}for(let y=0;y<PL;y+=12){c.moveTo(0,y);c.lineTo(PW,y)}c.stroke();
  c.fillStyle='#d9d3c6';c.fillRect(0,-4,4,PL+4);c.fillRect(PW-4,-4,4,PL+4);c.fillStyle='#c8a24a';c.fillRect(4,-4,1,PL+4);c.fillRect(PW-5,-4,1,PL+4);
- c.fillStyle='#a49b8e';c.fillRect(26,-4,PW-52,PL+4);  // центральный зал
- // пилоны
- for(const px of[12,PW-26])for(let y=PY;y<PL-30;y+=36+PG){c.fillStyle='rgba(0,0,0,.25)';c.fillRect(px+2,y+3,14,36);c.fillStyle='#d6cfbf';c.fillRect(px,y,14,36);c.fillStyle='#e8e2d4';c.fillRect(px,y,14,2);c.fillStyle=col;c.fillRect(px+3,y+8,8,1.5)}
+ if(D.kind==='pylon'){c.fillStyle=shade(D.floor||'#958d82',1.1);c.fillRect(26,-4,PW-52,PL+4);  // центральный зал
+  let n=0;for(const px of[12,PW-26])for(let y=PY;y<PL-30;y+=36+PG){const pc=D.pylon||'#d6cfbf';c.fillStyle='rgba(0,0,0,.25)';c.fillRect(px+2,y+3,14,36);c.fillStyle=pc;c.fillRect(px,y,14,36);c.fillStyle=shade(pc,1.08);c.fillRect(px,y,14,2);c.fillStyle=D.accent||col;c.fillRect(px+3,y+8,8,1.5);
+   if(D.feat==='medal'){c.fillStyle='#8a6a32';c.beginPath();c.arc(px+7,y+20,4.2,0,7);c.fill();c.fillStyle='#c39a4e';c.beginPath();c.arc(px+6.4,y+19.4,3.2,0,7);c.fill();c.fillStyle='rgba(80,56,20,.7)';c.fillRect(px+5,y+18,3,3)}
+   if(D.feat==='sci'){const q=SCI[n++%SCI.length];c.save();c.translate(px+7,y+18);c.rotate(-Math.PI/2);c.fillStyle='#7a2020';c.font='bold 4px "PT Sans",sans-serif';c.textAlign='center';c.fillText(q[0],0,-1);c.fillStyle='#3a2e22';c.font='3px "PT Sans",sans-serif';c.fillText(q[1],0,3);c.restore()}}}
+ else if(D.kind==='vault'){c.fillStyle=D.wall||'#e2dccf';c.globalAlpha=.25;for(let y=-4;y<PL;y+=24)c.fillRect(0,y,PW,2);c.globalAlpha=1;c.fillStyle='rgba(0,0,0,.08)';c.fillRect(PW/2-8,-4,16,PL+4)}
+ else{c.fillStyle='rgba(255,255,255,.06)';for(let y=-4;y<PL;y+=24)c.fillRect(6,y,PW-12,12)}
  // люстры и скамейки
  for(let y=PY+18;y<PL-30;y+=(36+PG)*2){const gr=c.createRadialGradient(PW/2,y,0,PW/2,y,30);gr.addColorStop(0,'rgba(255,230,170,.30)');gr.addColorStop(1,'rgba(255,230,170,0)');c.fillStyle=gr;c.fillRect(PW/2-30,y-30,60,60);
   c.fillStyle='#e9d9a8';c.beginPath();c.arc(PW/2,y,3,0,7);c.fill();c.fillStyle='#5a4632';c.fillRect(PW/2-14,y+(36+PG)-6,28,5);c.fillStyle='#3a2e22';c.fillRect(PW/2-14,y+(36+PG)-1,28,1.5)}
@@ -601,14 +680,17 @@ function renderUG(t){const zoom=Z*1.15;const rideOn=!!UG.ride;
  c.fillStyle='#3a3630';c.fillRect(30,-64,PW-60,62);for(let i=0;i<3;i++){const ex=33+i*11;c.fillStyle='#1c1b1a';c.fillRect(ex,-62,9,58);c.fillStyle='#4a4640';for(let y=-62+((t/60)%5)*(i===1?-1:1);y<-4;y+=5)if(y>-62)c.fillRect(ex,y,9,1)}
  c.fillStyle='#b9a77a';for(const ex of[31,43,54,PW-31])c.fillRect(ex,-64,1.5,60);
  for(const ex of[31,PW-31])for(let y=-58;y<-6;y+=14){c.fillStyle='rgba(255,220,150,.5)';c.beginPath();c.arc(ex,y,2.2,0,7);c.fill()}
- c.fillStyle='#c0392b';c.beginPath();c.arc(PW/2,-70,6,0,7);c.fill();c.fillStyle='#fff';c.font='bold 8px "PT Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('М',PW/2,-69.6);
+ c.fillStyle='#f4f2ec';c.beginPath();c.arc(PW/2,-70,6,0,7);c.fill();c.strokeStyle='#1d5bb8';c.lineWidth=1;c.stroke();c.fillStyle='#1d5bb8';c.font='bold 8px "PT Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('М',PW/2,-69.6);
  c.fillStyle='#e9e3d6';c.font='6px "PT Sans",sans-serif';c.fillText(UG.st==='Театральная'?'выхода нет':'выход в город',PW/2,-80);c.textBaseline='alphabetic';
  // торец: панно и переходы
- c.fillStyle='#bdb5a5';c.fillRect(0,PL,PW,26);c.fillStyle='#d8c58a';c.fillRect(6,PL+4,PW-12,16);c.fillStyle='#3a2e22';c.font='bold 7px "PT Sans",sans-serif';c.textAlign='center';c.fillText(UG.st,PW/2,PL+15);
+ c.fillStyle='#bdb5a5';c.fillRect(0,PL,PW,26);c.fillStyle='#d8c58a';c.fillRect(6,PL+4,PW-12,16);c.fillStyle='#3a2e22';c.font='bold 7px "PT Sans",sans-serif';c.textAlign='center';c.fillText(SN,PW/2,PL+15);
+ if(D.feat==='pushkin'){const sx=PW/2,sy=PL-34;c.fillStyle='rgba(0,0,0,.25)';c.fillRect(sx-9,sy-6,20,16);c.fillStyle='#8c8478';c.fillRect(sx-10,sy-8,20,16);c.fillStyle='#ece8de';c.fillRect(sx-7,sy-6,14,9);c.beginPath();c.ellipse(sx,sy-8,5,3.4,0,0,7);c.fill();c.beginPath();c.arc(sx,sy-12,2.6,0,7);c.fill();c.fillStyle='#d8d3c6';c.fillRect(sx-7,sy-1,14,2);c.fillStyle='#ece8de';c.fillRect(sx+3,sy-6,6,2)}
+ for(const[sd,x]of[['L',-30],['R',PW+30]]){const tr=UG.trains.find(q=>q.side===sd),sec=Math.floor((tr?tr.since:0)*8),hh=Math.floor(S.t/60)%24,mm=Math.floor(S.t%60);c.fillStyle='#111';c.fillRect(x-15,-30,30,16);c.fillStyle='#ff3b2f';c.font='bold 6px "Courier New",monospace';c.textAlign='center';
+  c.fillText(String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),x,-23.5);c.fillText(String(Math.floor(sec/60)%100).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'),x,-16.5)}
  mXfer(UG.st,UG.line).forEach(([n,l],i,a)=>{const x=PW/2+(i-(a.length-1)/2)*30;c.fillStyle='#1c1b1a';c.fillRect(x-9,PL-8,18,8);c.fillStyle=MLINE[l][0];c.fillRect(x-9,PL-11,18,3)});
  // указатели направлений
  c.font='6px "PT Sans",sans-serif';c.textAlign='center';
- for(const[side,dir]of[['L',1],['R',-1]]){const n=mNext(UG.line,UG.st,dir);const x=side==='L'?19:PW-19;c.fillStyle='#1e2a3a';c.fillRect(x-11,PY-14,22,9);c.fillStyle='#fff';c.fillText(n?(dir>0?'↓':'↑'):'×',x,PY-7.5);
+ for(const[side]of[['L'],['R']]){const[tl,dir]=trLD(side),n0=mNext(tl,UG.st,dir),n=n0&&dn(n0,tl);const x=side==='L'?19:PW-19;c.fillStyle='#1e2a3a';c.fillRect(x-11,PY-14,22,9);c.fillStyle='#fff';c.fillText(n?(dir>0?'↓':'↑'):'×',x,PY-7.5);
   c.save();c.translate(side==='L'?-30:PW+30,PL/2);c.rotate(-Math.PI/2);c.fillStyle='rgba(240,236,226,.55)';c.font='7px "PT Sans",sans-serif';c.fillText(n?'к «'+n+'»':'посадки нет',0,0);c.restore()}
  // поезда
  for(const tr of UG.trains){if(Math.abs(tr.y)>5000)continue;const sx=tr.side==='L'?-52:PW+8;for(let k=0;k<4;k++){const y=tr.y+k*85;
@@ -618,6 +700,9 @@ function renderUG(t){const zoom=Z*1.15;const rideOn=!!UG.ride;
    const de=tr.side==='L'?sx+44:sx-2;for(const dy of[10,32,54,72]){c.fillStyle=tr.open?'#14161a':'#2f3d50';c.fillRect(de-1,y+dy-6,3,tr.open?11:10);if(tr.open){c.fillStyle='rgba(255,235,190,.35)';c.fillRect(tr.side==='L'?de+2:de-8,y+dy-6,8,11)}}
    if(k===0||k===3){const fy=tr.side==='L'?(k===3?y+80:null):(k===0?y:null);if(fy!=null){c.fillStyle='#2b3a4d';c.fillRect(sx,fy-(tr.side==='L'?6:0),44,6);const hy=tr.side==='L'?fy+2:fy-2;
      const gr=c.createRadialGradient(sx+22,hy,0,sx+22,hy,40);gr.addColorStop(0,'rgba(255,245,210,.45)');gr.addColorStop(1,'rgba(255,245,210,0)');c.fillStyle=gr;c.fillRect(sx-18,hy-40,80,80);c.fillStyle='#fff8dc';c.fillRect(sx+8,hy-1,5,2);c.fillRect(sx+31,hy-1,5,2)}}}}
+ if(D.kind==='lift'){c.fillStyle='rgba(12,13,16,.78)';c.fillRect(-60,y0,60,y1-y0);c.fillRect(PW,y0,60,y1-y0);
+  for(const[sd,wx]of[['L',0],['R',PW-6]]){const tr=UG.trains.find(q=>q.side===sd),op=tr&&tr.st==='stop'&&tr.open?Math.min(1,tr.t/1.2):0;c.fillStyle=D.wall||'#c2bba9';c.fillRect(wx,-4,6,PL+4);
+   for(const d of doorYs()){c.fillStyle='#1a1c20';c.fillRect(wx,d-6,6,12);if(op>0){c.fillStyle='rgba(255,235,190,.5)';c.fillRect(wx+(sd==='L'?0:2),d-6+6*op*.0,4,12)}c.fillStyle='#8a929c';c.fillRect(wx+.5,d-6,5,6*(1-op));c.fillRect(wx+.5,d+6*op,5,6*(1-op));c.fillStyle='#d6312b';c.fillRect(wx+1,d-7.5,4,1)}}}
  // порталы тоннелей
  for(const sx of[-60,PW]){let gr=c.createLinearGradient(0,-40,0,-140);gr.addColorStop(0,'rgba(8,9,11,0)');gr.addColorStop(1,'rgba(8,9,11,1)');c.fillStyle=gr;c.fillRect(sx,-140,60,100);c.fillStyle='#08090b';c.fillRect(sx,-2000,60,1860);
   gr=c.createLinearGradient(0,PL+20,0,PL+120);gr.addColorStop(0,'rgba(8,9,11,0)');gr.addColorStop(1,'rgba(8,9,11,1)');c.fillStyle=gr;c.fillRect(sx,PL+20,60,100);c.fillStyle='#08090b';c.fillRect(sx,PL+120,60,2000)}
@@ -627,8 +712,12 @@ function renderUG(t){const zoom=Z*1.15;const rideOn=!!UG.ride;
  ctx.setTransform(DPR,0,0,DPR,0,0);
  const vg=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VH);
  {const bx=Math.max(12,VW-372),by=VH-56;ctx.fillStyle='rgba(14,16,19,.85)';ctx.fillRect(bx,by,360,40);ctx.fillStyle=col;ctx.fillRect(bx,by,6,40);
- ctx.fillStyle='#ece4cf';ctx.font='17px Oranienbaum, Georgia, serif';ctx.textAlign='left';ctx.fillText('«'+UG.st+'»',bx+16,by+18);ctx.fillStyle='#bfb8a6';ctx.font='12px "PT Sans",sans-serif';ctx.fillText(MLINE[UG.line][1]+' линия',bx+16,by+33)}
+ ctx.fillStyle='#ece4cf';ctx.font='17px Oranienbaum, Georgia, serif';ctx.textAlign='left';ctx.fillText('«'+SN+'»'+(D.kind==='lift'?' · станция закрытого типа':D.kind==='vault'?' · односводчатая':''),bx+16,by+18);ctx.fillStyle='#bfb8a6';ctx.font='12px "PT Sans",sans-serif';ctx.fillText(MLINE[UG.line][1]+' линия',bx+16,by+33)}
  if(fade>0){ctx.fillStyle=`rgba(10,10,12,${fade})`;ctx.fillRect(0,0,VW,VH)}}
+function mDiagram(r,cx,y,s){const L=MLN[r.line],c=ctx,w=Math.min(VW-80,360*s,L.length*80*s),x0=cx-w/2,st=w/(L.length-1||1),col=MLINE[r.line][0];
+ c.fillStyle='rgba(240,236,226,.92)';c.fillRect(x0-30*s,y-14*s,w+60*s,34*s);c.fillStyle=col;c.fillRect(x0,y-1.5*s,w,3*s);c.textAlign='center';
+ L.forEach((n,i)=>{const x=x0+i*st,cur=n===r.from,nx=n===r.to,xf=mXfer(n,r.line).length;c.fillStyle=nx?'#ffb347':cur?'#222':'#fff';c.beginPath();c.arc(x,y,(nx?4:3)*s,0,7);c.fill();c.strokeStyle=col;c.lineWidth=1.5*s;c.stroke();
+  if(xf){c.strokeStyle='#555';c.lineWidth=1*s;c.beginPath();c.arc(x,y,5.5*s,0,7);c.stroke()}c.fillStyle=nx?'#b0501a':'#2a2a2a';c.font=`${(nx?7.5:6.5)*s}px "PT Sans",sans-serif`;c.fillText(dn(n,r.line),x,y+12*s)})}
 function renderRide(t){const r=UG.ride,c=ctx,k=r.t/r.dur,cxm=VW/2,cym=VH/2,s=Math.min(VW/520,VH/360);const sway=Math.sin(t/180)*2*s;
  c.fillStyle='#0a0b0d';c.fillRect(0,0,VW,VH);
  // окна с тоннелем
@@ -638,13 +727,14 @@ function renderRide(t){const r=UG.ride,c=ctx,k=r.t/r.dur,cxm=VW/2,cym=VH/2,s=Mat
  // вагон
  c.fillStyle='#b9b2a3';c.fillRect(0,cym-30*s+sway,VW,4*s);c.fillStyle='#6c7a5a';c.fillRect(0,cym+20*s+sway,VW,40*s);c.fillStyle='#5a6648';for(let x=0;x<VW;x+=60*s)c.fillRect(x,cym+20*s+sway,2*s,40*s);
  c.fillStyle='#c8c3b8';c.fillRect(0,cym-150*s+sway,VW,6*s);for(let x=20*s;x<VW;x+=48*s){c.fillStyle='#d0cbc0';c.fillRect(x,cym-144*s+sway,3*s,24*s);c.beginPath();c.arc(x+1.5*s,cym-118*s+sway,6*s,0,7);c.strokeStyle='#d0cbc0';c.lineWidth=2*s;c.stroke()}
- c.fillStyle='#2e3238';c.fillRect(cxm-40*s,cym-130*s+sway,80*s,16*s);c.fillStyle='#ffb347';c.font=`${10*s}px "PT Sans",sans-serif`;c.textAlign='center';c.fillText('→ '+r.to,cxm,cym-118*s+sway);
+ c.fillStyle='#2e3238';c.fillRect(cxm-40*s,cym-130*s+sway,80*s,16*s);c.fillStyle='#ffb347';c.font=`${10*s}px "PT Sans",sans-serif`;c.textAlign='center';c.fillText('→ '+dn(r.to,r.line),cxm,cym-118*s+sway);
+ mDiagram(r,cxm,cym-88*s+sway,s);c.fillStyle='rgba(30,30,30,.55)';c.font=`bold ${6*s}px "PT Sans",sans-serif`;c.fillText('НЕ ПРИСЛОНЯТЬСЯ',cxm,cym+6*s+sway);
  // пассажиры сидят
  if(!r.seated){r.seated=[];for(let i=0;i<5;i++){const ty=FTW[Math.floor(Math.random()*FTW.length)],o=FT[ty].o();o.skin=o.skin||rpick(SKINS);r.seated.push(o)}}
  c.save();c.translate(0,sway);c.scale(4.2*s,4.2*s);r.seated.forEach((o,i)=>{if(i===2)return;human((VW/(4.2*s))*(i+.5)/5,(cym+28*s)/(4.2*s),o,0,0,1,false,null)});
  human((VW/(4.2*s))*2.5/5,(cym+34*s)/(4.2*s),hero().o,0,0,-1,false,null);c.restore();
  c.fillStyle='rgba(14,16,19,.88)';c.fillRect(cxm-260,VH-120,520,r.ann?84:52);c.fillStyle='#ece4cf';c.font='16px "PT Sans",sans-serif';c.textAlign='center';
- c.fillText(`Следующая станция — «${r.to}»`,cxm,VH-90);if(r.ann){c.font='italic 13px "PT Sans",sans-serif';c.fillStyle='#bfb8a6';const w=r.ann.length>70?[r.ann.slice(0,r.ann.lastIndexOf(' ',70)),r.ann.slice(r.ann.lastIndexOf(' ',70)+1)]:[r.ann];w.forEach((l,i)=>c.fillText(l,cxm,VH-66+i*17))}
+ c.fillText(`«Осторожно, двери закрываются! Следующая станция — „${dn(r.to,r.line)}“»`+(r.xs&&r.xs.length?' · переход на '+r.xs.join(', '):''),cxm,VH-90);if(r.ann){c.font='italic 13px "PT Sans",sans-serif';c.fillStyle='#bfb8a6';const w=r.ann.length>70?[r.ann.slice(0,r.ann.lastIndexOf(' ',70)),r.ann.slice(r.ann.lastIndexOf(' ',70)+1)]:[r.ann];w.forEach((l,i)=>c.fillText(l,cxm,VH-66+i*17))}
  c.fillStyle='rgba(255,255,255,.08)';c.fillRect(0,VH-8,VW*k,8)}
 /* ---------- Наземный транспорт ---------- */
 const VK={tram:{n:'Трамвай',len:46,w:13,body:'#b5302a',roof:'#d9d4ca',sp:40,stop:'Т',fare:1},trol:{n:'Троллейбус',len:34,w:12,body:'#2f5d8a',roof:'#cfd3d6',sp:44,stop:'Тб',fare:1},bus:{n:'Автобус',len:32,w:12,body:'#3f7a46',roof:'#d4d8cf',sp:48,stop:'А',fare:1}};
