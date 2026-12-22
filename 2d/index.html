@@ -557,7 +557,7 @@ function accOpen(){paused=true;const o=$('#accov'),c=$('#accc');o.hidden=false;
   $('#accF').onsubmit=async e=>{e.preventDefault();const n=$('#accN').value.trim().replace(/\s+/g,' ');
    if(n.length<2){$('#accE').textContent='Имя — от 2 до 20 символов.';return}
    if(/dev\s*mode|admin|админ|модератор/i.test(n)){$('#accE').textContent='Это имя зарезервировано.';return}
-   if(ACC.busy)return;ACC.busy=true;try{await ACC.db.doc(accP('profile')).set({nick:n,created:Date.now()});ACC.nick=n;ACC.state='in';accBtn();await accPush(true);toast('Аккаунт «'+n+'» создан. Прогресс сохраняется в облаке.');accOpen()}catch(x){$('#accE').textContent='Не получилось сохранить. Попробуй ещё раз.'}ACC.busy=false};
+   if(ACC.busy)return;ACC.busy=true;try{await ACC.db.doc(accP('profile')).set({nick:n,created:Date.now()});ACC.nick=n;ACC.state='in';accBtn();await accPush(true);toast('Аккаунт «'+n+'» создан. Прогресс сохраняется в облаке.');accOpen()}catch(x){$('#accE').textContent='Не получилось сохранить. Если игрой с тобой поделились только для просмотра, аккаунт создать нельзя: попроси владельца дать доступ с правом взаимодействия.'}ACC.busy=false};
   setTimeout(()=>$('#accN')&&$('#accN').focus(),50)}
  else{const ends=Object.keys(endSeen()).length;
   c.innerHTML=`<h2 style="font-size:30px">${escH(ACC.nick)}${ACC.dev?' <span style="color:var(--gold);font-size:18px">★ администратор</span>':''}</h2>
