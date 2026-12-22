@@ -18,6 +18,7 @@ header h1{font:400 30px/1.05 Oranienbaum,Georgia,serif;margin:0;color:var(--gold
 header p{margin:0;color:var(--mute);font-size:14px;flex:1}
 header button,.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
 header button:hover,.btn:hover{border-color:var(--gold)}
+#bAcc.devb{border-color:var(--gold);color:var(--gold)}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #stage{position:relative;flex:1;overflow:hidden;background:#0b1118}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -89,6 +90,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <button id="bMap" type="button">Карта · M</button>
   <button id="bJour" type="button">Журнал · J</button>
   <button id="bStyle" type="button">Стиль · K</button>
+  <button id="bAcc" type="button">Аккаунт</button>
 </header>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -119,6 +121,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
     </div>
   </div>
   <div class="ov" id="heroov" hidden><div class="card" style="max-width:1040px"><h2 style="font-size:32px">Кто ты?</h2><p class="keys">Четверо приехали в Петербург разными дорогами, а попали в петлю одинаково. Остальные трое будут бродить по городу — поговори с ними.</p><div id="hstyle" class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"></div><div id="hlist"></div><div class="row"><button class="btn" id="bHback" type="button">Назад</button></div></div></div>
+  <div class="ov" id="accov" hidden><div class="card" id="accc" style="max-width:560px"></div></div>
   <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><canvas id="mapc"></canvas><p class="keys" style="margin-top:8px">Тёмное — ещё не исхожено. Золотая точка — ты. M или Esc — закрыть.</p></div></div>
   <div class="ov" id="jourov" hidden><div class="card" id="jour"></div></div>
   <div class="ov" id="endov" hidden><div class="card" id="endc"></div></div>
@@ -316,7 +319,7 @@ let S;
 const SAVE='petlya-save-v2';
 function fresh(hk){hk=HEROES[hk]?hk:'timur';const[sx,sy]=nearWalk(...PTI('start'));return{hero:hk,co:{},t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:hk==='semyon'?5:2,arts:{},items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0,set:pickSet(),era:0}}
 let disc=new Uint8Array((W/4)*(H/4));
-function save(){try{S.disc=Array.from(disc).join('');localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function save(){try{S.disc=Array.from(disc).join('');S.savedAt=Date.now();localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}if(typeof accPush==='function')accPush()}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);if(!s.set)S.set=AK0.slice();S.co=S.co||{};S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));return true}}catch(e){}return false}
 
 /* ---------- Персонажи ---------- */
@@ -521,11 +524,77 @@ function ending(k){FIN.on=false;paused=true;save();const E={
  if(k==='drown'){$('#bAgain').textContent='Снова к пушке — бежать ещё раз';$('#bAgain').onclick=()=>{$('#endov').hidden=true;const[gx,gy]=ptC('gun');S.px=gx;S.py=gy+T;S.damp=20;paused=false;finChoose()}}
  if(k==='loop'){$('#bAgain').textContent='Проснуться у Всадника';$('#bAgain').onclick=()=>{$('#endov').hidden=true;const keep=S.lore,seenL=S.seen,hk=S.hero,era=S.era;startNew(hk);S.lore=keep;S.seen=seenL;S.era=era;S.f.memory=1;toast('Петля замкнулась. Ты помнишь всё, что узнал.')}}}
 
+/* ---------- Аккаунты (хранилище claude.ai) ---------- */
+// Вход — это вход в claude.ai: пароль не нужен. Профиль и облачное сохранение лежат в личной папке игрока,
+// их не видит никто, даже владелец. Аккаунт DevMode закреплён за владельцем игры (документ roles/devmode).
+const ACC={db:null,user:null,id:null,nick:'',dev:false,state:'local',busy:false,cloud:null};
+const accP=n=>'data/users/'+ACC.id+'/'+n;
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function accInit(){accBtn();
+ if(!window.claude||!window.claude.use){ACC.state='local';return accBtn()}
+ ACC.state='wait';accBtn();
+ let db=null,user=null;try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){}
+ if(!db||!user){ACC.state='local';return accBtn()}
+ ACC.db=db;ACC.user=user;
+ try{ACC.id=await user.id()}catch(e){}
+ if(!ACC.id){ACC.state='local';return accBtn()}
+ let dev=false;try{const r=await db.doc('roles/devmode').get();if(r.exists)dev=(r.data().ids||[]).includes(ACC.id)}catch(e){}
+ if(!dev){try{dev=!!(await user.isOwner())}catch(e){}}
+ ACC.dev=dev;
+ try{const p=await db.doc(accP('profile')).get();if(p.exists)ACC.nick=p.data().nick||''}catch(e){}
+ if(dev)ACC.nick='DevMode';
+ ACC.state=ACC.nick?'in':'new';accBtn();
+ if(dev){try{const p=await db.doc(accP('profile')).get();if(!p.exists||p.data().nick!=='DevMode')await db.doc(accP('profile')).set({nick:'DevMode',created:p.exists?p.data().created||Date.now():Date.now(),dev:true})}catch(e){}}
+ if(ACC.state==='in')accPull()}
+function accBtn(){const b=$('#bAcc');if(!b)return;
+ b.textContent=ACC.state==='in'?(ACC.dev?'DevMode ★':ACC.nick):ACC.state==='new'?'Создать аккаунт':ACC.state==='wait'?'Аккаунт…':'Аккаунт';
+ b.classList.toggle('devb',ACC.dev)}
+function accOpen(){paused=true;const o=$('#accov'),c=$('#accc');o.hidden=false;
+ if(ACC.state==='local'||ACC.state==='wait'){c.innerHTML=`<h2 style="font-size:30px">Аккаунт</h2><p>${ACC.state==='wait'?'Подключаемся к хранилищу claude.ai…':'Аккаунты работают, когда игра открыта на claude.ai и ты в неё вошла. Сейчас игра сохраняется только в этом браузере.'}</p><div class="row"><button class="btn" id="accX" type="button">Закрыть</button></div>`}
+ else if(ACC.state==='new'){c.innerHTML=`<h2 style="font-size:30px">Создать аккаунт</h2><p>Аккаунт привязан к твоему входу в claude.ai — пароль не нужен. В нём хранится прогресс: игру можно продолжить на другом устройстве, найденные концовки не потеряются.</p>
+  <form id="accF"><label class="keys" for="accN">Имя в игре</label><input id="accN" maxlength="20" autocomplete="off" placeholder="например, Петербуржец" style="display:block;width:100%;margin:6px 0 4px;font:inherit;font-size:16px;padding:10px;border-radius:6px;border:1px solid var(--line);background:#0a1017;color:var(--ink)"><p class="keys" id="accE" style="color:#e88;min-height:1.4em"></p>
+  <div class="row"><button class="btn gold" type="submit">Создать</button><button class="btn" id="accX" type="button">Позже</button></div></form>`;
+  $('#accF').onsubmit=async e=>{e.preventDefault();const n=$('#accN').value.trim().replace(/\s+/g,' ');
+   if(n.length<2){$('#accE').textContent='Имя — от 2 до 20 символов.';return}
+   if(/dev\s*mode|admin|админ|модератор/i.test(n)){$('#accE').textContent='Это имя зарезервировано.';return}
+   if(ACC.busy)return;ACC.busy=true;try{await ACC.db.doc(accP('profile')).set({nick:n,created:Date.now()});ACC.nick=n;ACC.state='in';accBtn();await accPush(true);toast('Аккаунт «'+n+'» создан. Прогресс сохраняется в облаке.');accOpen()}catch(x){$('#accE').textContent='Не получилось сохранить. Попробуй ещё раз.'}ACC.busy=false};
+  setTimeout(()=>$('#accN')&&$('#accN').focus(),50)}
+ else{const ends=Object.keys(endSeen()).length;
+  c.innerHTML=`<h2 style="font-size:30px">${escH(ACC.nick)}${ACC.dev?' <span style="color:var(--gold);font-size:18px">★ администратор</span>':''}</h2>
+  <p class="keys">Вход через claude.ai. Прогресс сохраняется в облаке${ACC.cloud?` · последнее сохранение: ${new Date(ACC.cloud.at).toLocaleString('ru-RU')}`:''}.</p>
+  <p>Концовок найдено: ${ends} из ${Object.keys(ENDS).length}.</p>
+  ${ACC.dev?`<p class="keys" style="border-left:3px solid var(--gold);padding-left:10px">Аккаунт DevMode закреплён за тобой. Панель администратора — клавиша <b>\`</b> (Ё) или кнопка ниже. Админские функции добавим позже.</p>`:''}
+  <div class="row">${ACC.dev?'<button class="btn gold" id="accDev" type="button">Панель DevMode</button>':`<button class="btn" id="accRen" type="button">Сменить имя</button>`}<button class="btn" id="accSync" type="button">Сохранить сейчас</button><button class="btn" id="accX" type="button">Закрыть</button></div>`;
+  if($('#accDev'))$('#accDev').onclick=()=>{$('#accov').hidden=true;devOpen()};
+  if($('#accRen'))$('#accRen').onclick=()=>{ACC.state='new';accOpen();ACC.state='in';$('#accN').value=ACC.nick};
+  $('#accSync').onclick=async()=>{save();await accPush(true);toast('Сохранено в облаке.');accOpen()}}
+ $('#accX').onclick=()=>{$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false}}
+let accT=0;
+async function accPush(now){if(ACC.state!=='in')return;clearTimeout(accT);
+ const go=async()=>{try{const s=localStorage.getItem(SAVE);const d={at:Date.now(),ends:JSON.stringify(endSeen())};if(s)d.s=s;await ACC.db.doc(accP('save')).set(d);ACC.cloud=d}catch(e){}};
+ if(now)return go();accT=setTimeout(go,5000)}
+async function accPull(){try{const r=await ACC.db.doc(accP('save')).get();if(!r.exists||r.metadata&&r.metadata.fromCache&&!r.exists)return;const d=r.data();ACC.cloud=d;
+  // концовки — объединяем
+  try{const e=Object.assign({},JSON.parse(d.ends||'{}'),endSeen());localStorage.setItem('petlya-ends',JSON.stringify(e))}catch(e){}
+  if(!d.s)return;let loc=null;try{loc=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
+  const cs=JSON.parse(d.s);if(!loc||(cs.savedAt||0)>(loc.savedAt||0)){if($('#title').hidden){toast('В облаке есть более новое сохранение — оно загрузится при следующем открытии игры.');return}
+   localStorage.setItem(SAVE,d.s);$('#bCont').hidden=false;toast('Сохранение загружено из облака: день '+cs.day+'.')}}catch(e){}}
+
+/* ---------- DevMode ---------- */
+function devOpen(){if(!ACC.dev)return;paused=true;const o=$('#accov'),c=$('#accc');o.hidden=false;
+ c.innerHTML=`<h2 style="font-size:30px">DevMode <span style="color:var(--gold);font-size:18px">★</span></h2>
+ <p class="keys">Панель администратора. Доступна только аккаунту DevMode — он закреплён за владельцем игры. Админские функции появятся здесь, когда мы их обсудим.</p>
+ <p class="keys">Аккаунт: ${escH(ACC.nick)} · id в хранилище: <code>${escH(ACC.id||'')}</code></p>
+ <div class="row"><button class="btn" id="accX" type="button">Закрыть</button></div>`;
+ $('#accX').onclick=()=>{$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false}}
+
 /* ---------- Ввод ---------- */
 const keys={};let actQ=false;
-addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;audio();const k=e.key.toLowerCase();
  if(dlgOpen){if(/^[1-9]$/.test(k)){pick(+k-1);e.preventDefault()}else if((k==='enter'||k==='e'||k==='у'||k===' ')){if(CHZ.on)pick(0);else if(dlgC.length===1)pick(0);e.preventDefault()}return}
  if(k==='k'||k==='л'){cycleStyle();return}
+ if((k==='`'||k==='ё')&&ACC.dev){devOpen();return}
+ if(!$('#accov').hidden&&k==='escape'){$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false;return}
  if(k==='m'||k==='ь'){toggleMap();return}if(k==='j'||k==='о'){toggleJour();return}
  if(k==='escape'){$('#mapov').hidden=true;$('#jourov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false;return}
  if(k==='e'||k==='у'||k===' '||k==='enter'){actQ=true;e.preventDefault()}
@@ -1594,7 +1663,7 @@ function artTarget(k){if(k==='nose')return NOSE.on?[NOSE.x,NOSE.y]:null;const sp
 /* концовки */
 const ENDS={leave:'Красная стрела',stay:'Гений места',rider:'Медный всадник',ghost:'Призрак Невского',lodge:'Ложа',under:'Нижний город',brus:'Живая вода',flood:'Наводнение',evg:'Параша',era:'Чужой век',loop:'Петля',drown:'Седьмое ноября'};
 function endSeen(){try{return JSON.parse(localStorage.getItem('petlya-ends')||'{}')}catch(e){return{}}}
-function endMark(k){const e=endSeen();e[k]=1;try{localStorage.setItem('petlya-ends',JSON.stringify(e))}catch(x){}return e}
+function endMark(k){const e=endSeen();e[k]=1;try{localStorage.setItem('petlya-ends',JSON.stringify(e))}catch(x){}if(typeof accPush==='function')accPush(true);return e}
 
 /* герой из 1876 года */
 const HOLD={timur:{who:'фотограф-светописец из Казани, 1876 год',why:'Приехал снять на стеклянные пластины, как строят Литейный мост. Последнюю пластину проявил на рассвете — и не узнал на ней набережной.',pevg:'На пластине — человек в мокрой шинели на наплавном Исаакиевском мосту. Он спросил: «Вы не видели Парашу?» — и назвался Евгением.',o:{len:2,hat:'fedora',hatC:'#1a1a1a',back:null,beard:'must',scarf:'#5a4632'},
@@ -1710,6 +1779,7 @@ function loop(t){NOWT=t/1000;const dt=Math.min(.05,(t-last)/1000);last=t;if(S){u
 function startNew(hk){UG.on=false;RIDE.v=null;S=fresh(hk);S.era=Math.random()<.3?1876:0;S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
  const h=hero();const rare=ASET().filter(k=>ART[k].r!=='c').map(k=>RAR[ART[k].r][0]);setTimeout(()=>say(h.n+', '+h.who,`${S.era?'<em>Город перепутал века: ты приехал'+(h.g==='f'?'а':'')+' из Петербурга 1876 года.</em><br><br>':''}${arrival()}<br><br>${h.why} ${h.pevg}<br><br><em>Этой ночью Городу снятся семь тайн${rare.length?': среди них '+rare.length+' '+(rare.includes('легендарная')?'— и одна легендарная':'редких'):''}.</em>`,[{t:'Дальше',f:()=>say('Сенатская площадь',`<em>Мелкий дождь. Где-то бьют часы.</em> Ты уже ${G('пробовал','пробовала')} уйти из этого города. Не вышло. Говорят, в городе есть и другие застрявшие — и что на Первой линии Васильевского живёт кот, который знает всё.`)}]),400)}
 function cont(){UG.on=false;RIDE.v=null;if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
+$('#bAcc').onclick=()=>accOpen();setTimeout(accInit,0);
 $('#bNew').onclick=()=>{audio();showHeroes()};$('#bHback').onclick=()=>{$('#heroov').hidden=true;$('#title').hidden=false};$('#bCont').onclick=()=>{audio();cont()};
 try{if(localStorage.getItem(SAVE))$('#bCont').hidden=false}catch(e){}
 addEventListener('pagehide',()=>{if(S)save()});
