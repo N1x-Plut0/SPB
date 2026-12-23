@@ -18,6 +18,8 @@ header h1{font:400 30px/1.05 Oranienbaum,Georgia,serif;margin:0;color:var(--gold
 header p{margin:0;color:var(--mute);font-size:14px;flex:1}
 header button,.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
 header button:hover,.btn:hover{border-color:var(--gold)}
+#bAcc.devb{border-color:var(--gold);color:var(--gold)}
+.devck{display:block;margin:6px 0}.devrow{padding:5px 0;border-bottom:1px solid var(--line)}.devbody{max-height:58vh;overflow:auto;padding-right:6px}.devbody h3{margin:14px 0 6px;color:var(--gold);font-weight:600}.devbody .row{flex-wrap:wrap;gap:6px;margin:6px 0}.devtabs{flex-wrap:wrap;gap:6px}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #stage{position:relative;flex:1;overflow:hidden;background:#0b1118}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -89,6 +91,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <button id="bMap" type="button">Карта · M</button>
   <button id="bJour" type="button">Журнал · J</button>
   <button id="bStyle" type="button">Стиль · K</button>
+  <button id="bAcc" type="button">Аккаунт</button>
 </header>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -119,6 +122,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
     </div>
   </div>
   <div class="ov" id="heroov" hidden><div class="card" style="max-width:1040px"><h2 style="font-size:32px">Кто ты?</h2><p class="keys">Четверо приехали в Петербург разными дорогами, а попали в петлю одинаково. Остальные трое будут бродить по городу — поговори с ними.</p><div id="hstyle" class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"></div><div id="hlist"></div><div class="row"><button class="btn" id="bHback" type="button">Назад</button></div></div></div>
+  <div class="ov" id="accov" hidden><div class="card" id="accc" style="max-width:560px"></div></div>
   <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><canvas id="mapc"></canvas><p class="keys" style="margin-top:8px">Тёмное — ещё не исхожено. Золотая точка — ты. M или Esc — закрыть.</p></div></div>
   <div class="ov" id="jourov" hidden><div class="card" id="jour"></div></div>
   <div class="ov" id="endov" hidden><div class="card" id="endc"></div></div>
@@ -180,18 +184,109 @@ BR.forEach((b,k)=>{b.tiles=[];b.forced=false;paint([b.a,b.b],b.s?.6:.9,(i,x,y)=>
 // края — туман
 for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<2||y<2||x>=W-2||y>=H-2)g[I(x,y)]=EDGE;
 // дворы-колодцы
-{const d=new Int16Array(W*H).fill(-1),q=[];for(let i=0;i<W*H;i++)if(g[i]!==BUILD){d[i]=0;q.push(i)}
+// какие клетки кварталов застроены, а где дворы — по настоящим зданиям (OpenStreetMap через Overture Maps)
+const BCOV='-99-99-99-99-61y2b-2y9-4yb2yb3-8y7b-by3b4-y2b5y-13b-3b2-5byb9y8b-14b2yb2-3by-6b-2byb2y2by16-2b7y3by2by2b4yby-3y-4byb3y2by-19y3-2b5y5-3by2b3-9by2b5-byb6-by2b3-14b2-4b-5yb2yb8yb2y3bybyb-11y2byb-7ybyb2-2y2b2yb3y4byby8-2b7yb7yb4yb-3b3-4b5yb2-16b-3y2b-2b4y3b2y-3b3-43yb-4b3-9b2y5by12b-21b2yb-byb-3by3b2yby3bybyby2by4-2b2yby3b12y2-4yb3y-4b2yb3-19byb2-2y9b2-2b-50b4-10b7yby4byb-b-17y4-2byb-9yb4y6byb3y2by3-3yby2byb7-11y3b4-3y2-b2-26b2-25b2ybyb-b2yb-2b3-3byb-15b4-13byb3ybyb3-9b-8b6-8yb2-3y3-b4y4b6yby2b-4y3b-14b-2y6b3-5by-54ybyb-2by2b-2byb-4y-13y-3b2y-15y2b3yb-6b-3y-9b6-3b2ybyb2-4byb-by2by4b7yb2-15byb5-4by8b2-4b-12y-34yby-5y2-3by2-3b3-b-8y-7yb-3b-20b2-5y-5b-9yb6-2b-b-8y3-2byb2y5b6y-9y-4y2b7-3yby3b2yby3b2-15y-33y2b2y-7b-2b-2b-3b-yb-16yb-8b3y3by3b-9y2-2b-14b6-7by2b-2y3-2b4y6b5-2y-3y4b4-2yb4y3-3by4b2yb3y4b-47y5b-6b2-4y2b-3b2-7b-9b2-8b2-y6byb-6b2-2b2-2b4-8b6-2yb6y2-3y2-2b4y3b2y2by2-2y3-2y3b3yb2-2b2y3by-2yb2ybyb8y4-42yb2-2byby2-2y-4yb-3y3b-2b-3b-15b-8b-2y6b-9y-yb-3ybyb-8b6-2b3-by2by2-6by2b2-y2b3-4yby2-2y2b4y3b-2y2by2-3yby2byb6y6-29b10-3byb2-2y3-2b3-6b-2ybyb-6b-17b-9y2by-4b3yb-4y-3b5-8b6-3by-y3by2-5b3-4y6b2y2by2-2b3y3by4-2yb2y-2b2y2by3b2yb4yby2-26b2yb2yb7-4yb-4b-2byb4-3byb-3b2-4b-2b2-14b-8b3-4b7y-b-6b-b3-8b6-3y2-2b3y2-2b-2byb-yb2y2byb4yb2y2-3y4b3y4-2by-3b3yby7b6y-4b3-20yb3yb5-9yb-3y3b4-4yb2-2b2-5b-2yb-13b-12b4yb4y-7b-3b3-8b6-7b3-b-2b2-by-2by5by3b2yby2b-2b8y3b-2b-2byby5b12-4b3-2b-6y2b2-9byb4y3-9y2-2yby3-7b2y-4b3-2b-19b2y-5y2b7-6y-6b3y-21b2-2y-8b4y3by4byb3y-2b4yb4yb2y-4y3by2b5yb8-8b2y2-3b2y2byb-9y2bybyb-10yb-by-6y2-3byb-2b5-2b-3b-9b-3b4y-3byb4y-6b3yb-5b4-9b6-6b2-7byb-b3y3b2y5b4y-2b8y2byby-2b5y2b2yb2yb7y-9b2y-2yb2y2b4y-8by3b-4b3-5b-7yb4-3y-4b5-7b-11yb4-4byb2-5b2yby2-7b4-8b7-10b-3b3-2by5b2y3b2yb4-2b8y3by-4b4y2b2yb10y-4b-8b-b2y4b2yb-9y-7b3-11bybyb3-8byb3-3b-2b2-4b-5b2yb3-3b-5b-2b3y-4b2-3b3y-8b7-5b-by-2b-3b2-2b3y3b5ybyby2b-2b5y7b-2y-2b3yb3yb2yb7y-4b-10b2y2byby2b2y-11b2-3b3-6by2-2b2ybyb2-3b-4b3-5b-14bybyb-7yb2-2b-5yb3-4b4-7b8-2ybyb-4b-3b2-2y2by3b8y3b-2y12-3y2-2b2yb3yb10y-4b3y4-7yb3y4b4-8y2b-3b-5b2y2b2-2b2y2b-4b2-5b-2b2-2b2-12ybyb2-4b2y3b2-5b6y-3yb3-7b4-6b2yby2by2-7byby3b3y2b4y3-3b2yb3y2b2-3y3b-2byb14y-4y4b2y4-7by2b2yb4-8yby2-3byb-2byb4-3b3-2b-6b-6b-6b-4by-3b2-6b3yb-7yb4yb-14b4-6by3byby3-5b4y3b11yb-2yb2y2b5-2y5b-2yb3yb11-4byb2ybyby2byb-7y2b3yby-9b3-2b4-2yb3y3-2b-4y-2b-2b2-2b2-2b-4b-6b-b-4b2-4b-11y2b4-15b4-2b-3yb4yby2b-4byb2y4b8ybyb-2b4y3b2-3y6b-b5y2byb6y-6yby-byb3yb-y-8b2yb-11b3-3b3-2y2by2by-6b2-2b-7b-15b-2b5-12b2-y2b2-5yb3-8b2-b-2b-3yb2yby2b2y-3yb3y5b12-2y4b5-2by5by-2b3-6by2b2y-8b-byby2b4-b-b-12b-7b2yb-2b3-3y3b3-2b2-2b2-2b-7b-3b-6b-6b4-9by-2by-2b-3b3-2b3-8y-5b-3y2b2-y3b3-2b5y3b14-2b2y2b2y-3b3y5b-28y2byb5yby3-8by2b-6y2-4b4-2b3-5by-2b2-17b-9b2-9b2yb2-b3-3b5-2byb-8y-2b-2b2-3by2-by4-3b2y2by3b4y4b6-2y2b4y-2yb4y4-34yb4y5-8b3y-9y-3b3-3b-3b-3b-2b-4b-7b-8b2-8b2-4b5y-2b-3b4yb-2by2-8y-5b-8b3y2-3b3y6b7yb6-2b5-3by2by3-39b6-3y-8yb-7byb-3byb-7b-3b-13b-6b2-9b5-3yb4yb-3y-2b5y-2yb-9b-4b-10by2-2by3by2by2b11yb2-2b2yb-3by5by-41y2b2-3y2-y2b-12b2y2-3b2y-4b-3b-2b-11b-17b5y-4b3yb-3y2b-2b3-4y2-9b-4b-3b2-10y2b2-2yb2yb3yb10-3b3-2b3y3b2-44y-3byb-y2b4-10b3yb-3b-9y-12b-6b-11b7-3b3-3b4y-2b-4b-2b-17b-2b-10yb-3y2by2b3ybybyb3y2b-2b2-3yb2y3-50y2-2y3b3-11y-2b-6b-4b-14b-16y-b4yb2-8by-y2by-3b2yb-39y3b2yb3yb4y2b3-3b-2yb2y3b-49b2y-5b3y-7b-4b-2b2-2byb2-3b-28y3-2b2y3b2-3b-3b2-b3-3by2b-14b3y-11b-9y2bybyb7y2b6-5b5y-52yb-5byby-7b-5by3-3by-28b3-2by-6b3-3b2-9b4y-4b-10b3y-10b-3yby-5yb2y2-2b7y2b3y-4b6-28by2b2-21y4b-3by-7yb-3by4b-5b-12b-5b-b2-b-3b3-16b-b3-4by2b2-4byb-10b3-2b2-6b-5b-5yb4-2b7y2by2b2-3yb4-29y2by2b2-21y3-5y-7by-3y4b2-6b-4by-3b-7b3-5b2-19byb-b-2byb2-4b4-10yb-3b3-4by-13b3-by2b8y3b-3y2b2-31y4b3y-21y-14y2-3yby3b-3b-2y-3b-8b-4b2y-b2-16b-5by-3b-2b2-4by2b2-10yb-2b2y3b2yb2-2b3y-11byb6yb3yb2-6b-34y4b2-6y-y-32bybyb3-12b-3b3y-4b-11b-7b-5b-4y-2b-4byb2-13y-2y3b2y2b-5b3-5y3b2-b6y2by2b2-44y3b4-40b4y-7b-4b-7by2-4b-7b2-17y2b2-5b2yb-2y2-12byb2y-b2-20byb6y2b-5b-19y5-11b2-5b7-38yb2y-7b2-7by2-4b3-8b-20yb3-3b3y-4y2-12by2by-2b3-2b-15b3yb3-7byb-18y6-11byby-5b6-38by2-11b-4b5-4b3-27yb2-5b2-2byby-15b2y-2b2-3b4-12b3-9b3yb-17y7-11byby2-5yb6-37b-2b2-2yb-3y-4byb3y-2b-21b-9y-4b2-2b-b2yby2-19b2-3b4-21y5-18y10-10byb2y3-5b3y2by-27y2-8by-3b-55b2-4b2y2b-24b4-5y3-8y3-24y2by8-4y2-4b3y3byb-5b6-36y-3b-30b-2b4-16b-2yby-2byb3-33b3yb2-yb6y-23y12-3y3-4b2yby4b3-4b6-22yb-14b2-3b3-3b5y-5y2-9b2-9b-11b-2b2-3b-36b2yby-2yb2yb3y-22y19-4b5yb2yb3-5b3-22b2y2-13b-11b3y2b2-8b-5b-22b-51y2b2-25y13-2y3by-4y8b5-6b-24by2-15byb3-9b5-4yby-28by-77by4by8-2y2byb-49by-18by-3b3-5b3-3byby-28b2-75y15b-2by4-20y-8b-21y-5y2-17b-2b-8byb2-99-5by12b2y2-2b4y-4by2byb-b2yb2y2b3y-5b3-26y2-12y-8byb2-5by2-99-4y14b5-2ybyb2-4y5b-17b3-by2-21y2-6y-6b2-3b3-3b2y-4by2-99-3y4by10b4y-2y5-4y6-6b5yb2-3b2-2by3-20by-6y-13b3-3b-b-2by3-99b2y16byby-2y2by2-4y7-b2-2y3by2byb-6y3by-26y4-19b-2by2b-99b2y19b-2y5-4y7-2b-b2yby3b2y-3b2y5by-25y3by2-7b2y2b2-7by2-97b2-b2y6b2y2-2y4by-5y2b-6y6-2b5yb2y2b2y-3b3y-29yb4y2-b-5b6-b3-3b-96by2b-b2y4-5y-10b2-yb-10y4-b5y5by2b-2yb-30yb5y2b-8b4-b4-97yb5-by2b-7b-byb2-4b3-9y3-y4-2b5y2bybyby-34y2b3y2b-2b3-99-9y3b5-b4-3b4y-byb-2b-2y2-4b-5yby-2y3-2byb8ybyb-12b-22yb5-byb3-86yb2-13b3-2y2b6-b2-2b-b4yb-byb-4b3-4b2-4yby2-y4-b6yb2ybyby-7b4-2yb-21y2by-2yb2yb4-99-24b-16y2-4yby2-y4-10yby2-6by-b4-2b3-21b2yb3yb6-65b-9b4-60by-4yb2y-2y3-11b-7b3-2b4-b2-23yb11y-68b2-3yb11yb-2b11-2yb4-2b2-4b-22b2-7y2-y2-21b3-2by2-7b-21b7yby2-57b2-5b5-19b11-2y4-3yb6-2b3yb-by2-2y3b2-4by-29b2-3b2-2b2-5b2-b2y-85b5-2b7-32by3-6b2-4b2y2b-by2-2by2b2-2b-22by-7b2y-3b2y-7b3-3b2-84b5-2b3-b3-3b4yb9-2b11-2by2-8b2-3byb3-b3-2yb4-10y-14b3-2yb2-2b3-4y-5b-b4-2b2-84byb3-2b2y-b3-3b14-2b11-2y2-40y2-8b2-b-2b3-byb2-2y2-8b2y-2ybyb-b3-99-19b8-3b-41y2b-8b-b-2byb-2byb-2byb-7b4-3b2-2b2-99-30b-14b2y-2b-byb2yb-b2-11y2-2by4-3b3-2yb2-2b3-12by3-b4-b3-83yb-5b-2b3-3b3-b10-2yb2y2b-7b-14b3-2b-b6-b-12y2b7-3b2y-2yb2-2by2b-8by-2b3-2b3-2by-7b2-78b-2b-2byb-3b3-b10-2yb9-2b2-14b3-2b-b6-b-12y2byb4yb-3b3-2byb-2b-5b2-3b2-2b4-b4-2b2-5b4-56b-17b-2b-2b2-b3-28b-3y-14b3-2y-13b-7y3b4yb2-3b3-2byb2-7yb-5b-2b3-2byb-10b-56b-25b2-b2y-47yb-3b-b5-4y-2y-7y3b4ybyb-3yb2-2b2-5b-2b3-3by2-by3-b3-12b7-2byb2-68b2-byb-3b12-y-2b-2b2yb3-19b2-3b-y3b-4by-10y3b5yb2y-3b3-6byb2-2b2-3byb-2b2-3b-12b3yb4-2b4-3b2y-32b2-3b-17b3-4b2-b3-3b7yb6-2b-2b7-18b-6b3-17y4b4yb3-3b2-5b-2byb2-by2-4b2-yb2-8b-7byb6-2b-5b3y-31y-3by-17b3-4b2-b3-47b-byb2-b2-8b-3b2-4y5b2ybyb2y-8b3-2b3-2b3-3b2-2b-5b3-b-7by2b2yb2-6y-b-b-29b2-3b-2b2-16b2y-b-2b2-yb2-49y2b2-b-4y2-4b-2b2-4y5b8-8ybyb-b3y-3b-3byb-7b3-2y-b-5byb6-4b2-31b-b-3b3-2b-17b2-b-2b2-b3-3b3-7b6-2b3-24by2b2-5by-9b-4y6b3y3-7b-2yby-2b3-2b2y-3b-5b2-b4-9y2b2y2b2-7yb2-26b2-4b5-2b-16b2-4b2-y2b-7b-13b3-b3-4b3-2yb3yb2-6yb-5yb2y-13y7b2-8b-5byb-byb2-2b-9b3-2byb-2b-5b2yby2byb4-3byb2y-23b4-3b-7b-16b2-23by2byb-2byb-b2y2b2y2by-2yb3yb3-11yb2y2b-2b-9y7b-5b2-9b-3b3-2b2-9b3-2yb2-2b-5b3yby4byb-2byb3-b-21b3-40b-3b-21b3yb2yb3-b2yb5y-2b-7yb2y5byb-8y7-6yby-8b2-3b3-7b3-2b3-2byb2-b-5y2byb2y3b3-3b2y-2y-56b3yb-yb2-3b-b6-2byb-9b3yb2yby2-b9-2b3-4byby7by-2y2-4y5-5b-3y2b-2y-4b3-2byb-8b3-2b3-2b3-8b5yb2yb3-62b7-b3-3b-9b2-10b4y2byb-2b3ybyby2-2b2-5b2y5b3y-2by2-4y3-5y3b-2b2y-5b-2b2y-7b3-3b2-2b4-b4-b-6by2b2y4b3-25y-12b2y2-20b5-2b3-5b6-2b4-8b4y4b-2b3ybyby2-2b-7ybyby3by-3y2b-4y-5yb2yby2-2b3-2b-4b2y-7b3-3b3-2b2y-2b3-8y4bybyb2yb-3y-21y-8b2-26ybyb3-b3-3b-byb4-14b3yby4-2b4y4b-6b2-3b2y2byby-2y2by-9byb2y2b2-2byb-3b-4y-5b2-2b3-3b2-3b3-b2-10y6b2ybyb-26b-4b4-27b5-yb2-3b-b4y2-14by2by4b-2b4yby3-5by3-3b2yb3-3b2y2-7b2y3b2yb3-2by2-12byb2-2b2-3b2y-2b3-14y3b2yb-2b2-25b2-4b3-3yb-24b4-b3-3b-b6-b4-5b2-2ybybyb3y-2b6y2b-4b2y2by-3b2y2b-2b5-5b7y2b3y-3b3-9b-2b4-yb2-3b3-2b2-15y3byb-29b-4b4-3b3-23b4-b3-5yb5-b4-20byb4y3-3byby-7b-y-3b5-6y2byby2b4y2-2b2y-8b3-2by2-2b3-3b-3b-6b2-b-5y4b4-33b4-3yb2-24b2y-b3-12b7-2b2-2byb2-y2b2-2b5yb-6by-13b3y2b-4b-yby3by3b3y-3b-6b-2b2yb-byb2-b3-3b-9b3-2b-y-3yb4-35b4-2b4-25b2-b3-27b2-yb3-2b4y2b-3b2-4yb3-12b2-4y-2yb2y5b3y2-8y2-3b3-2by2-2b2-11b-b2-10by-31y-5b3-4b2-4b-15b-5b2-b3-15b4-2b2-7by2-2byb2-2y-3b4-2yb2yb3y-4b-2y-7by-2y4b2yb4y-9b-b-b3y-b4-2b2-8b-b-36y-6y-2y-5b3-10b4-b-9by-6b-b3-30byb-3b3-6b2y-2byb3y2b3-3b-b3yb-4b3-by4b2yb2y-5b3-2b3-2b3-2b3-2b-9b-2b-34b2-8y-2b-3b-5b-6b2-4b-9b-14b4-2b-2b-31y2b-2yb9y-2b2-b3yb-4by2-2bybyb2-y-7b3-3y2b-b4-2byb-7b-4b-5b2y-26y3-12b-9b-13b2y-21b4-2by-b6-17b-7b3-2by2byb3yb3-2b6yb-4ybyb-by-by-6b3-2b2y-2by2-2b3-2by-11b-7byb-36b4-b-4b-3b2-5b2-6b3-14byb-4b4-2b2-b3yb2-9byb-7b-24b3yby2b-4ybyb-12by2b-b3-3byb-2b3-7yb2-7b-2b-b-37b5-b-4b-3by-5b2-16b-6b3-7b-2b2-11b-b-2b2-45ybyb2-8yb-2yb2-2b-5b-b-yb-8b3-3b-b-3b2-41b2y-b-4b-3y-7b-6by-4b3-b-6yb2-3b5-2by-16y-6yb-13b-2y2b-2y-3b2y3b-7b2yb2-8byb-b2yb-b2y-3b-b-8b2-2b3-7b-47b-4b-3b-14b2-3b4-8yb2-3b5-2b2-b5-3b2-2b-7b-2by-4yb-3b-5byb-yb-2b10-4b-2b-6y-2by2-2b3-2b3-4b-7b4-2b2-4b-41y-16yb-5b4-6b-3b4-14b5-2b2-b6-5b-4by-2b2-8y-5b-3b2-2y2-2b2y2byb2yb-12yb2-3byb-2by2-2byb-9b-2yb3-b-47yb-16b-5yb3-2b2-7b-47b3-3y-4by-2b-6b2-3byb8-13b3-2yb2-2by2b-b3-7b2yb-2b2y-2b2-27b-17y-3b-b-17b4-2b5-16b2-27yb-3b-3b-4b2-3y2-3b2-3y-3b3yb6-9y-4yb2-3yb2-2yby-2b-9b4-b4-29b2-13b2-4yb2-3b-17b2-b6-3b-b2-9b2-3b7-17b2-3b2y-4b-2b-4b2-byb-4y-2yb2ybyb3-9y2-5b-5yby-b2-b-7b3-2b2y-2b2-28yb-15b2-3b4-8b3y-13b4-3b2-b4-12b8-2b2y-2b-2b2-4y-5yby-8b-5b2y-2b-3b3yb3yb2-7yb3y-5yb-3b3-2y-9b4-b2-3b-28b2-3b-9y-8b2-8b3y-21b-2b4-b2-9b2y5b-2b2-2b2-2b2-4b-2b2-9b-3b2-3b2-2b2y-2y2b5yb-7yb2yb2-5y3-3b3-7by2-2yb2-4b-28b2-3b2-15b2-6b-5b-27b3-2b-10yby2by2b-2b2-3b-2b2-3b-4b3-3b-5b-2b-4b-yby-3b2y2by3b-8yby2b-6b3-2b3-7byb-3b-3b2-32b2-16b4-3b2-5by-29b-2b-4b2y-3b8-2b2y-2b-7b-2b-2b2-9b2-8yby-2byb3y4-9bybyb-6b3-9b2-2byb-2b2y-29b2-3b-17b4-4b-6b2-yb-34b3-3b4yb3-2b3-b2-2b2-6b2-5b-2y-4yb-2b3-3y2-2y3bybyby-9b3-9by2-8byb-b4-2b3-27b-4b-17b3-3b2-7byb3-2y-32b3-3b6-4b6-2b-8b3-3b2-3b2-4b3-7by8-16y-5b2-6b-2b3-2b3-2b2-26b-3b2-10b2y-6b2-3b2-7b2yby2-7y-12y-20b5-5b6-2b-6b-8b2-3b3-2b3-by-4y5by3-15b2-12b3-b4-b4-32b-11b2-21yby2b2-3b-4y-19b-b-14b2-4byb5-2b-2b-5b-4b-4b-2b-2byb-2b-6yb2y2by-13yb-2y-9b-2b3-2b3-2b3-25b-4b-10b-6b2-16yb6-2b2-24b-y-4b-12b-2b7-7b-8b2-3b2-10b-4b8-13b2-11by-3byb-b2y-3b2-23b2-14b4-3b3y-14b-2yb4-30b-5b2-b-13b6-6b3-5b-2b-4b2-4y2-2b2-3b5yb2-14y2-8b-2y2b-2b3-2b4-b-22b2y-14b3-4b2-14byb2-3b4-9y-16b3yb-4yb-2b-3b2-12b2-6b5-4b-3b2-6y3-2yb2-2b7y-14yby-5b3-2b4-2b3-4b-22b3-3b-11b2-4b-17byb3-3b2-8b-18b4-5b2-2b-3b6-17b3-10b2-5y4-y3-2b3y3-15b2y-5b2y-4yb2-3b3-yb-21b3-3b-10b-6b2-14b2-3b5-11b3y-5y7-4b3-6b2-yb-6b6-15b2-2b2-4b-2b-5byby-y3-2y-28y2b-by-2b3-2b3-2b2-15b2-3b-3b2-9b2y-5b-14b-2by-2b5-11b2-5b-2by4b-2b4-10b2-3b2-9y2-15b4-3b-4b-2y4-y-29y2b-b2-2b2-2b3-3b3-b-15b3-6b-12b3-19b2-b2-3b2-11b-7b3-2by3b-2b4-5b3-7b2-b2-5b3-b2-12b3-23b5-18yb3-2b-by2b-2b3-2b3-15b5-5b-13b2y2-13b2-3yb-2yb-12b-3b-5b4y-2by2b-2b2-7b3-b-5b-2b-2b2-2b2-2by-14b-2y-15b2-2b3yb2-16b3yb3-3byb3-b3-3b-b-13b5y2-19b2-7b-b2-2b2-4b2y-b2-11b3-7b2yb3y-2b3-2b-7b4-b3-3b-2b-2b-3b2-2b2-16y2-10by-b3y-2byb4-14yb3yb2yby-2ybyby-2b3-4b-12b5yb2-19b-6b-y2b2-8b3-11b2-2b3-4b10-2b-2b-7byb2-2byb-3b-b2-b2-2b3-b3-11b-11yb2-5b3-3yby2b2-13by2byb5-3by3b2-b4-16b6y-9b-16b2-2b-10b3-10b3-3b-4b11y-11b2yb2-2b3-3b-b2-b2-2b2-2b2-7yb-4b-5b-4b4-4b2y-2b4yb2-13y4b5y-3b3y2b-2b2-16b2y2b2-27yby-13b-5b2-6b3-8b9-16by-yb3-8b-3by-3b-7yb2-12b-2b3y-4b2-2byb3yb-14byb5y-2b-2b2ybyb-4b-13b5-28b-b-3b2-5b-6b4-4yb-2by-5by-2b8-10b4-5b3-12b3-7y5b2y-5b-10b-2b-6yb2-18yb4yb2-2b2-2y2byb-3b2-12b2yb2-8b-19yb-2b2-7b2-6by-6b3-b-5b4-2b9-7b8-3b2-3b4-5y2b-b2-4b2ybyb5-10b3-3b3-4b2-3byb-15y5b2-y2b2-by3-2b4-11b5-7b3-2by-13b4-15b2y-4b-5b2-8b4-2b6-10b2y2b3-b-8b4-3b2-2b2-3b2y4b6-10b3-2b4-6b3yb-13b-2y5-2byb2-2b3yb4y-11yb2-8b2-4byb3-11b3-6b3-6b2-3b3-5b-5b2-3b4-2b3-8b2-4b5-b2-14b2-2b2-3b3y3byb4y-4b-11b-2b-4b3yb-13yb-2y4-by2b3-b2ybyb4-11y-8y-2b-4b2y2b5-7y-14b-5b-2b-11b2yb-2b5-2b2-7b5-3b3-9b2-8b-b2-3b4y3b4yb2-3b-2b-5b3-4by-4b2yb-13b2y-2by-2b6-2b7-20y2-2by2-2y4b5-26b4-12by3b2-2b5-10b6-4b-5y-3b2-2b2-11b4y3b6y-2yb-2b3-5b2-2b2yb2-5b-13by2-3y-b6yb-2b2yb3-21b-2byb-2b2y3b4-42b6-3b4-7b2-3b6-7b2-3b2-2b-3b-8b4y3b2-7y-5b2-7by2b4-18byb-b-3b8-2by3b2-16b-4b2-b3-2b2y2b2yb-16b2-b-24b6-2b3-9b2-4b5-5b3-4b-b2-2b3-b2-4b4y3b2-9byb-2b2-6y2b3yb-18b3-y-2b8y2-2ybyb2-13b3-9b2-2b2y3b3-10b-5b2-b-21b-3yb5-2b-7b2-3b3-2b2y-5b3-7b2-2b2-2b2-3b4y4b2-by-6yb2-3b2y-5b5-2b3-14yb2-4yb3y2b2yb2-b4-12b3y2by-7b2-2b2y3b-19b-b-6b-14b2-3byb4-10b2-3b3-2b-12b2-2b-3b2-2b2-3b4y5b-2byb2y-3b2-5y2-5byb2-yb3-14by3b-yb8yby-2b2y-11y2b3yby-4b2-b3-b2-9b-15b-6bybyb-10b3-3yb3-7b2-3b2-3b3-5b3-10b-2b3-b2-4b7y3-2yb2yb2-5y2b-10b-2byb2-14b4-2b7y3b3-by2-10y3by2b3-5b-2b2-b2-6b2-9b2-6b-2b2-2b5-4b3-3b4-3b2-9b2-3by-3b-5byb2-4b3-2b2-2b2-2b2-3b8y3-2by3b2-5b2y2-3b2-6y2b3-14byb2-b8y3b2y-2yb-10by5byb-5y-2b2-9b3-9b2-12by2b-4b3y-3b5-11b-yb2-3yb-7b3yb-5b2-6b2-2b2-3b8y4-by3b2y-5b3-4yb-5y2b3-14b3-2b10yb4-2b-10b2y5-7by-7b3-3b2-9b2-20byb2-3b6-10yby4-3b2-6y4-3y-5b2-6b2-4b8y4-2by-y3-2b-3b-2y-3b3-5b-16yby-b13yb2yb2-10b4y-5y-3b-9yb-6b-17by-2b2-6b2yb-3b5-7b2-3b2y4-7b-3b2-3b3-4b2-11b9y4-y2-7y2-5b2y-3b-22y2-2b6y2b6yb3-11b5-b3-10b2-2b4-3b-19b2-2b-7ybyb-3b3-10b-4by5-7b-7b4-7b2-7b10y3-6b-4y2b-3y4-3y2-20y2-2b13yby2b-11y2b3-2b3-9byb-b-6b4-16b2-5b-5b3-3b2-8yb-7byby-4by-2b2-5b2yb-2b-4b3-2b-4y2b2yb5y3-3b2-byb-2byby2-2ybyb-10y-16b14y4b-11byb4-2b2-5b2-2b3-4b2-2b2-18b2-5b-6b2-3b-7by2b-2b2-3b2-6b5y-4b2yb-2yb-4by-3b-5y4b5y3-3yb-b3-2by2by2-b5y-2b2-18b-2b2yb12y2by-10b7-8b3-7b-yb-13b-13y-b-6b2-10b3y2b-2b2-3b-7b4-5yb2-2b2-6b-2b-9y3b2y5-2by-byb-2bybyby-8yb2-y-18y5b4y4byby3-11b4yb3-8b3-3b2-2b2-8b-4b2-12yb-by2-4by-8b-2by3b2-2yb-6b-3b4-3b-2b-2b2-9b2-3by-4by7-3y2by2by-2by3b2-29b-3by3b3y3by6-11b7-6b2-2y-4b3-9y2b-18b-2b3-2b4-7b-3b3yb3-8y-5b2-3b3-3b-5b3-3b-4byby2-2by3b-5yb2y2b2-2by3b3-28y2b-2by3b2y3b3y3-12b6-8b-4b-2b-28b2-2b-2b4-b-10b-4y2byby-18b4-9yb2-8b3yb-b2y6by-2y7-2y4b2-4b-24yby6by4b3y3-15b2-6b2-6b-31b-3b-2b3-14yb-3b3-20b5-5b-2b2-2b-5b4y-2b4y6-3y6-2y2by-6yb2-22y2b5y7b2y3-22b2-7b-31yb-2b2-b-12b2-yb3-3y-7y-12b4-6b-2b2-2b2-8y2-2b5y6-2y6-2y5by-3b3yb2-y-10y-7ybyb4y6b2y2-22b2-2b2-13byb-14y-5yb-2by-13b4y3b2-10yb2-9b4-4b-8b2-13b4y6b-y4by2-2by3b2y-6b-14y-8yb6y3b4y2-11b2y-11yb-11b2-2b-5y-7b-7yb-17b4y5b-10b-3y-7b-4yb3-7b-6b3y-6yb2y6-b2ybyby-2y7-19y4-8b5y4b4y2-11b5y-3b2-2yb-2b-8b3-4b-15b-3b2-11y2b-3b2yby6-13yb-11b4yb-3b2-8ybyby-2b-5yby4-2y6-3b2y2b2-11y2-3y7-10yby4b2-15b4y2-3b-7b2-6b-6b3-12y2b2-14b2yby2-2b4y5-6b2-4y-12b4yb3-2b2-9yb2y-3byb3-2by4-2y4b2y-2b2y2b2-12b2y4b2y3-12y3-18y2b2y2-2b-2b3-2b2-6b2-4b2-7b2-b-4b4y-10b-2b4y2-3b4yb2-7b3-b-5by-7b4y4-2b-5b-5y3-2y2b4-2by4-2y2by3b-2y3b4-11y3b2y4b2-33by4-5by-4b-19b-3b-6yb-11b2-2b2yb3y-3b4y-6yb-2b2y2-10b2-2b3y2b2-8b2-10b4yb-2b2y4-bybyby2-2y2b2yb2-9y2b2y2b6-37byby-3b-2b2-18b3-4b2-b-3b-17b5y-3b4-5y-2b-2y4b-8b3y-2b2yb3-3y-4b-4b2-5bybyb2-b3y6by2byb-2y3b4-7y3by5b2-43by-4b2-7yb-9b2-3b-26byb5-3b2y-6b-2b2-3y2b-9byb-3by3-3b-3b-5yby3-6b2-5y6by2b3-2b8-4y9by-51b2-6b3-12b-b-3b2-11b-4b-4byb5-3b-6b-2b-2b-2y4b-9b2y-2yby-6b-b2y-3b4y-2yb2-10y3by5b-3b4yb2-5b3y4-37y4-20b2-14b-16b3-3b2-5b4y2-8b-2b-5b-2y3b-2b2-5y3-3b-5b2-2b2-4yb2y-3y2b2yb-2y2b2y4by2b5-2b5-6yb2yb-39y7-23b2-5b3-b-2b-10b2y2b2-3b3-4b6-9b-b-2b-2b-3y4-b3-4yb3-4y-6b3-3b5-2b6-2y2b2y7b2y3b-2b2-5b-3by-13y2-27y6b4-18b3-3b-18b-3y-b2-3b4-3b6-7b-4b-5b-2y3b-2b2y-by2b2y-4y-2b-5b-7y-2by2b2y-2y2b3y6b6-6b4-16yb2-28b4y2b7y2-19b2-3b-11y2by-4b-4yb5-b4yb-5b-4y-2b-b-2b-3y3-2b3yb2yb2-9y-9y-5yb3yb-by11b4y-4b2yb4-13by3b2-29b3yb2-42y-byb2y2-b2-20b-4b-4b-5b-2y3b-b3yb3-14b2-4b3y-2b2yb3-2y10by2b-6by2b-18b4-99-10yb-b-2b-b-7b-3y2b-2b4-21yb4-2ybyby2-2y9b2-4b2y-2yb-20byb2-b-99-8b2-2b-b-10y-2y2b-2b3-22yb2yb-2yb3y2-by10-3b5-17y3-4b2y-2y-47yb-2b2-2b3-11b2-5b5-b4-b-19b3-b-7b-b-2by-2yby-b-30b5y-2by5b2y2b-2y4-16y4-6b3-b-16y-7b7-9b5-3yb2-2b4yb2-byb9y-35b3-9b-2b-2y-2y3-9y4-2b2-16b3y-3yby4b2y2b2-18by3-9y2-16y2-9b13-3y3b2-3y2b2-by2byb2-b9ybyb-3b10-b-3b-2b3-10b3-5b-b-2b-b-3b-2y2-7by4-2by-3b2-15b-2b3yby2-4b-17yb2-27y5-9y6b7-2by2b2-3b4y-3yb4-b13-34b-5b-b-2b-b-5y-10by2b3-2b2-3b2-43yby2-11b-4y2-2b-6y4b3y-9b4yb8-2yb2yb-3b6-y2b4-b2-14b2yb7-y-3b-2b4-2b4-6b2-b-2y-b-8y-7b3yb2y2-2yb2-y2b-3y-b-34y2byb2y-8b-4yby3-b2-4y3b5y3b2y-4b5yb2-3b2y-2b3yb-67b2-4b-7y-9b7y-2by2-3b2-3b4y-28b2-2by6-5b-4y7-2b2-4y3b3y8-4by5-y-3y2-35b3-8by2by-y-3b-2by2b-2yb2-7b-3b-7b-9by2bybyb2y-2b2-9b5-2byb2-16b7y-2y7-3by-3yby7-byb-4y10b4-38b-3b-4y-b6-39y-7b-2b-8yb2ybyb2yb-4y-b-5byb3-2b3y2-3b-4yb2y-5b4y2b-2y5b2y8b2y3by2-2b3-4y10-21b2-b4-3yb6-5yb-b-4b-34b4-6by2-5b-11y3b2y3b2y-9b-3byb2y-2b3y2-3b-5b3-2y3b2y3b2-2y5b4y3b2y4b2y3-y2by-4by5b4-8b4-2y3byb4yb3y-3b4yb3-5b-b-4b-b5y-3b7-24b2-b2-4b-b-11y7b4-2b2-10b-b2-2b3y2-2by-5yb3y3by-2by2b-3yby3b2y14-2b2yb-4by5b4-8ybyb-2b3yb2yb2yb3-3yb8y-13byby2b-27b4-10b-4y-7b-2y4b3yb2-2b-b2-b-5b-3y-2byb2yb-2b-4y-2b2y5by-7y19b2y-bybyb-4y5b5-2y-5b3-2b3ybyb5yb-22yb3-by3b2-3b5-26b-4b3-2b-8b2-3y3b4yb-2b-5y-11b4y-8y-2b2yby3byby2b-3y2-3y7b3yb5-2by4-4yby8-8b3-22b3y2by3-4b2yb3-44b5y-8yb3y-2y3by2b2-8b-12byby2-7yby-2b3y4b3y3-5y7b2ybyb3y-3b4yb-4y2b-8y-5yb3-7b8-4b7yb5-3b6-2b2yb2-4b5yb-b3-2b9-yb3-5bybyb3-7y5b-3y3b4-8y-4b4-5b2y-7y3b-2y2by4b2y4-3y6b2y2b3yb-4yb6y-15y-5yb2-2b8yb5-3b11yb2-4b5-b6-3byb6y2b2-2b9-b4-3byb5-7y3b2y2by-2y6b-7yby-3b4y-2b-10y2b4-2yb2y10-2y3b4yb3y-4bybyb4y3-99-99-99-99-46';
+{const cv=[];BCOV.replace(/([by-])(\d*)/g,(m,a,n)=>{for(let k=0,N=n?+n:1;k<N;k++)cv.push(a);return''});
+ if(cv.length===W*H){for(let i=0;i<W*H;i++)if(g[i]===BUILD&&cv[i]==='y')g[i]=YARD}
+ else {const d=new Int16Array(W*H).fill(-1),q=[];for(let i=0;i<W*H;i++)if(g[i]!==BUILD){d[i]=0;q.push(i)}
  for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=i/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(d[j]<0){d[j]=d[i]+1;q.push(j)}}}
- for(let i=0;i<W*H;i++)if(g[i]===BUILD&&d[i]>=3&&hash(i%W,i/W|0)<.75)g[i]=YARD}
+ for(let i=0;i<W*H;i++)if(g[i]===BUILD&&d[i]>=3&&hash(i%W,i/W|0)<.75)g[i]=YARD}}
 // цвета кварталов
 const PAL=['#d6ae5c','#e3c98d','#c98d78','#9fbaa6','#d8cab0','#b99f78','#c59ea6','#8fa9bb','#e0b27a','#a9b48d'];
 {const seen=new Uint8Array(W*H);let n=0;for(let s=0;s<W*H;s++){if(seen[s]||(g[s]!==BUILD&&g[s]!==YARD))continue;const c=Math.floor(hash(s%W,n*7+3)*PAL.length);const q=[s];seen[s]=1;n++;
  for(let h=0;h<q.length;h++){const i=q[h];col[i]=c;const x=i%W,y=i/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(!seen[j]&&(g[j]===BUILD||g[j]===YARD)){seen[j]=1;q.push(j)}}}}}
 
-const raised=()=>{const h=S.t/60;return h>=1&&h<5};
+const raised=()=>{if(window.__devbr)return window.__devbr==='up';const h=S.t/60;return h>=1&&h<5};
 function walk(i){const t=g[i];if(t===STREET||t===PARK||t===BRIDGE||t===SQUARE||t===EMB||t===EDGE||t===YARD)return true;if(t===DRAW){const b=BR[bId[i]];return !raised()||b.forced}return false}
 function walkXY(x,y){return inb(x,y)&&walk(I(x,y))}
 function nearWalk(tx,ty){const rch=(X,Y)=>typeof REACH==='undefined'||REACH[I(X,Y)];if(walkXY(tx,ty)&&g[I(tx,ty)]!==EDGE&&rch(tx,ty))return[tx,ty];for(let r=1;r<20;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const X=tx+dx,Y=ty+dy;if(walkXY(X,Y)&&g[I(X,Y)]!==EDGE&&g[I(X,Y)]!==DRAW&&rch(X,Y))return[X,Y]}return[tx,ty]}
+
+/* ---------- Настоящие здания (OpenStreetMap через Overture Maps) ---------- */
+let BLD=null;const WIN=new Map();
+function loadBld(){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;BLD=v;res()}};setTimeout(()=>fin(null),9000);
+ try{fetch('bld.json').then(r=>r.ok?r.json():null).then(fin,()=>fin(null))}catch(e){fin(null)}})}
+const BFAC=['#d9b36a','#e2c48e','#cf9a83','#a9c0a4','#d8c9ab','#bfa27c','#caa0a6','#98b0c0','#e0b57e','#b5b98f','#e6dcc6','#c7b8a2','#d6a77a','#b9c4b0'];
+const BROOF=['#6d756f','#7b6152','#5e6b62','#6e7277','#7f857f','#5c6670','#86705e','#6a6e66'];
+function bCols(b){const[fl,k,h,fc,rc]=b;
+ const f=fc||(k===1?['#efe6d2','#e8c66a','#c9d9e6','#e9d5b8'][h%4]:k===2?['#9a5a45','#8c6a58','#7d4e3e','#a0705a'][h%4]:k===3?['#8a98a6','#a3adb5','#6f7f8c'][h%3]:k===4?['#8b8780','#77736d','#8f8a7e'][h%3]:BFAC[h%BFAC.length]);
+ const r=rc||(k===1?['#4f6e5a','#5b7a86','#6d756f'][h%3]:k===3?'#55595e':k===2?'#6a6460':k===4?'#5d5a56':BROOF[h%BROOF.length]);return[f,r]}
+function drawBuildings(c){if(!BLD)return;WIN.clear();
+ c.save();c.beginPath();for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=g[I(x,y)];if(t===BUILD||t===YARD)c.rect(x*T,y*T,T,T)}c.clip();
+ const hg=b=>Math.min(15,2.5+b[0]*1.55);
+ const ring=(r,dx,dy)=>{c.moveTo(r[0]+dx,r[1]+dy);for(let q=2;q<r.length;q+=2)c.lineTo(r[q]+dx,r[q+1]+dy);c.closePath()};
+ // тени — солнце с северо-запада
+ c.fillStyle='rgba(0,0,0,.26)';for(const b of BLD){const h=hg(b);c.beginPath();for(let q=6;q<b.length;q++)ring(b[q],2+h*.35,1.5);c.fill('evenodd')}
+ const ord=BLD.map(b=>{let my=-1e9;const r=b[6];for(let q=1;q<r.length;q+=2)if(r[q]>my)my=r[q];return[my,b]}).sort((a,b)=>a[0]-b[0]);
+ for(const[,b]of ord){const h=hg(b),[fcol,rcol]=bCols(b),fl=b[0];
+  // стены, обращённые к югу (их видно)
+  for(let q=6;q<b.length;q++){const r=b[q],n=r.length/2;let A=0;for(let i=0;i<n;i++){const j=(i+1)%n;A+=r[2*i]*r[2*j+1]-r[2*j]*r[2*i+1]}const sg=(A>0?1:-1)*(q===6?1:-1);
+   for(let i=0;i<n;i++){const j=(i+1)%n,ax=r[2*i],ay=r[2*i+1],bx=r[2*j],by=r[2*j+1],dx=bx-ax,dy=by-ay;const nx=dy*sg,ny=-dx*sg;if(ny<=0)continue;const L=Math.hypot(dx,dy);if(L<.5)continue;
+    const lit=.86+.16*Math.max(-1,Math.min(1,-nx/L));c.fillStyle=shade(fcol,lit);c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.lineTo(bx,by-h);c.lineTo(ax,ay-h);c.closePath();c.fill();
+    c.fillStyle=shade(fcol,lit*.62);c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.lineTo(bx,by-1.3);c.lineTo(ax,ay-1.3);c.fill();          // цоколь
+    c.fillStyle='rgba(255,255,255,.28)';c.beginPath();c.moveTo(ax,ay-h);c.lineTo(bx,by-h);c.lineTo(bx,by-h+.8);c.lineTo(ax,ay-h+.8);c.fill(); // карниз
+    if(Math.abs(dx)>Math.abs(dy)*.35&&L>=3.5&&b[1]!==4){const cols=Math.max(1,Math.floor(L/3.6)),rows=Math.max(1,Math.min(fl,Math.floor((h-2.6)/2.3)));
+     for(let k=0;k<cols;k++){const t=(k+.5)/cols,wx=ax+dx*t-.6,wb=ay+dy*t;
+      for(let rr=0;rr<rows;rr++){const wy=wb-2.4-rr*2.3-1.3;c.fillStyle=b[1]===3?'rgba(40,60,80,.85)':'#262d36';c.fillRect(wx,wy,1.3,1.5);
+       const key=I(Math.floor(wx/T),Math.floor(wy/T));let a=WIN.get(key);if(!a){a=[];WIN.set(key,a)}a.push(wx,wy,(b[2]*31+k*7+rr*13)%997)}}}}}
+  // крыша
+  c.fillStyle=rcol;c.beginPath();for(let q=6;q<b.length;q++)ring(b[q],0,-h);c.fill('evenodd');
+  if(b[1]!==3){c.strokeStyle='rgba(0,0,0,.10)';c.lineWidth=.6;const r=b[6];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let q=0;q<r.length;q+=2){x0=Math.min(x0,r[q]);x1=Math.max(x1,r[q]);y0=Math.min(y0,r[q+1]);y1=Math.max(y1,r[q+1])}
+   c.save();c.beginPath();for(let q=6;q<b.length;q++)ring(b[q],0,-h);c.clip('evenodd');c.beginPath();for(let x=x0+((b[2]%4)+1);x<x1;x+=4.5){c.moveTo(x,y0-h);c.lineTo(x,y1-h)}c.stroke();
+   if(b[1]===0&&(x1-x0)*(y1-y0)>120){const nC=1+b[2]%3;for(let k=0;k<nC;k++){const cx=x0+(x1-x0)*((b[2]*(k+3))%10/10*.8+.1),cy=y0-h+(y1-y0)*((b[2]*(k+7))%10/10*.8+.1);c.fillStyle='#6b4a3a';c.fillRect(cx,cy,2.4,2.4);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(cx+2.4,cy+.6,1,2)}}
+   c.restore()}
+  c.strokeStyle='rgba(0,0,0,.42)';c.lineWidth=.7;c.beginPath();for(let q=6;q<b.length;q++)ring(b[q],0,-h);c.stroke();
+  }
+ c.restore()}
+
+/* ---------- Магазинчики (настоящие названия из Overture Maps / OpenStreetMap) ---------- */
+// [вид, название, x, y клетки дома, dx, dy — сторона, где вход с улицы]
+const SHOPS=[["pysh","Пышечная",110,116,0,1],["pysh","Пышечная",46,86,0,1],["pysh","Пышечная пирожковая",109,159,0,1],["pysh","Грузинские пончики",150,123,0,-1],["pysh","Пышечная",158,33,0,1],["anti","BOOKS Антикварный магазин",83,50,0,-1],["anti","Pushka 17",159,122,1,0],["anti","Антиквариат Antikdecor",200,70,0,1],["anti","Сокровища Петербурга",150,110,0,1],["anti","Ретро-склад",25,170,0,1],["anti","Ретро-Арт",52,68,0,1],["anti","Комиссионторг",72,26,0,1],["anti","Shabby Chic",105,26,0,-1],["anti","Коллекционер",136,122,0,1],["anti","Часовой Ломбард «Перспектива СПб",112,91,0,-1],["anti","Терция",121,95,0,-1],["anti","Императорский фарфор",155,110,0,-1],["anti","ЛОМБАРД ГОРОДСКОЙ СПб",165,113,0,-1],["anti","Yadoma",180,94,0,-1],["book","Фаренгейт 451",160,84,-1,0],["book","ВО ВЕСЬ ГОЛОС",160,89,0,-1],["book","АНО \"Книжная лавка писателей",139,102,0,1],["book","Буквоед",171,106,0,1],["book","Masters Bookstore",54,6,0,-1],["book","Книжный магазин «Желтый двор",165,91,0,1],["book","Книжный магазин «Союз печатников",59,134,0,1],["book","Свои книги» в Петербурге",53,72,0,-1],["book","Буквоед",127,99,0,1],["book","Академическая лавка",44,82,-1,0],["book","Книжная Ветка",153,135,0,-1],["book","Книжная лавка Поляндрии",61,13,0,-1],["book","Буквоед",89,3,1,0],["book","Книжный магазин «Все свободны",164,90,0,-1],["book","РаскольниковЪ",116,122,0,-1],["book","Книжная Капелла",78,110,0,1],["book","Книжный дом",159,107,0,1],["book","Магазин Geek Trip",147,88,0,1],["book","Буквоед",166,124,-1,0],["book","Санкт-Петербургский Дом книги",150,105,0,1],["book","Магазин Дом университетской книги",75,74,0,1],["book","Издательство Самокат",68,34,0,-1],["book","Искатель",103,94,0,1],["book","Иматон / Магазин “Мир Психолога”",27,61,0,-1],["book","Буквоед",74,33,0,1],["book","РОЗА МИРА",97,131,0,-1],["book","Буквоед",169,74,0,-1],["book","grafikashop",161,140,-1,0],["book","Букинистический магазин «Academia",150,100,-1,0],["book","Буквоед",41,78,0,1],["book","Буквоед",97,118,0,1],["book","Академкнига",150,102,-1,0],["book","Классное чтение",47,84,0,1],["book","БИБЛИОФИЛ",157,151,-1,0],["book","Академкнига",43,88,0,1],["pharm","Аптека доктора Пеля и сыновей",52,89,0,1],["pharm","Аптека ВИТА Экспресс",161,144,0,-1],["pharm","Аптека ВИТА Экспресс",105,170,0,1],["pharm","Аптека ВИТА ЦЕНТРАЛЬНАЯ",102,122,0,1],["pharm","Аптека Эвалар Санкт-Петербург",109,117,0,1],["pharm","Планета Здоровья",174,111,0,1],["pharm","Аптека ВИТА ЦЕНТРАЛЬНАЯ",152,26,0,1],["pharm","Аптека Неофарм",91,6,0,-1],["pharm","АО \"Петербургские аптеки",181,119,0,1],["pharm","Аптека Озерки",56,129,1,0],["pharm","ГОМЕОПАТИЧЕСКАЯ ФАРМАЦИЯ",61,44,0,1],["pharm","Грибная аптека",161,66,0,-1],["pharm","Аптека Фиалка",105,120,0,1],["pharm","СБЕР ЕАПТЕКА",155,129,0,-1],["pharm","Аптека Озерки",198,124,0,-1],["pharm","АО \"Петербургские аптеки",69,10,0,1],["pharm","Аптеки Невис",111,82,0,1],["pharm","Центр Кислород",109,128,0,1],["pharm","Салон оптики Zeiss",179,104,0,1],["pharm","03 АПТЕКА",191,90,0,1],["pharm","Матрас для Вас - интернет-магазин",37,84,0,-1],["pharm","СБЕР ЕАПТЕКА",70,166,0,1],["pharm","Эдифарм",21,84,0,-1],["pharm","Аптека \"Столички",27,86,0,-1],["pharm","ГЕНЕЗИС",6,89,0,1],["pharm","Аптека Радуга",35,93,0,1],["pharm","Аптека Радуга",27,98,0,1],["pharm","Аптека «Столички",15,115,-1,0],["pharm","Аптека Невис",42,89,0,1],["pharm","Брегор-Фарм",51,136,0,-1],["pharm","Первая Помощь",56,140,0,1],["pharm","алоэ",53,140,0,-1],["pharm","Витал",58,132,0,1],["pharm","Аптека Радуга",65,107,0,1],["pharm","Аптека «Невис",63,150,0,1],["pharm","АММОН",62,153,0,1],["pharm","Аптека «Невис",65,132,0,1],["pharm","Петербургские Аптеки № 69",71,147,0,-1],["pharm","Аптека Невис",82,130,0,1],["pharm","аптека сити-фарм",89,128,0,-1],["pharm","Аптека № 25",89,131,0,1],["pharm","Аптека «Невис",86,140,0,1],["pharm","Первая Помощь",86,136,0,1],["pharm","Аптека Алоэ",93,119,0,-1],["pharm","Здоровая жизнь",93,129,0,-1],["bake","Кафе-кондитерская Хлебник",168,94,0,1],["bake","Буше",160,113,0,-1],["bake","Хлебник",188,97,0,1],["bake","Cinnabon в Санкт-Петербурге",158,111,0,1],["bake","Renard cafe",118,18,0,-1],["bake","Cinnabon",163,122,0,1],["bake","Буше",112,94,1,0],["bake","СЛОЙ",160,103,-1,0],["bake","Буше",95,96,0,1],["bake","Буше",165,99,0,-1],["bake","K Bakery",112,96,0,1],["bake","Коржов",63,21,0,1],["bake","Roni's Donuts",88,32,0,1],["bake","Булочная Ф. Вольчека",86,123,0,1],["bake","Волконский СПб",132,99,0,1],["bake","Zoethebakery",170,87,0,1],["bake","Буше",162,42,0,-1],["bake","HOBZ в Пассаже",128,97,0,-1],["bake","ЦЕХ85",70,165,0,-1],["bake","Буше",134,101,0,1],["bake","Булочная Ф. Вольчека",104,116,0,-1],["bake","СЛОЙ",101,172,0,-1],["bake","Пекарня Люди любят",101,169,0,1],["bake","ВСЕ ДОМА сеть булочных СПб",73,18,0,1],["bake","Хлебник",168,106,0,1],["bake","Fan of Donuts",144,117,-1,0],["bake","ЦЕХ85",217,74,0,1],["bake","Пышки",153,121,0,1],["bake","Babka Bakery and Cafe",19,76,0,1],["bake","Сеть пекарен \"ЛюдиЛюбят",168,104,1,0],["bake","Пекарня Мишка",155,66,0,-1],["bake","ЛюдиЛюбят",151,66,0,-1],["bake","Тёплого Хлеба и Под Одеяло",184,136,1,0],["bake","ЦЕХ85",94,2,1,0],["bake","Lavanda Eclair",169,99,0,-1],["bake","ЦЕХ85",147,75,0,1],["bake","ЦЕХ85",165,95,0,1],["bake","Puri Guli",120,98,0,1],["bake","ЦЕХ85",93,32,0,1],["bake","ЦЕХ85",112,114,0,1],["bake","ЦЕХ85",39,80,0,-1],["bake","Ленинградские булочные",204,62,0,1],["bake","Boulangerie Garcon",178,117,0,1],["bake","ЦЕХ85",167,62,0,-1],["bake","ЦЕХ85",101,173,1,0],["cafe","Claret Cafe",156,116,1,0],["cafe","Brunch",158,78,0,1],["cafe","Coffee 22",105,110,0,1],["cafe","Вкус Искусства",184,101,0,1],["cafe","Café Beirut",153,111,0,1],["cafe","gillscafe",110,107,0,1],["cafe","Щегол",173,78,-1,0],["cafe","Ethnos cafe",152,121,0,1],["cafe","Entry Coffeeshop & Wine",173,117,0,-1],["cafe","Кафе «Огурцы",116,133,0,1],["cafe","Babe's Bakery",156,126,0,-1],["cafe","Breaking Bad beer cafe",81,50,0,1],["cafe","ЯСЛИ",86,37,0,1],["cafe","Doris Local",187,118,0,1],["cafe","Декабрист",81,105,0,1],["cafe","Aster",160,85,0,1],["cafe","KGallery Book Cafe",140,84,0,1],["cafe","NeonCoffee неоновая кофейня",160,119,1,0],["cafe","SWANcoffee",73,34,0,1],["cafe","Кофейня Ôpetit",72,46,0,1],["cafe","Umao",74,102,0,1],["cafe","Арт-кафе Сундук",169,67,0,1],["cafe","Grán",114,124,0,1],["cafe","KROO CAFE",190,94,0,-1],["cafe","Микрокофейня \"ТЧК",100,26,0,-1],["cafe","Espresso Bike",107,107,0,1],["cafe","Caffe Italia",190,116,0,-1],["cafe","Gotcha brew bar",196,79,0,1],["cafe","Pancake House / Панкейк Хаус",151,89,0,-1],["cafe","КофеВино Lab",96,9,0,1],["cafe","Tea Lounge",90,99,0,1],["cafe","Семейное кафе Кинza",56,26,0,1],["cafe","Займемся Кофе",80,26,0,1],["cafe","Mad Espresso Team",184,117,0,1],["cafe","Mad Espresso Team",54,87,0,-1],["cafe","Щелкунчик",172,109,0,1],["cafe","Skuratov Coffee",107,29,0,1],["cafe","Nothing Fancy",145,145,0,-1],["cafe","Manneken Pis на Казанской",109,103,0,1],["cafe","Forget-Me-Not Coffee",195,71,1,0],["cafe","Le Cotlete Cafe",169,66,0,-1],["cafe","Оптимист",163,153,0,-1],["cafe","Caffe Centrale",137,100,0,1],["cafe","Хачапури и вино",161,74,0,1],["cafe","Бизе - кондитерские со вкусом",163,95,0,1],["cafe","Характер кофе",104,136,0,1],["cafe","Venezia",180,114,0,1],["cafe","Траппист",173,80,-1,0],["cafe","Türk o'clock",134,119,0,-1],["cafe","Чайная студия на Васильевском",45,82,1,0],["cafe","Place 43",100,97,0,1],["cafe","Buuza Room",101,120,0,1],["cafe","Кофе Нарушители",161,79,-1,0],["cafe","Буше",105,162,0,1],["cafe","Skuratov Coffee",169,87,0,1],["cafe","Буше",41,74,0,1],["cafe","Контакт Бар",146,118,0,1],["cafe","Сулико",168,105,1,0],["cafe","Taste It",180,108,0,1],["cafe","Кондитерская Гарсон",194,86,0,-1],["cafe","Маяк",158,94,1,0],["cafe","Rotonda Lounge",89,105,0,1],["cafe","Заводные яйца",171,70,0,-1],["cafe","Brunch",177,100,0,1],["cafe","Sight coffee and dine",55,13,0,-1],["cafe","Антикафе Клуб Мансарда",156,127,-1,0],["cafe","Kafema Spb",140,129,0,-1],["cafe","City Coffee - Садовая",90,138,0,1],["cafe","MNTN Coffee Моисеенко, 27",205,94,1,0],["cafe","Mexo Food",85,120,0,1],["cafe","Co-op Garage",110,123,0,-1],["cafe","Green Fox Coffee",186,147,1,0],["cafe","Unicorn coffee",92,23,0,1],["cafe","Coffee Bar Bonch",102,98,0,1],["cafe","Джаз-кафе-бар Красный Лис",161,76,0,1],["cafe","Кафе-бар «Оранжерея",93,147,0,1],["cafe","Кофестория - вкусный кофе в СПб",118,162,0,1],["cafe","Surf Coffee x Gallery",146,103,1,0],["cafe","Vseklassno.coffeebar",62,74,-1,0],["cafe","Смена",166,85,0,1],["bar","Karlovy Pivovary",136,102,0,1],["bar","Небо и Вино\\ Sky and Wine",76,120,0,1],["bar","Баланс белого",161,139,-1,0],["bar","Apotheke Bar",157,71,0,1],["bar","Imbibe Cocktail Bar",154,95,0,1],["bar","Redrum",163,87,0,1],["bar","Полторы Комнаты",158,84,0,1],["bar","Orthodox Russian Bar",165,106,1,0],["bar","La Familia Restaurant",74,149,0,1],["bar","La Casa Del Habano Кузнечный",159,123,0,1],["bar","Lambic Bar SPb",139,129,0,-1],["bar","LESTR BAR",78,16,0,1],["bar","The Hat Bar St.Petersburg",146,91,0,-1],["bar","Fiddler's Green SPB.L.B",144,108,0,1],["bar","Пиф Паф",111,107,0,1],["bar","PINCH BAR",144,91,0,-1],["bar","Бар-музей Skal",141,136,0,-1],["bar","Birch restaurant",153,74,0,1],["bar","Сеть пивных Толстый Фраер",95,99,0,1],["bar","Do Immigration Bar",165,90,0,-1],["bar","Liverpool - steak-house, music-bar",158,95,0,1],["bar","I Believe Bar",66,43,0,1],["bar","La Prosciutteria St. Petersburg",172,92,0,1],["bar","brimborium bar",160,91,0,1],["bar","Бар Пробирочная",171,95,0,1],["bar","Finnegan's",73,49,0,1],["bar","Barmaley Bar",88,11,0,1],["bar","Бар Заря",160,83,0,-1],["bar","КРАСИН бар",31,84,0,-1],["bar","Бар 8",90,26,0,1],["bar","Tesla Bar",143,119,0,1],["bar","S'aint bar",142,122,0,1],["bar","Roses Bar",139,74,0,1],["bar","Каха бар",168,101,0,1],["bar","Depeche Mode Bar",96,109,0,-1],["bar","DUO gastrobar",154,71,0,1],["bar","Tawny Bar",139,82,0,1],["bar","Невинный Бар",183,90,0,1],["bar","Бар Культуры и Отдыха",49,62,0,-1],["bar","Tweed & Eat gastrobar",77,24,0,1],["bar","El Copitas bar",150,117,0,1],["bar","Wine & Dine",127,32,0,-1],["bar","bolshoybar",83,22,0,1],["bar","БутерBrodskyБар",60,67,0,-1],["bar","Knightberg Brewery",140,35,1,0],["bar","TOP HOPS",130,116,0,1],["bar","Bar Boiler Room",178,113,0,1],["bar","Must",81,24,0,1],["bar","Ultramen. Cyber-noodles & bar.",123,121,0,1],["bar","O'Hooligans на Садовой, 13",128,98,0,1],["bar","Branch Garage",153,148,0,-1],["bar","Daiquiri Bar",111,81,0,-1],["bar","Карабас",155,118,0,1],["bar","Nobel Pub & Brasserie",119,92,0,1],["bar","Свобода на Гороховой",111,125,1,0],["bar","London Pub",92,131,0,1],["bar","WöD",83,108,0,1],["bar","Wood bar",153,127,0,1],["bar","Siberika",31,112,0,1],["bar","Spontan",164,85,0,1],["flow","Element by flowers & home parfume",135,101,0,1],["flow","Julia Flowers",142,2,0,1],["flow","БронзаМания",116,127,0,1],["flow","Цветы и кофе",203,62,0,1],["flow","Цветочная грядка",56,10,0,1],["flow","Цветочное Изобилие",178,76,0,-1],["flow","Цветомания",58,172,0,1],["flow","Clouds Flowers",152,117,0,1],["flow","BANT Цветочная Мастерская",170,67,0,1],["flow","Подарок на горошине",108,116,0,1],["flow","Лавка Цветов",155,71,0,1],["flow","Цветочная Лавка",157,95,0,1],["flow","ЦветоДом",27,67,0,1],["flow","Салон цветов Mama Flowers",177,120,0,-1],["flow","Энди",95,119,0,1],["flow","Фантазия",134,133,0,1],["flow","Янтарная Лавка",105,128,0,-1],["flow","Northern Venice",70,139,0,1],["flow","Мастерская ИЗЮМЪ",98,31,0,1],["flow","JOY цветочное место",151,133,0,1],["flow","Цветомания",142,28,0,1],["flow","Plombir Flowers",68,53,0,1],["flow","My Hygge Box",52,131,0,1],["flow","Цветочное пространство Ботаника",73,102,0,1],["flow","Flower bar / flowers & decor",204,81,0,1],["flow","Цветоптторг",213,73,0,1],["flow","Beluga delux",120,93,0,1],["flow","Kasumi Литейный",151,77,0,-1],["flow","Оранж Магазин Цветов",86,18,0,1],["flow","Дисконт Императорский Фарфор",72,43,0,1],["flow","Цветочная мастерская \"Крокусы",98,169,0,1],["flow","Цветочный магазин Цветочница Анюта",177,59,0,-1],["flow","Цветочная мастерская Ботаника Lab",162,123,0,1],["flow","Mary Glow studio",139,68,0,1],["flow","Дом цветов Blumenhaus*",80,17,0,-1],["food","Лента",24,54,0,-1],["food","Prof.FREUD club",91,102,0,-1],["food","Сенной рынок",104,128,-1,0],["food","Сигарный Дом \"Гавана",142,71,-1,0],["food","La Casa Del Habano Russia",172,94,0,1],["food","Дикси",191,121,0,1],["food","Дикси",70,147,0,1],["food","Мясной Магазин Большая Зеленина 6",67,25,0,-1],["food","Винная Лавка #1 в Санкт-Петербурге",186,123,0,-1],["food","Дикси",72,11,0,1],["food","РосАл 24",33,62,0,1],["food","Винотека Винный Шкаф",14,22,0,-1],["food","Дикси",200,62,0,1],["food","Vinissimo",140,100,0,1],["food","Перекресток",135,148,0,-1],["food","Cultura",144,144,0,-1],["food","Ашан",135,162,0,-1],["food","Сырный клуб «Art du gout",160,67,0,1],["food","JOIA store",41,2,0,1],["food","Бутик <i>Nespresso</i>",88,16,0,1],["food","Верный",24,90,1,0],["food","Дикси",40,90,0,1],["food","Дикси",54,134,0,-1],["food","Дикси",77,120,0,1],["food","Дикси",94,122,0,1],["food","Дикси",99,109,1,0],["food","Дикси",46,60,0,-1],["food","Лента",50,3,0,1],["food","Дикси",53,82,0,1],["food","Дикси",61,19,0,1],["food","Дикси",62,77,-1,0],["food","Лента",74,2,0,1],["food","Дикси",91,33,0,1],["food","Дикси",97,20,0,1],["food","Дикси",111,163,0,1],["food","Верный",117,133,0,-1],["food","Дикси",116,163,0,1],["food","Дикси",131,135,0,-1],["food","Дикси",145,120,0,1],["food","Дикси",145,126,0,1],["food","Лента",148,146,0,-1],["food","Дикси",144,149,0,1],["food","Дикси",158,149,0,-1],["food","Дикси",161,123,0,1],["food","Дикси",109,74,0,1],["food","Дикси",132,94,0,-1],["food","Лента",139,31,0,-1],["food","Дикси",143,111,0,1],["food","Дикси",152,95,0,1],["food","Дикси",175,111,0,1],["food","Дикси",183,103,0,-1],["food","Дикси",185,91,0,1],["food","Дикси",175,91,0,-1],["food","Дикси",195,80,0,1],["food","Лента",213,83,0,-1],["food","Светофор",180,5,0,1],["food","Бункер | VeganBunker",155,117,-1,0],["food","Дагвино",160,141,0,1],["food","SimpleWine",164,109,0,1],["food","Перекресток",167,122,-1,0],["eat","Ателье Tapas&Bar",80,18,0,1],["eat","Zazazu Wine Shop Bar Tapas",140,121,1,0],["eat","Koreana light",177,116,0,1],["eat","Бургер Кинг",105,158,-1,0],["eat","Бургер Кинг",165,109,0,1],["eat","Бургер Кинг",160,29,0,1],["eat","Теремок",164,67,0,1],["eat","Теремок",60,21,0,1],["eat","Бургер Кинг",38,80,0,-1],["eat","Теремок",151,74,0,1],["eat","Барслона",142,115,0,1],["eat","Теремок",128,138,0,1],["eat","Кондитерская Гарсон",96,104,0,1],["eat","Буше",182,77,1,0],["eat","Теремок",159,144,0,-1],["eat","Север",106,125,0,1],["eat","Север-Метрополь",161,108,0,1],["eat","FINCH",157,89,0,-1],["eat","Мука",62,43,0,1],["eat","Чито Гврито",66,136,0,1],["eat","ТЕКИЛА БУМ",86,145,0,1],["eat","ТУРБО шаверма",146,97,0,-1],["eat","БАСКИН РОББИНС",118,97,0,1],["eat","Prostovino",136,99,0,-1],["eat","Яйцо и Булочка» Бистро",164,71,0,1],["eat","Омар Хайям",152,120,0,-1],["eat","Бургеры и Шварма",149,123,0,-1],["eat","Теремок",18,110,0,1],["eat","Теремок",60,110,0,1],["eat","Бургер Кинг",106,129,0,-1],["eat","Теремок",105,159,-1,0],["eat","Бургер Кинг",96,36,0,1],["eat","Теремок",149,162,1,0],["eat","Теремок",110,35,-1,0],["eat","Теремок",135,98,0,-1],["eat","Cinnabon",146,104,0,1],["eat","Теремок",173,102,0,1],["eat","Delhidarbaar",172,66,0,-1],["eat","KFC",94,3,0,1],["eat","Игральня GROUP",101,111,0,-1],["cloth","Max Mara",99,93,0,1],["cloth","Итальянский бренд Marella в СПБ",72,36,0,1],["cloth","Dolce & Gabbana",108,91,0,-1],["cloth","New Yorker",166,126,-1,0],["cloth","Calzedonia",166,125,-1,0],["cloth","Hugo Boss",167,121,0,-1],["cloth","CHANEL Boutique Saint Petersburg",188,120,0,1],["cloth","Ermenegildo Zegna",196,130,0,-1],["cloth","Renegade Store",179,102,0,1],["cloth","Collette",96,122,0,1],["cloth","Gold Union",189,125,0,-1],["cloth","Intimissimi",107,126,0,1],["cloth","Valentino",121,98,0,1],["cloth","Модный Дом Анны Овчинниковой",77,10,0,1],["cloth","Intimissimi",165,107,1,0],["cloth","Tezenis",108,122,0,-1],["cloth","Свадебный салон Aleda",123,136,0,1],["cloth","Cocoshnick Headdress",98,109,0,-1],["cloth","Zara",109,99,0,-1],["cloth","Кашемир и Шелк",189,121,0,1],["cloth","Gate31 на Гороховой",105,116,0,-1],["cloth","Jan-Jak Pidjak Store",143,137,0,1],["cloth","Harden",151,79,0,1],["cloth","Parallel lingerie store",74,22,0,1],["cloth","Ателье - Шоу-Рум «2 Птички",92,16,0,-1],["cloth","Оптика P.Y.E",146,110,1,0],["cloth","Мир танца - Танцевальный магазин",95,163,0,1],["cloth","Total loook",160,94,0,-1],["cloth","Leningradec Store",125,99,0,1],["cloth","Счастливый взгляд",164,130,0,-1],["cloth","Caviar Jewellery",71,37,0,1],["cloth","Calzedonia",45,81,0,-1],["cloth","Autentiments",170,85,0,1],["cloth","Bvlgari",184,122,0,1],["cloth","Свадебный салон",120,161,0,1],["cloth","Ателье-бутик Atelierstar",84,36,0,1],["cloth","Mint Store St.Petersburg",29,101,0,-1],["cloth","Gate31 на Большом",88,10,0,-1],["cloth","Irnby Store",82,54,0,1],["cloth","glutenfreeframes",183,96,0,-1]].map(([k,n,x,y,dx,dy])=>({k,n,x,y,dx,dy,cx:(x+dx+.5)*T,cy:(y+dy+.5)*T}));
+const SHK={cafe:['Кофейня','#b07a4a',[8,23]],pysh:['Пышечная','#d8a850',[9,22]],bake:['Булочная','#d9b071',[7,21]],food:['Продукты','#6f9a5c',[8,23]],eat:['Закусочная','#c9643c',[10,26]],
+ pharm:['Аптека','#3fa36a',[8,22]],bar:['Рюмочная','#8e3b46',[14,29]],book:['Книжный','#5a76a8',[10,22]],anti:['Антиквар','#9c7a3c',[11,20]],flow:['Цветы','#c26a8a',[8,22]],cloth:['Одежда','#76707a',[10,22]]};
+const shOpen=s=>{if(/24/.test(s.n))return true;const[a,b]=SHK[s.k][2],h=H2();return(h>=a&&h<b)||(b>24&&h<b-24)};
+const shBuy=n=>has('telushkin')||payCoin(n);
+function shName(s){return SHK[s.k][0]+' «'+s.n+'»'}
+function shopReal(s){const nm=shName(s),[a,b]=SHK[s.k][2];
+ if(!shOpen(s))return say(nm,`<em>Свет не горит. На двери табличка:</em> «Работаем с ${a}:00 до ${b>24?b-24:b}:00». <em>За стеклом кто-то стоит и смотрит на тебя — или это твоё отражение.</em>`);
+ const no=()=>say(nm,'<em>Не хватает копеек.</em> «Приходите, когда будет чем платить».');
+ const item=(t,p,f)=>({t:t+(has('telushkin')?' — даром, по грамоте Телушкина':` (${p} к.)`),f:()=>{if(!shBuy(p))return no();f()}});
+ const hot=item('Горячее с собой, в бумажном пакете',1,()=>{S.items.pyshka++;toast('С собой: горячее в пакете ('+S.items.pyshka+')')});
+ const M={
+  cafe:['Пахнет обжаренным зерном. Бариста в чёрном фартуке не поднимает глаз: «Вам как обычно?» Ты здесь впервые.',[item('Капучино у окна',1,()=>{S.damp=clamp(S.damp-30,0,100);S.san=clamp(S.san+4,0,100);toast('Согрел'+G('ся','ась')+'. Сырость −30')}),hot]],
+  pysh:['Очередь, пар, сахарная пудра на рукавах. Кофе с молоком из бака — как в 1958-м.',[item('Пышки и кофе с молоком',1,()=>{S.damp=clamp(S.damp-25,0,100);S.san=clamp(S.san+8,0,100);toast('Пышки! Рассудок +8, сырость −25')}),hot]],
+  bake:['Тёплый хлеб, витрина в муке. Продавщица считает на деревянных счётах.',[item('Горячая булка с маком',1,()=>{S.items.pyshka++;toast('С собой: горячее в пакете ('+S.items.pyshka+')')}),item('Чай у прилавка',1,()=>{S.damp=clamp(S.damp-15,0,100);toast('Сырость −15')})]],
+  food:['Магазин у дома: гудит холодильник, кассирша смотрит сериал на телефоне.',[item('Горячий пирожок из микроволновки',1,()=>{S.items.pyshka++;toast('С собой: горячее ('+S.items.pyshka+')')}),item('Шоколадка «Вдохновение»',1,()=>{S.san=clamp(S.san+6,0,100);toast('Рассудок +6')})]],
+  eat:['Окошко, шипит гриль. «С собой или здесь?»',[item('Шаверма здесь, у стойки',2,()=>{S.damp=clamp(S.damp-15,0,100);S.san=clamp(S.san+10,0,100);S.stam=100;toast('Сытно. Рассудок +10, дыхание восстановлено')}),hot]],
+  pharm:['Зелёный крест, запах валерьянки. Фармацевт: «Вам от чего? От города не помогает ничего».',[item('Валерьянка и глицин',2,()=>{S.san=clamp(S.san+25,0,100);toast('Рассудок +25')}),item('Горчичники и сухие носки',2,()=>{S.damp=clamp(S.damp-40,0,100);toast('Сырость −40')})]],
+  bar:['Низкий потолок, стойка, телевизор без звука. Бармен протирает рюмку уже лет двадцать.',[item('Рюмка у стойки и бутерброд',2,()=>{S.san=clamp(S.san+15,0,100);S.damp=clamp(S.damp-10,0,100);barTale(nm)}),{t:'Послушать, о чём говорят за соседним столом',f:()=>barTale(nm)}]],
+  book:['Тишина, полки до потолка, кот спит на «Петербургских повестях».',[item('Путеводитель «Мистический Петербург»',2,()=>guideHint(nm)),{t:'Полистать у полки',f:()=>say(nm,'<em>Ты открываешь книгу наугад:</em> «'+rpick(BOOKQ)+'»')}]],
+  anti:['Часы с кукушкой, самовары, чьи-то письма в коробке из-под монпансье. Антиквар смотрит на твой билет 1824 года дольше, чем нужно.',[item('Старинный компас — «показывает не на север, а на то, что ищешь»',3,()=>artHint(nm)),{t:'Спросить про тайны Города',f:()=>say(nm,'Тайны? Они не продаются, юноша. Они выбирают, кому присниться. Но компас у меня есть.')}]],
+  flow:['Вёдра с тюльпанами прямо на тротуаре, продавщица в перчатках без пальцев.',[item('Букет к памятнику',1,()=>{S.san=clamp(S.san+8,0,100);toast('Рассудок +8')}),item('Открытка с видом Невы',1,()=>{S.san=clamp(S.san+5,0,100);toast('На открытке Нева спокойная. Рассудок +5')})]],
+  cloth:['Вешалки, зеркала, музыка из колонки. Всё — чёрное, серое и коричневое: в этом городе так носят.',[item('Сухой шарф и тёплые носки',3,()=>{S.damp=0;toast('Сухо! Сырость 0')})]]};
+ const[t,ch]=M[s.k];say(nm,t,[...ch,{t:'Уйти'}])}
+const BOOKQ=['Петербург — самый отвлечённый и умышленный город на всём земном шаре. — Достоевский','Всё обман, всё мечта, всё не то, чем кажется! — Гоголь, «Невский проспект»','Люблю тебя, Петра творенье… — Пушкин','Петербургу быть пусту. — проклятие, приписанное царице Евдокии','Я вернулся в мой город, знакомый до слёз… — Мандельштам','Ночь, улица, фонарь, аптека… — Блок'];
+function barTale(nm){const ks=Object.keys(MYST);const k=rpick(ks);const p=POI.find(q=>q.id===k);say(nm,'<em>За соседним столом говорят вполголоса:</em> «'+MYST[k]+'»'+(p?` <em>Это про ${p.n}.</em>`:''))}
+function guideHint(nm){let best=null,bd=1e9;for(const p of POI){if(S.seen[p.id])continue;const x=p.x*T,y=p.y*T,d=Math.hypot(x-S.px,y-S.py);if(d<bd){bd=d;best=p}}
+ if(!best)return say(nm,'В путеводителе нет ничего, чего бы ты не видел'+G('','а')+'. Город прочитан.');S.hint={x:best.x*T,y:best.y*T,t:150,n:best.n};
+ say(nm,`<em>Путеводитель открывается на закладке:</em> «${best.n}». Около ${Math.round(bd/T*37/10)*10} м отсюда. <em>Стрелка в углу экрана покажет дорогу.</em>`)}
+function artHint(nm){const tg=target();if(!tg)return say(nm,'Стрелка компаса крутится и замирает. Искать больше нечего.');S.hint={x:tg[0],y:tg[1],t:240,n:'тайна'};say(nm,'<em>Стрелка дрожит и указывает куда-то за дома.</em> «Идите, пока она не уснула».')}
+// вывески и витрины — в статичном слое
+function drawShops(c){for(const s of SHOPS){const[nm,col]=SHK[s.k],X=s.x*T,Y=s.y*T;
+ if(s.dy===1){const y=Y+T-5;c.fillStyle='rgba(20,30,40,.85)';c.fillRect(X+3,y,T-6,4);c.fillStyle='rgba(150,180,200,.35)';c.fillRect(X+4,y+.6,T-8,1.2);
+  c.fillStyle=col;c.fillRect(X+1.5,y-3,T-3,2.6);c.fillStyle='rgba(255,255,255,.35)';for(let k=X+2;k<X+T-2;k+=2.4)c.fillRect(k,y-3,1.1,2.6);}
+ else if(s.dy===-1){c.fillStyle=col;c.fillRect(X+3,Y-1,T-6,3)}
+ else{const x=s.dx===1?X+T-2:X;c.fillStyle=col;c.fillRect(x,Y+4,2,T-8)}
+ shIcon(c,s.k,X+T/2+(s.dx*T*.5),Y+T/2+(s.dy===1?T*.5+3.5:s.dy===-1?-T*.5-2:0))}}
+function shIcon(c,k,x,y){c.save();c.translate(x,y);c.fillStyle='#f4ead4';c.strokeStyle='#f4ead4';c.lineWidth=.8;
+ if(k==='pharm'){c.fillStyle='#4fd38a';c.fillRect(-.7,-2.2,1.4,4.4);c.fillRect(-2.2,-.7,4.4,1.4)}
+ else if(k==='cafe'||k==='pysh'){c.fillRect(-1.8,-1,3,2.4);c.beginPath();c.arc(1.6,.2,.8,0,7);c.stroke()}
+ else if(k==='bake'||k==='food'||k==='eat'){c.beginPath();c.ellipse(0,0,2.2,1.3,0,0,7);c.fill()}
+ else if(k==='bar'){c.beginPath();c.moveTo(-1.6,-1.8);c.lineTo(1.6,-1.8);c.lineTo(0,.4);c.closePath();c.fill();c.fillRect(-.3,.4,.6,1.4)}
+ else if(k==='book'){c.fillRect(-2,-1.5,1.8,3);c.fillRect(.2,-1.5,1.8,3)}
+ else if(k==='anti'){c.beginPath();c.arc(0,0,1.8,0,7);c.stroke();c.fillRect(-.3,-1.3,.6,1.3)}
+ else if(k==='flow'){c.fillStyle='#ffb3c8';for(let i=0;i<5;i++){const a=i*1.26;c.beginPath();c.arc(Math.cos(a)*1.1,Math.sin(a)*1.1,.8,0,7);c.fill()}}
+ else if(k==='cloth'){c.beginPath();c.moveTo(-2,-1);c.lineTo(-.7,-1.8);c.lineTo(.7,-1.8);c.lineTo(2,-1);c.lineTo(1.2,0);c.lineTo(1.2,1.8);c.lineTo(-1.2,1.8);c.lineTo(-1.2,0);c.closePath();c.fill()}
+ c.restore()}
 
 /* ---------- Статичный слой ---------- */
 const stat=document.createElement('canvas');stat.width=W*T;stat.height=H*T;
@@ -212,6 +307,7 @@ function drawStatic(){
    c.fillStyle='rgba(170,205,225,.10)';if(h<.35)c.fillRect(X+(h*30|0)%10,Y+4+(h*90|0)%8,5,1);if(h>.7)c.fillRect(X+2+(h*50|0)%8,Y+(h*70|0)%12,4,1)}
   else if(t===YARD){c.fillStyle=h<.5?'#4a4743':'#4d4a45';c.fillRect(X,Y,T,T);dots(X,Y,5,'rgba(0,0,0,.18)',2);
    if(isB(x,y-1)){c.fillStyle='rgba(0,0,0,.35)';c.fillRect(X,Y,T,6)}if(isB(x-1,y)){c.fillStyle='rgba(0,0,0,.22)';c.fillRect(X,Y,4,T)}}
+  else if(t===BUILD&&BLD){c.fillStyle=h<.5?'#4a4743':'#4d4a45';c.fillRect(X,Y,T,T);dots(X,Y,5,'rgba(0,0,0,.18)',2)}
   else if(t===BUILD){const r=RP[col[i]%RP.length],up=isB(x,y-1)||(inb(x,y-1)&&g[I(x,y-1)]===YARD),below=y<H-1?g[I(x,y+1)]:BUILD;
    c.fillStyle=shade(r,.92+h*.12);c.fillRect(X,Y,T,T);
    c.fillStyle='rgba(0,0,0,.13)';for(let k=(x*T)%5;k<T;k+=5)c.fillRect(X+k,Y,1,T);   // фальцы кровли
@@ -243,6 +339,7 @@ function drawStatic(){
   else if(t===EDGE){c.fillStyle='#4a5258';c.fillRect(X,Y,T,T)}
   else if(t===SPEC){c.fillStyle='#777';c.fillRect(X,Y,T,T)}
  }
+ drawBuildings(c);drawShops(c);
  // тени от домов (солнце с северо-запада)
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=g[I(x,y)];if(t===BUILD||t===SPEC||t===YARD||t===EDGE)continue;const X=x*T,Y=y*T;
   if(isB(x-1,y)){const gr=c.createLinearGradient(X,0,X+7,0);gr.addColorStop(0,'rgba(0,0,0,.32)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(X,Y,7,T)}
@@ -316,7 +413,7 @@ let S;
 const SAVE='petlya-save-v2';
 function fresh(hk){hk=HEROES[hk]?hk:'timur';const[sx,sy]=nearWalk(...PTI('start'));return{hero:hk,co:{},t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:hk==='semyon'?5:2,arts:{},items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0,set:pickSet(),era:0}}
 let disc=new Uint8Array((W/4)*(H/4));
-function save(){try{S.disc=Array.from(disc).join('');localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function save(){try{S.disc=Array.from(disc).join('');S.savedAt=Date.now();localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}if(typeof accPush==='function')accPush()}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);if(!s.set)S.set=AK0.slice();S.co=S.co||{};S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));return true}}catch(e){}return false}
 
 /* ---------- Персонажи ---------- */
@@ -521,11 +618,188 @@ function ending(k){FIN.on=false;paused=true;save();const E={
  if(k==='drown'){$('#bAgain').textContent='Снова к пушке — бежать ещё раз';$('#bAgain').onclick=()=>{$('#endov').hidden=true;const[gx,gy]=ptC('gun');S.px=gx;S.py=gy+T;S.damp=20;paused=false;finChoose()}}
  if(k==='loop'){$('#bAgain').textContent='Проснуться у Всадника';$('#bAgain').onclick=()=>{$('#endov').hidden=true;const keep=S.lore,seenL=S.seen,hk=S.hero,era=S.era;startNew(hk);S.lore=keep;S.seen=seenL;S.era=era;S.f.memory=1;toast('Петля замкнулась. Ты помнишь всё, что узнал.')}}}
 
+/* ---------- Аккаунты (хранилище claude.ai) ---------- */
+// Вход — это вход в claude.ai: пароль не нужен. Профиль и облачное сохранение лежат в личной папке игрока,
+// их не видит никто, даже владелец. Аккаунт DevMode закреплён за владельцем игры (документ roles/devmode).
+const ACC={db:null,user:null,id:null,nick:'',dev:false,state:'local',busy:false,cloud:null};
+const accP=n=>'data/users/'+ACC.id+'/'+n;
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function accInit(){accBtn();
+ if(!window.claude||!window.claude.use){ACC.state='local';return accBtn()}
+ ACC.state='wait';accBtn();
+ let db=null,user=null;try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){}
+ if(!db||!user){ACC.state='local';return accBtn()}
+ ACC.db=db;ACC.user=user;
+ try{ACC.id=await user.id()}catch(e){}
+ if(!ACC.id){ACC.state='local';return accBtn()}
+ let dev=false;try{const r=await db.doc('roles/devmode').get();if(r.exists)dev=(r.data().ids||[]).includes(ACC.id)}catch(e){}
+ if(!dev){try{dev=!!(await user.isOwner())}catch(e){}}
+ ACC.dev=dev;
+ try{const p=await db.doc(accP('profile')).get();if(p.exists)ACC.nick=p.data().nick||''}catch(e){}
+ if(dev)ACC.nick='DevMode';
+ ACC.state=ACC.nick?'in':'new';accBtn();
+ if(dev){try{const p=await db.doc(accP('profile')).get();if(!p.exists||p.data().nick!=='DevMode')await db.doc(accP('profile')).set({nick:'DevMode',created:p.exists?p.data().created||Date.now():Date.now(),dev:true})}catch(e){}}
+ if(ACC.state==='in'){await accMod();accPull();accSummary()}
+ window.__devbr=ACC.dev&&DEV.br!=='auto'?DEV.br:null;accAnnounce()}
+function accBtn(){const b=$('#bAcc');if(!b)return;
+ b.textContent=ACC.state==='in'?(ACC.dev?'DevMode ★':ACC.nick):ACC.state==='new'?'Создать аккаунт':ACC.state==='wait'?'Аккаунт…':'Аккаунт';
+ b.classList.toggle('devb',ACC.dev)}
+function accOpen(){paused=true;const o=$('#accov'),c=$('#accc');o.hidden=false;
+ if(ACC.state==='local'||ACC.state==='wait'){c.innerHTML=`<h2 style="font-size:30px">Аккаунт</h2><p>${ACC.state==='wait'?'Подключаемся к хранилищу claude.ai…':'Аккаунты работают, когда игра открыта на claude.ai и ты в неё вошла. Сейчас игра сохраняется только в этом браузере.'}</p><div class="row"><button class="btn" id="accX" type="button">Закрыть</button></div>`}
+ else if(ACC.state==='new'){c.innerHTML=`<h2 style="font-size:30px">Создать аккаунт</h2><p>Аккаунт привязан к твоему входу в claude.ai — пароль не нужен. В нём хранится прогресс: игру можно продолжить на другом устройстве, найденные концовки не потеряются. Имя в игре и краткий итог (день петли, число тайн и концовок) видят владелец и редакторы игры.</p>
+  <form id="accF"><label class="keys" for="accN">Имя в игре</label><input id="accN" maxlength="20" autocomplete="off" placeholder="например, Петербуржец" style="display:block;width:100%;margin:6px 0 4px;font:inherit;font-size:16px;padding:10px;border-radius:6px;border:1px solid var(--line);background:#0a1017;color:var(--ink)"><p class="keys" id="accE" style="color:#e88;min-height:1.4em"></p>
+  <div class="row"><button class="btn gold" type="submit">Создать</button><button class="btn" id="accX" type="button">Позже</button></div></form>`;
+  $('#accF').onsubmit=async e=>{e.preventDefault();const n=$('#accN').value.trim().replace(/\s+/g,' ');
+   if(n.length<2){$('#accE').textContent='Имя — от 2 до 20 символов.';return}
+   if(/dev\s*mode|admin|админ|модератор/i.test(n)){$('#accE').textContent='Это имя зарезервировано.';return}
+   if(ACC.busy)return;ACC.busy=true;try{await ACC.db.doc(accP('profile')).set({nick:n,created:Date.now()});ACC.nick=n;ACC.state='in';accBtn();await accPush(true);toast('Аккаунт «'+n+'» создан. Прогресс сохраняется в облаке.');accOpen()}catch(x){$('#accE').textContent='Не получилось сохранить. Если игрой с тобой поделились только для просмотра, аккаунт создать нельзя: попроси владельца дать доступ с правом взаимодействия.'}ACC.busy=false};
+  setTimeout(()=>$('#accN')&&$('#accN').focus(),50)}
+ else{const ends=Object.keys(endSeen()).length;
+  c.innerHTML=`<h2 style="font-size:30px">${escH(ACC.nick)}${ACC.dev?' <span style="color:var(--gold);font-size:18px">★ администратор</span>':''}</h2>
+  <p class="keys">Вход через claude.ai. Прогресс сохраняется в облаке${ACC.cloud?` · последнее сохранение: ${new Date(ACC.cloud.at).toLocaleString('ru-RU')}`:''}.</p>
+  <p>Концовок найдено: ${ends} из ${Object.keys(ENDS).length}.</p>
+  ${ACC.dev?`<p class="keys" style="border-left:3px solid var(--gold);padding-left:10px">Аккаунт DevMode закреплён за тобой. Панель администратора — клавиша <b>\`</b> (Ё) или кнопка ниже: телепорт, сквозь стены, время, погода, мосты, Всадник, тайны, концовки, бессмертие, игроки.</p>`:''}
+  <div class="row">${ACC.dev?'<button class="btn gold" id="accDev" type="button">Панель DevMode</button>':`<button class="btn" id="accRen" type="button">Сменить имя</button>`}<button class="btn" id="accSync" type="button">Сохранить сейчас</button><button class="btn" id="accX" type="button">Закрыть</button></div>`;
+  if($('#accDev'))$('#accDev').onclick=()=>{$('#accov').hidden=true;devOpen()};
+  if($('#accRen'))$('#accRen').onclick=()=>{ACC.state='new';accOpen();ACC.state='in';$('#accN').value=ACC.nick};
+  $('#accSync').onclick=async()=>{save();await accPush(true);toast('Сохранено в облаке.');accOpen()}}
+ $('#accX').onclick=()=>{$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false}}
+let accT=0;
+async function accPush(now){if(ACC.state!=='in'||ACC.banned)return;accSummary();clearTimeout(accT);
+ const go=async()=>{try{const s=localStorage.getItem(SAVE);const d={at:Date.now(),ends:JSON.stringify(endSeen())};if(s)d.s=s;await ACC.db.doc(accP('save')).set(d);ACC.cloud=d}catch(e){}};
+ if(now)return go();accT=setTimeout(go,5000)}
+async function accPull(){try{const r=await ACC.db.doc(accP('save')).get();if(!r.exists||r.metadata&&r.metadata.fromCache&&!r.exists)return;const d=r.data();ACC.cloud=d;
+  // концовки — объединяем
+  try{const e=Object.assign({},JSON.parse(d.ends||'{}'),endSeen());localStorage.setItem('petlya-ends',JSON.stringify(e))}catch(e){}
+  if(!d.s)return;let loc=null;try{loc=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
+  const cs=JSON.parse(d.s);if(!loc||(cs.savedAt||0)>(loc.savedAt||0)){if($('#title').hidden){toast('В облаке есть более новое сохранение — оно загрузится при следующем открытии игры.');return}
+   localStorage.setItem(SAVE,d.s);$('#bCont').hidden=false;toast('Сохранение загружено из облака: день '+cs.day+'.')}}catch(e){}}
+
+/* ---------- DevMode: панель администратора ---------- */
+const DEV=Object.assign({noclip:false,reveal:false,speed:1,god:false,tscale:1,debug:false,br:'auto',rider:'auto',tp:true},(()=>{try{return JSON.parse(localStorage.getItem('petlya-dev')||'{}')}catch(e){return{}}})());
+const DEVON=()=>ACC.dev;
+const devSave=()=>{try{localStorage.setItem('petlya-dev',JSON.stringify(DEV))}catch(e){}};
+let devTab='hero',devFps=0,devFpsT=0,devFpsN=0;
+function devClose(){$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false;drawArts&&drawArts()}
+function devOpen(tab){if(!ACC.dev)return;if(tab)devTab=tab;paused=true;$('#accov').hidden=false;const c=$('#accc');c.style.maxWidth='760px';
+ const tabs=[['hero','Герой'],['world','Время и мир'],['plot','Сюжет'],['players','Игроки']];
+ const tg=(k,t)=>`<label class="devck"><input type="checkbox" data-dv="${k}" ${DEV[k]?'checked':''}> ${t}</label>`;
+ const btn=(id,t,g)=>`<button class="btn${g?' gold':''}" type="button" data-da="${id}">${t}</button>`;
+ let body='';
+ if(devTab==='hero')body=`<h3>Перемещение и обзор</h3>
+  ${tg('tp','Телепорт: щелчок по большой карте (M) переносит героя')}
+  ${tg('noclip','Сквозь стены и воду')}
+  ${tg('reveal','Вся карта открыта: станции, магазины, места, тайны, Всадник')}
+  <label class="devck">Скорость героя: <input type="range" min="1" max="6" step=".5" value="${DEV.speed}" data-dr="speed"> <b id="dvSp">×${DEV.speed}</b></label>
+  <h3>Герой и вещи</h3>
+  ${tg('god','Бессмертие: рассудок, сырость и дыхание не падают, Всадник не ловит')}
+  <div class="row">${btn('coins','+10 копеек')}${btn('hot','+3 горячего')}${btn('key','+1 ключ от моста')}${btn('heal','Полностью восстановить')}</div>
+  <p class="keys">Герой и век: сейчас ${escH(hero().n)}${S.era?' · 1876':''}</p>
+  <div class="row">${HK.map(k=>btn('hero:'+k,HEROES[k].n.split(/[ ,]/)[0],k===S.hero)).join('')}${btn('era',S.era?'Сделать нашим временем':'Сделать гостем из 1876')}</div>`;
+ else if(devTab==='world')body=`<h3>Время</h3>
+  <p class="keys">Сейчас: день ${S.day}, ${fmt(S.t)}</p>
+  <div class="row">${[0,3,6,9,12,15,18,21,23].map(hh=>btn('hour:'+hh,String(hh).padStart(2,'0')+':00')).join('')}</div>
+  <div class="row">${btn('day+','+1 день')}${btn('hour+','+1 час')}</div>
+  <label class="devck">Ход времени: <input type="range" min="0" max="20" step="1" value="${DEV.tscale}" data-dr="tscale"> <b id="dvTs">${DEV.tscale?('×'+DEV.tscale):'остановлено'}</b></label>
+  <h3>Погода</h3><div class="row">${Object.entries(WX).map(([k,n])=>btn('wx:'+k,n,k===S.wx)).join('')}</div>
+  <h3>Мосты, Всадник, вода</h3>
+  <div class="row">${[['auto','Мосты по расписанию'],['up','Развести все'],['down','Свести все']].map(([k,n])=>btn('br:'+k,n,DEV.br===k)).join('')}</div>
+  <div class="row">${[['auto','Всадник по расписанию'],['on','Вызвать Всадника'],['off','Убрать Всадника']].map(([k,n])=>btn('rider:'+k,n,DEV.rider===k)).join('')}</div>
+  <div class="row">${btn('flood','Начать наводнение (бег к Стрелке)')}</div>
+  <h3>Отладка</h3>${tg('debug','Отладочный слой: кадры в секунду, координаты, тип клетки, проходимость, маршруты транспорта')}`;
+ else if(devTab==='plot'){const set=ASET();body=`<h3>Тайны</h3><p class="keys">В наборе этой петли (${set.length}): ${set.map(k=>escH(ART[k].n)).join(', ')}. «Выдать» кладёт тайну в карман; если её нет в наборе, она заменит ещё не найденную.</p>
+  <div class="devgrid">${ALLART.map(k=>`<div class="devrow"><span style="color:${RAR[ART[k].r][2]}">${escH(ART[k].n)}</span> <span class="keys">${RAR[ART[k].r][0]}${inSet(k)?' · в наборе':''}${S.arts[k]?' · есть':''}</span> ${S.arts[k]?'':btn('art:'+k,'Выдать')}</div>`).join('')}</div>
+  <div class="row">${btn('art7','Выдать все семь из набора',1)}${btn('artclr','Забрать все тайны')}${btn('reroll','Новый случайный набор')}</div>
+  <h3>Концовки</h3><div class="row">${btn('finale','Финал у пушки',1)}${Object.entries(ENDS).map(([k,n])=>btn('end:'+k,escH(n))).join('')}</div>
+  <div class="row">${btn('endsclr','Сбросить найденные концовки')}</div>`}
+ else body=`<div id="dvPl"><p class="keys">Загружаю игроков…</p></div>`;
+ c.innerHTML=`<h2 style="font-size:28px">DevMode <span style="color:var(--gold);font-size:18px">★</span></h2>
+ <div class="row devtabs">${tabs.map(([k,n])=>`<button type="button" class="btn${k===devTab?' gold':''}" data-dt="${k}">${n}</button>`).join('')}</div>
+ <div class="devbody">${body}</div><div class="row">${btn('close','Закрыть')}</div>`;
+ c.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>devOpen(b.dataset.dt));
+ c.querySelectorAll('[data-dv]').forEach(b=>b.onchange=()=>{DEV[b.dataset.dv]=b.checked;devSave();if(b.dataset.dv==='reveal'&&!$('#mapov').hidden)drawMap()});
+ c.querySelectorAll('[data-dr]').forEach(b=>b.oninput=()=>{DEV[b.dataset.dr]=+b.value;devSave();if($('#dvSp'))$('#dvSp').textContent='×'+DEV.speed;if($('#dvTs'))$('#dvTs').textContent=DEV.tscale?('×'+DEV.tscale):'остановлено'});
+ c.querySelectorAll('[data-da]').forEach(b=>b.onclick=()=>devAct(b.dataset.da));
+ if(devTab==='players')devPlayers()}
+function devAct(a){const[k,v]=a.split(':');const re=()=>{save();devOpen()};
+ if(k==='close')return devClose();
+ if(k==='coins'){S.coins+=10;return re()}if(k==='hot'){S.items.pyshka+=3;return re()}if(k==='key'){S.items.key=(S.items.key||0)+1;return re()}
+ if(k==='heal'){S.san=100;S.damp=0;S.stam=100;return re()}
+ if(k==='hero'){S.hero=v;S.co=S.co||{};S.co['t512:'+v]=1;S.co['evg:'+v]=1;return re()}
+ if(k==='era'){S.era=S.era?0:1876;return re()}
+ if(k==='hour'){const nh=+v*60;if(nh<=S.t)S.day++;S.t=nh;lastH=Math.floor(S.t/60);return re()}
+ if(k==='hour+'){S.t+=60;if(S.t>=1440){S.t-=1440;S.day++}lastH=Math.floor(S.t/60);return re()}
+ if(k==='day+'){S.day++;return re()}
+ if(k==='wx'){S.wx=v;return re()}
+ if(k==='br'){DEV.br=v;devSave();window.__devbr=v==='auto'?null:v;return re()}
+ if(k==='rider'){DEV.rider=v;devSave();if(v==='off')RIDER.on=false;return re()}
+ if(k==='flood'){devClose();finStart('stay');return}
+ if(k==='art'){if(!inSet(v)){const i=S.set.findIndex(x=>!S.arts[x]);if(i>=0)S.set[i]=v;else S.set.push(v)}giveArt(v);return re()}
+ if(k==='art7'){ASET().forEach(x=>{if(!S.arts[x])S.arts[x]=1});drawArts();toast('Все семь тайн в кармане.');return re()}
+ if(k==='artclr'){S.arts={};drawArts();return re()}
+ if(k==='reroll'){S.set=pickSet();S.arts={};drawArts();return re()}
+ if(k==='finale'){devClose();ASET().forEach(x=>S.arts[x]=1);return finale()}
+ if(k==='end'){devClose();return ending(v)}
+ if(k==='endsclr'){try{localStorage.removeItem('petlya-ends')}catch(e){}accPush(true);return re()}}
+function devMapClick(e){if(!DEVON()||!DEV.tp)return;const cv=$('#mapc'),r=cv.getBoundingClientRect();const tx=(e.clientX-r.left)/r.width*W,ty=(e.clientY-r.top)/r.height*H;
+ const[a,b]=DEV.noclip?[Math.floor(tx),Math.floor(ty)]:nearWalk(Math.floor(tx),Math.floor(ty));S.px=(a+.5)*T;S.py=(b+.5)*T;UG.on=false;RIDE.v=null;fade=.5;$('#mapov').hidden=true;paused=false;toast('DevMode: телепорт')}
+function devOverlay(cx,cy,zoom){if(!DEVON()||!DEV.debug)return;
+ const now=performance.now();devFpsN++;if(now-devFpsT>500){devFps=Math.round(devFpsN*1000/(now-devFpsT));devFpsT=now;devFpsN=0}
+ ctx.setTransform(DPR*zoom,0,0,DPR*zoom,-cx*DPR*zoom,-cy*DPR*zoom);
+ const x0=Math.floor(cx/T),y0=Math.floor(cy/T),x1=Math.ceil((cx+VW/zoom)/T),y1=Math.ceil((cy+VH/zoom)/T);
+ for(let y=Math.max(0,y0);y<Math.min(H,y1);y++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){ctx.fillStyle=walkXY(x,y)?'rgba(60,220,120,.10)':'rgba(230,60,60,.13)';ctx.fillRect(x*T,y*T,T,T)}
+ ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=.5;ctx.beginPath();for(let x=Math.max(0,x0);x<=Math.min(W,x1);x++){ctx.moveTo(x*T,y0*T);ctx.lineTo(x*T,y1*T)}for(let y=Math.max(0,y0);y<=Math.min(H,y1);y++){ctx.moveTo(x0*T,y*T);ctx.lineTo(x1*T,y*T)}ctx.stroke();
+ for(const r of ROUTES){ctx.strokeStyle=r.kind==='tram'?'#ff6b6b':r.kind==='trol'?'#6bb6ff':'#7ee08a';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();r.pts.forEach((p,i)=>{const[x,y]=posAt(r,r.L[i],0);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.setLineDash([])}
+ ctx.setTransform(DPR,0,0,DPR,0,0);const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
+ const TN=['вода','дом','улица','парк','мост','площадь','набережная','край','разводной мост','достопримечательность','двор'];
+ const lo=(MAP.bbox[1]+(S.px/T)/W*(MAP.bbox[3]-MAP.bbox[1])).toFixed(5),la=(MAP.bbox[2]-(S.py/T)/H*(MAP.bbox[2]-MAP.bbox[0])).toFixed(5);
+ const lines=[`FPS ${devFps}`,`клетка ${tx}, ${ty} · ${TN[g[I(tx,ty)]]||'?'}`,`${la}, ${lo}`,`день ${S.day} · ${fmt(S.t)} · время ×${DEV.tscale}`,`рассудок ${Math.round(S.san)} · сырость ${Math.round(S.damp)} · копейки ${S.coins}`];
+ ctx.font='12px monospace';ctx.textAlign='left';ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(VW-372,VH-24-lines.length*16,364,lines.length*16+10);ctx.fillStyle='#9ef0b0';lines.forEach((l,i)=>ctx.fillText(l,VW-364,VH-12-(lines.length-1-i)*16))}
+
+/* ---------- Игроки: сводки, объявление, модерация ---------- */
+// players/<id> — краткая сводка, которую видят только владелец и редакторы; announce/main — объявление; mod/<id> — бан, скрытие, сброс
+let accSumT=0;
+function accSummary(){if(ACC.state!=='in'||!ACC.db||ACC.banned)return;clearTimeout(accSumT);accSumT=setTimeout(async()=>{try{
+ const e=endSeen();const d={nick:ACC.nick,hero:S?S.hero:'',era:S?S.era||0:0,day:S?S.day:0,arts:S?Object.keys(S.arts).length:0,ends:Object.keys(e),faints:S?S.faints||0:0,fspots:(S&&S.fspots||[]).slice(-20),seen:Date.now(),dev:!!ACC.dev};
+ await ACC.db.doc('players/'+ACC.id).set(d)}catch(x){}},4000)}
+async function accMod(){try{const r=await ACC.db.doc('mod/'+ACC.id).get();if(!r.exists)return;const m=r.data();
+ if(m.ban){ACC.banned=true;toast('Облачные сохранения этого аккаунта отключены владельцем игры.')}
+ const done=+(localStorage.getItem('petlya-reset')||0);if(m.resetAt&&m.resetAt>done){try{localStorage.removeItem(SAVE);localStorage.removeItem('petlya-ends');localStorage.setItem('petlya-reset',String(m.resetAt))}catch(e){}$('#bCont').hidden=true;try{await ACC.db.doc(accP('save')).set({at:Date.now(),ends:'{}'})}catch(e){}toast('Владелец игры сбросил прогресс этого аккаунта.')}}catch(e){}}
+async function accAnnounce(){try{const r=await ACC.db.doc('announce/main').get();if(!r.exists)return;const a=r.data();if(!a.on||!a.text)return;
+ const seen=+(localStorage.getItem('petlya-ann')||0);if(a.at<=seen)return;const b=document.createElement('div');b.id='annb';b.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:560px;width:calc(100% - 32px);background:#141c26;border:1px solid var(--gold);border-radius:10px;padding:12px 16px;z-index:9;color:var(--ink);font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+ const t=document.createElement('p');t.style.margin='0 0 8px';t.textContent=a.text;const h=document.createElement('b');h.textContent='Объявление';h.style.cssText='display:block;color:var(--gold);margin-bottom:4px';const x=document.createElement('button');x.className='btn';x.type='button';x.textContent='Понятно';x.onclick=()=>{b.remove();try{localStorage.setItem('petlya-ann',String(a.at))}catch(e){}};b.append(h,t,x);document.body.appendChild(b)}catch(e){}}
+async function devPlayers(){const box=$('#dvPl');if(!box)return;if(!ACC.db){box.innerHTML='<p class="keys">Нет хранилища claude.ai.</p>';return}
+ let list=[],mods={},ann=null;try{const q=await ACC.db.collection('players').get();list=q.docs.map(d=>Object.assign({id:d.id},d.data()))}catch(e){}
+ try{const q=await ACC.db.collection('mod').get();q.docs.forEach(d=>mods[d.id]=d.data())}catch(e){}
+ try{const r=await ACC.db.doc('announce/main').get();if(r.exists)ann=r.data()}catch(e){}
+ if(!$('#dvPl'))return;list.sort((a,b)=>(b.seen||0)-(a.seen||0));
+ const vis=list.filter(p=>!(mods[p.id]&&mods[p.id].hide));
+ const endC={};let fT=0;const spots={};list.forEach(p=>{(p.ends||[]).forEach(k=>endC[k]=(endC[k]||0)+1);fT+=p.faints||0;(p.fspots||[]).forEach(([x,y])=>{let best=null,bd=1e9;for(const q of POI){const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;best=q}}if(best)spots[best.n]=(spots[best.n]||0)+1})});
+ const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n);
+ box.innerHTML=`<h3>Игроки (${vis.length})</h3><p class="keys">Сводку видят только владелец и редакторы игры. Бан и сброс срабатывают в самой игре при следующем входе игрока.</p>
+  <div id="dvList">${vis.length?'':'<p class="keys">Пока никто не создал аккаунт.</p>'}</div>
+  <h3>Объявление всем игрокам</h3><textarea id="dvAnn" maxlength="400" rows="3" style="width:100%;font:inherit;font-size:16px;padding:8px;border-radius:6px;border:1px solid var(--line);background:#0a1017;color:var(--ink)"></textarea>
+  <div class="row"><button class="btn gold" type="button" id="dvAnnS">Показать всем</button><button class="btn" type="button" id="dvAnnO">Убрать объявление</button><span class="keys" id="dvAnnM">${ann&&ann.on?'Сейчас показывается.':'Объявления нет.'}</span></div>
+  <h3>Статистика</h3><p class="keys">Аккаунтов: ${list.length} · обмороков всего: ${fT}</p>
+  <p class="keys">Чаще всего находят: ${top(endC,4).map(([k,n])=>escH(ENDS[k]||k)+' — '+n).join(', ')||'пока ничего'}</p>
+  <p class="keys">Чаще всего теряют сознание у: ${top(spots,4).map(([k,n])=>escH(k)+' — '+n).join(', ')||'пока нигде'}</p>
+`;
+ if(ann&&ann.text)$('#dvAnn').value=ann.text;
+ const L=$('#dvList');for(const p of vis){const m=mods[p.id]||{};const row=document.createElement('div');row.className='devrow';
+  const nm=document.createElement('b');nm.textContent=(p.nick||'без имени')+(p.dev?' ★':'');const info=document.createElement('span');info.className='keys';
+  info.textContent=` · ${HEROES[p.hero]?HEROES[p.hero].n.split(/[ ,]/)[0]:'—'}${p.era?' (1876)':''} · день ${p.day||0} · тайн ${p.arts||0}/7 · концовок ${(p.ends||[]).length} · ${p.seen?new Date(p.seen).toLocaleString('ru-RU'):''}${m.ban?' · ЗАБАНЕН':''}`;
+  row.append(nm,info);if(p.id!==ACC.id){for(const[t,f]of[[m.ban?'Разбанить':'Бан',()=>devMod(p.id,{ban:!m.ban})],['Сбросить прогресс',()=>devMod(p.id,{resetAt:Date.now()})],['Скрыть',()=>devMod(p.id,{hide:true})]]){const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=t;b.style.cssText='min-height:32px;padding:4px 10px;font-size:13px;margin-left:6px';b.onclick=f;row.append(b)}}L.append(row)}
+ $('#dvAnnS').onclick=async()=>{const t=$('#dvAnn').value.trim();if(!t)return;try{await ACC.db.doc('announce/main').set({text:t,at:Date.now(),on:true});$('#dvAnnM').textContent='Показывается всем при входе.'}catch(e){$('#dvAnnM').textContent='Не сохранилось.'}};
+ $('#dvAnnO').onclick=async()=>{try{await ACC.db.doc('announce/main').set({text:'',at:Date.now(),on:false});$('#dvAnnM').textContent='Объявление убрано.'}catch(e){}}}
+async function devMod(id,patch){try{const r=await ACC.db.doc('mod/'+id).get();const m=Object.assign({},r.exists?r.data():{},patch);await ACC.db.doc('mod/'+id).set(m);toast('Готово.')}catch(e){toast('Не получилось.')}devOpen('players')}
+
 /* ---------- Ввод ---------- */
 const keys={};let actQ=false;
-addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;audio();const k=e.key.toLowerCase();
  if(dlgOpen){if(/^[1-9]$/.test(k)){pick(+k-1);e.preventDefault()}else if((k==='enter'||k==='e'||k==='у'||k===' ')){if(CHZ.on)pick(0);else if(dlgC.length===1)pick(0);e.preventDefault()}return}
  if(k==='k'||k==='л'){cycleStyle();return}
+ if((k==='`'||k==='ё')&&ACC.dev){devOpen();return}
+ if(!$('#accov').hidden&&k==='escape'){$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false;return}
  if(k==='m'||k==='ь'){toggleMap();return}if(k==='j'||k==='о'){toggleJour();return}
  if(k==='escape'){$('#mapov').hidden=true;$('#jourov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false;return}
  if(k==='e'||k==='у'||k===' '||k==='enter'){actQ=true;e.preventDefault()}
@@ -864,14 +1138,15 @@ function drawVehicle(v,t){const r=v.r,K=VK[r.kind],c=ctx;c.save();c.translate(v.
 /* ---------- Карта и журнал ---------- */
 function toggleMap(){const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#jourov').hidden=true;o.hidden=false;paused=true;drawMap()}
 function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.drawImage(stat,0,0,W*k,H*k);
- if(!has('card')){x.fillStyle='rgba(8,12,18,.86)';x.beginPath();for(let y=0;y<H/4;y++)for(let X=0;X<W/4;X++)if(!disc[y*(W/4)+X])x.rect(X*4*k,y*4*k,4*k,4*k);x.fill()}
+ if(!has('card')&&!(DEVON()&&DEV.reveal)){x.fillStyle='rgba(8,12,18,.86)';x.beginPath();for(let y=0;y<H/4;y++)for(let X=0;X<W/4;X++)if(!disc[y*(W/4)+X])x.rect(X*4*k,y*4*k,4*k,4*k);x.fill()}
  x.font='14px "PT Sans"';x.textAlign='center';
  const mark=(px,py,cl,t)=>{x.fillStyle=cl;x.beginPath();x.arc(px/T*k,py/T*k,5,0,7);x.fill();if(t){x.fillStyle='#ece4cf';x.fillText(t,px/T*k,py/T*k-10)}};
- NPC.forEach(n=>{if(n.art&&!inSet(n.art))return;const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(/[ ,]/)[0])});
+ NPC.forEach(n=>{if(n.art&&!inSet(n.art))return;const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d||(DEVON()&&DEV.reveal))mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(/[ ,]/)[0])});
  if(has('card')&&NOSE.on)mark(NOSE.x,NOSE.y,'#e3c98d','Нос');
  if(has('mason')){POI.forEach(p=>mark(p.x*T,p.y*T,'#b9a0d8',''));QSP.forEach(q=>{if(q.on())mark(q.x,q.y,'#e8b84a','✶')})}
  if(RIDER.on&&has('bird'))mark(RIDER.x,RIDER.y,'#c0392b','Всадник');
- METRO.forEach(m=>{if(!S.seen[m.id]&&!has('card'))return;const X=m.x/T*k,Y=m.y/T*k;x.fillStyle='#c0392b';x.beginPath();x.arc(X,Y,8,0,7);x.fill();x.fillStyle='#fff';x.font='bold 11px "PT Sans"';x.fillText('М',X,Y+4);x.font='14px "PT Sans"'});
+ if(DEVON()&&DEV.reveal){SHOPS.forEach(s=>{x.fillStyle=SHK[s.k][1];x.fillRect(s.cx/T*k-3,s.cy/T*k-3,6,6)});POI.forEach(p=>mark(p.x*T,p.y*T,'#b9a0d8',''));QSP.forEach(q=>{if(q.on())mark(q.x,q.y,'#e8b84a','✶')});if(RIDER.on)mark(RIDER.x,RIDER.y,'#c0392b','Всадник')}
+ METRO.forEach(m=>{if(!S.seen[m.id]&&!has('card')&&!(DEVON()&&DEV.reveal))return;const X=m.x/T*k,Y=m.y/T*k;x.fillStyle='#c0392b';x.beginPath();x.arc(X,Y,8,0,7);x.fill();x.fillStyle='#fff';x.font='bold 11px "PT Sans"';x.fillText('М',X,Y+4);x.font='14px "PT Sans"'});
  mark(S.px,S.py,'#d9a93c','Ты')}
 function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#mapov').hidden=true;o.hidden=false;paused=true;
  const n=Object.keys(S.arts).length;
@@ -915,11 +1190,11 @@ function wander(e){const opts=DIRS.filter(([dx,dy])=>{const X=e.tx+dx,Y=e.ty+dy;
 function flow(){const f=new Int16Array(W*H).fill(-1);const sx=Math.floor(S.px/T),sy=Math.floor(S.py/T);if(!walkXY(sx,sy))return f;const q=[I(sx,sy)];f[q[0]]=0;
  for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=i/W|0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(f[j]<0&&walk(j)&&g[j]!==EDGE){f[j]=f[i]+1;q.push(j)}}}return f}
 
-function update(dt){
+function update(dt){if(S.hint&&S.hint.t>0){S.hint.t-=dt;if(Math.hypot(S.hint.x-S.px,S.hint.y-S.py)<2*T){toast('Пришл'+G('','а')+': '+S.hint.n);S.hint.t=0}}
  if(CHZ.on){CHZ.p+=CHZ.v*dt;if(CHZ.p>1){CHZ.p=1;CHZ.v=-Math.abs(CHZ.v)}if(CHZ.p<0){CHZ.p=0;CHZ.v=Math.abs(CHZ.v)}const el=$('#chzI');if(el)el.style.left=(CHZ.p*100)+'%'}
  if(fade>0)fade=Math.max(0,fade-dt*.8);if(shake>0)shake=Math.max(0,shake-dt);
  if(paused||dlgOpen)return;
- S.t+=dt*2;if(S.t>=1440){S.t-=1440;S.day++;toast('День '+S.day+'. Город всё тот же.')}
+ S.t+=dt*2*(DEVON()?DEV.tscale:1);if(S.t>=1440){S.t-=1440;S.day++;toast('День '+S.day+'. Город всё тот же.')}
  const hN=Math.floor(S.t/60);if(hN!==lastH){lastH=hN;hourEvents(hN)}
  const h=S.t/60;
  const tot=S.day*1440+S.t;if(S.wxT<1440)S.wxT+=S.day*1440;if(tot>=S.wxT){const r=Math.random();S.wx=r<.45?'rain':r<.7?'fog':r<.85?'snow':'clear';S.wxT=tot+180+Math.random()*120;toast({rain:'Начинается дождь.',fog:'С залива наползает туман.',clear:'Выглянуло солнце! Петербуржцы щурятся с недоверием.',snow:'Пошёл мокрый снег.'}[S.wx])}
@@ -928,9 +1203,9 @@ function update(dt){
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
  const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1&&(S.stam>2||has('feather')||FIN.on);
- const sp=(runK?112:64)*(has('angel')?1.25:1)*(finWetAt(S.px,S.py)?.55:1);if(runK&&!has('feather')&&!FIN.on)S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
+ const sp=(runK?112:64)*(has('angel')?1.25:1)*(finWetAt(S.px,S.py)?.55:1)*(DEVON()?DEV.speed:1);if(runK&&!has('feather')&&!FIN.on)S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
- const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const X=Math.floor((nx+ox)/T),Y=Math.floor((ny+oy)/T);if(!walkXY(X,Y)&&!(has('tartaria')&&inb(X,Y)&&g[I(X,Y)]===DRAW))return false}return true};
+ const r=5,tryMove=(nx,ny)=>{if(DEVON()&&DEV.noclip)return nx>T*2&&ny>T*2&&nx<(W-2)*T&&ny<(H-2)*T;for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const X=Math.floor((nx+ox)/T),Y=Math.floor((ny+oy)/T);if(!walkXY(X,Y)&&!(has('tartaria')&&inb(X,Y)&&g[I(X,Y)]===DRAW))return false}return true};
  if(RIDE.v){P.moving=false;S.px=RIDE.v.x;S.py=RIDE.v.y}else{const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny}
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
@@ -949,6 +1224,8 @@ function update(dt){
  if(has('pavel')&&night&&ds<0)ds=0;
  const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;if(S.hero==='vera'&&ds<0)ds*=.6;S.san=clamp(S.san+ds*dt,0,100);if(has('rotunda'))S.san=Math.max(S.san,25);
  if(S.san<=0&&has('rasputin')){S.san=70;toast('Пуговица Распутина обжигает ладонь — и ты не падаешь. Его тоже не могли уложить.')}
+ if(DEVON()&&DEV.god){S.san=100;S.damp=0;S.stam=100}
+ if(S.san<=0)(S.fspots=S.fspots||[]).push([Math.round(S.px/T),Math.round(S.py/T)]);
  if(S.san<=0&&S.faints>=4){S.faints++;S.san=60;return ending('ghost')}
  if(S.san<=0){S.faints++;S.san=60;S.damp=30;teleportHome('Ты теряешь сознание… и приходишь в себя на скамейке у Сенатской. Утро.',8*60);addLore('faint','Обморок','Когда рассудок кончается, Город возвращает тебя к Медному всаднику. Пышки, кофе и редкое солнце помогают держаться.')}
  // Нос
@@ -957,13 +1234,13 @@ function update(dt){
   const fleeing=d<4.5&&NOSE.tired<=0;moveEnt(NOSE,fleeing?84:NOSE.tired>0?26:30,dt,e=>{if(!fleeing)return wander(e);let best=null,bd=-1;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!walkXY(X,Y)||g[I(X,Y)]===EDGE)continue;const dd=Math.hypot((X+.5)*T-S.px,(Y+.5)*T-S.py)+Math.random()*6;if(dd>bd){bd=dd;best=[X,Y]}}return best});
   if(d<.9){NOSE.on=false;S.f.noseGot=1;say('Нос в мундире статского советника','<em>Нос поправляет треуголку с плюмажем и смотрит на тебя свысока, хотя ростом тебе по колено.</em> '+G('Милостивый государь','Сударыня')+', вы, кажется, ошибаетесь: я сам по себе! Впрочем… извольте. Я разыщу для вас любую тайну этого города — лишь бы не возвращаться к майору Ковалёву.',[{t:'Взять Нос',f:()=>giveArt('nose')}])}}
  // Всадник
- const riderTime=(h<5||FIN.on)&&!has('snake');if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
+ let riderTime=(h<5||FIN.on)&&!has('snake');if(DEVON()&&DEV.rider!=='auto')riderTime=DEV.rider==='on';if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
  if(!riderTime&&RIDER.on){RIDER.on=false;toast('Рассвет. Медный всадник вернулся на Гром-камень.')}
  if(RIDER.on){RIDER.cool=Math.max(0,RIDER.cool-dt);ffTick-=dt;if(ffTick<=0){RIDER.ff=flow();ffTick=.4}
   const f=RIDER.ff;const near=rd<45&&RIDER.cool<=0;
   moveEnt(RIDER,near?(S.f.evg?52:has('bird')?66:80):20,dt,e=>{if(!near||!f)return null;let best=null,bv=1e9;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!inb(X,Y))continue;const v=f[I(X,Y)];if(v>=0&&v<bv){bv=v;best=[X,Y]}}const here=f[I(e.tx,e.ty)];return best&&(here<0||bv<here)?best:null});
   if(near&&rd<18){hoofT-=dt;if(hoofT<=0){hoofT=rd<8?.28:.45;tone(70,.12,'square',.08,40);shake=Math.max(shake,.12)}if(has('bird')&&Math.random()<dt*.6)tone(2200,.08,'sine',.03)}
-  if(rd<.8&&RIDER.cool<=0){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
+  if(rd<.8&&RIDER.cool<=0&&!(DEVON()&&DEV.god)){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
    else if(has('aurora')){RIDER.cool=40;tone(90,.5,'sawtooth',.06,40);toast('Ты поднимаешь гильзу «Авроры» — эхо холостого выстрела. Конь шарахается, Всадник отступает.')}
    else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
  // прохожие
@@ -978,6 +1255,7 @@ function update(dt){
  for(const p of FOLK){if(night&&!p.night)continue;cand.push({x:p.x,y:p.y,label:'заговорить: '+FT[p.type].n.toLowerCase(),f:()=>say(FT[p.type].n,FT[p.type].ph[p.ph])})}
  transportCand(cand);
  QSP.forEach(q=>{if(q.on())cand.push({x:q.x,y:q.y,label:q.label,f:q.f})});
+ for(const sp of SHOPS){if(Math.abs(sp.cx-S.px)<2*T&&Math.abs(sp.cy-S.py)<2*T)cand.push({x:sp.cx,y:sp.cy,r:1.3*T,label:shName(sp)+(shOpen(sp)?'':' · закрыто'),f:()=>shopReal(sp)})}
  for(const c of cand){const d=Math.hypot(c.x-S.px,c.y-S.py);if(d<(c.r||bd)&&(!best||d<best.d)){best={...c,d}}}
  const pr=$('#prompt');if(best){pr.style.display='block';pr.textContent='E — '+best.label}else pr.style.display='none';
  if(actQ&&best){best.f()}actQ=false;
@@ -1594,7 +1872,7 @@ function artTarget(k){if(k==='nose')return NOSE.on?[NOSE.x,NOSE.y]:null;const sp
 /* концовки */
 const ENDS={leave:'Красная стрела',stay:'Гений места',rider:'Медный всадник',ghost:'Призрак Невского',lodge:'Ложа',under:'Нижний город',brus:'Живая вода',flood:'Наводнение',evg:'Параша',era:'Чужой век',loop:'Петля',drown:'Седьмое ноября'};
 function endSeen(){try{return JSON.parse(localStorage.getItem('petlya-ends')||'{}')}catch(e){return{}}}
-function endMark(k){const e=endSeen();e[k]=1;try{localStorage.setItem('petlya-ends',JSON.stringify(e))}catch(x){}return e}
+function endMark(k){const e=endSeen();e[k]=1;try{localStorage.setItem('petlya-ends',JSON.stringify(e))}catch(x){}if(typeof accPush==='function')accPush(true);return e}
 
 /* герой из 1876 года */
 const HOLD={timur:{who:'фотограф-светописец из Казани, 1876 год',why:'Приехал снять на стеклянные пластины, как строят Литейный мост. Последнюю пластину проявил на рассвете — и не узнал на ней набережной.',pevg:'На пластине — человек в мокрой шинели на наплавном Исаакиевском мосту. Он спросил: «Вы не видели Парашу?» — и назвался Евгением.',o:{len:2,hat:'fedora',hatC:'#1a1a1a',back:null,beard:'must',scarf:'#5a4632'},
@@ -1678,7 +1956,10 @@ function render(t){if(UG.on){HCOLD=false;renderUG(t);renderHud();return}{const h
   const ga=dark*.35;LAMPS.forEach(([x,y])=>glow(x,y,22,`rgba(255,180,90,${ga})`));NPC.forEach(n=>{if(n.k==='shop'&&n.when(h))glow(n.x,n.y,40,`rgba(255,170,80,${ga})`)});NLAMP.forEach((l,i)=>{if(S.lamps[i])glow(l.x,l.y-12,40,`rgba(255,190,100,${ga*1.3})`)});
   if(RIDER.on)glow(RIDER.x,RIDER.y,40,`rgba(90,255,190,${ga})`);
   for(const r of ROUTES)for(const v of r.veh)if(!v.hidden){const K=VK[r.kind];glow(v.x+Math.cos(v.ang)*(K.len/2+14),v.y+Math.sin(v.ang)*(K.len/2+14),22,`rgba(255,240,200,${ga*1.2})`);glow(v.x,v.y,K.len*.6,`rgba(255,210,140,${ga*.6})`)}
-  {const wa=Math.min(1,dark*1.15);for(let q=0;q<FAC.length;q+=3){const fx=FAC[q],fy=FAC[q+1],X=fx*T,Y=fy*T;if(X<cx-T||Y<cy-T||X>cx+sw||Y>cy+sh)continue;const Yw=Y+T*.38;
+  if(BLD){const wa=Math.min(1,dark*1.15),tx0=Math.max(0,Math.floor(cx/T)-1),ty0=Math.max(0,Math.floor(cy/T)-1),tx1=Math.min(W-1,Math.ceil((cx+sw)/T)+1),ty1=Math.min(H-1,Math.ceil((cy+sh)/T)+1);
+   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const a=WIN.get(I(tx,ty));if(!a)continue;for(let q=0;q<a.length;q+=3){const hh=hash(a[q+2],S.day*17+(a[q+2]>>3));if(hh<.38){ctx.fillStyle=hh<.09?`rgba(170,200,255,${.6*wa})`:`rgba(255,200,120,${.75*wa})`;ctx.fillRect(a[q],a[q+1],1.3,1.5)}}}
+   for(const s of SHOPS){if(s.dy!==1||!shOpen(s))continue;const X=s.x*T,Y=s.y*T;if(X<cx-T||Y<cy-T||X>cx+sw||Y>cy+sh)continue;ctx.fillStyle=`rgba(255,205,130,${.55*wa})`;ctx.fillRect(X+4,Y+T-4.4,T-8,2.6);ctx.fillStyle=`rgba(255,200,120,${.12*wa})`;ctx.fillRect(X+1,Y+T-2,T-2,6)}}
+  else{const wa=Math.min(1,dark*1.15);for(let q=0;q<FAC.length;q+=3){const fx=FAC[q],fy=FAC[q+1],X=fx*T,Y=fy*T;if(X<cx-T||Y<cy-T||X>cx+sw||Y>cy+sh)continue;const Yw=Y+T*.38;
    if(FAC[q+2]){ctx.fillStyle=`rgba(255,190,110,${.45*wa})`;ctx.fillRect(X+2,Yw+6.5,T-4,T*.62-9);continue}
    for(const wx of[3,10]){const hh=hash(fx*3+wx,fy+S.day*17);if(hh<.42){ctx.fillStyle=hh<.12?`rgba(170,200,255,${.55*wa})`:`rgba(255,200,120,${.7*wa})`;ctx.fillRect(X+wx,Yw+3.5,3,5)}}}}
   ctx.globalCompositeOperation='source-over';ctx.setTransform(DPR,0,0,DPR,0,0)}
@@ -1692,13 +1973,13 @@ function render(t){if(UG.on){HCOLD=false;renderUG(t);renderHud();return}{const h
  // подписи мест рядом
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.font='italic 15px Oranienbaum, Georgia, serif';ctx.textAlign='center';
  for(const p of POI){const d=Math.hypot(p.x*T-S.px,p.y*T-S.py)/T;if(d<9){ctx.fillStyle=`rgba(236,228,207,${Math.min(.85,(9-d)/4)})`;ctx.fillText(p.n,(p.x*T-cx)*zoom,(p.y*T-cy)*zoom-18)}}
- renderHud()}
+ devOverlay(cx,cy,zoom);renderHud()}
 function renderHud(){const h=S.t/60;
  $('#clock').textContent=`День ${S.day} · ${fmt(S.t)}`;
  const br=raised()?'мосты разведены':(h>=0.5&&h<1)?'скоро разведут мосты':'';$('#wx').textContent=WX[S.wx]+(br?' · '+br:'')+(RIDER.on?' · Всадник не спит':'');
  $('#mSan b').style.width=S.san+'%';$('#mDamp b').style.width=S.damp+'%';$('#mStam b').style.width=(has('feather')?100:S.stam)+'%';
  $('#coins').textContent=`Копейки: ${S.coins}`+(S.items.pyshka?` · горячее: ${S.items.pyshka}`:'')+(S.items.key?` · ключ моста: ${S.items.key}`:'');
- finHud();const cp=$('#compass');if(has('nose')||FIN.on){const tgt=FIN.on?[FIN.tx,FIN.ty]:target();if(tgt){cp.style.display='grid';cp.querySelector('svg').style.transform=`rotate(${Math.atan2(tgt[1]-S.py,tgt[0]-S.px)+Math.PI/2}rad)`}}else cp.style.display='none';
+ finHud();const cp=$('#compass');const hintOn=S.hint&&S.hint.t>0;if(has('nose')||FIN.on||hintOn){const tgt=FIN.on?[FIN.tx,FIN.ty]:hintOn?[S.hint.x,S.hint.y]:target();if(tgt){cp.style.display='grid';cp.querySelector('svg').style.transform=`rotate(${Math.atan2(tgt[1]-S.py,tgt[0]-S.px)+Math.PI/2}rad)`}}else cp.style.display='none';
 }
 function target(){let best=null,bd=1e9;
  for(const k of ASET()){if(S.arts[k])continue;let p=artTarget(k);if(!p)continue;const d=Math.hypot(p[0]-S.px,p[1]-S.py);if(d<bd){bd=d;best=p}}
@@ -1710,6 +1991,7 @@ function loop(t){NOWT=t/1000;const dt=Math.min(.05,(t-last)/1000);last=t;if(S){u
 function startNew(hk){UG.on=false;RIDE.v=null;S=fresh(hk);S.era=Math.random()<.3?1876:0;S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
  const h=hero();const rare=ASET().filter(k=>ART[k].r!=='c').map(k=>RAR[ART[k].r][0]);setTimeout(()=>say(h.n+', '+h.who,`${S.era?'<em>Город перепутал века: ты приехал'+(h.g==='f'?'а':'')+' из Петербурга 1876 года.</em><br><br>':''}${arrival()}<br><br>${h.why} ${h.pevg}<br><br><em>Этой ночью Городу снятся семь тайн${rare.length?': среди них '+rare.length+' '+(rare.includes('легендарная')?'— и одна легендарная':'редких'):''}.</em>`,[{t:'Дальше',f:()=>say('Сенатская площадь',`<em>Мелкий дождь. Где-то бьют часы.</em> Ты уже ${G('пробовал','пробовала')} уйти из этого города. Не вышло. Говорят, в городе есть и другие застрявшие — и что на Первой линии Васильевского живёт кот, который знает всё.`)}]),400)}
 function cont(){UG.on=false;RIDE.v=null;if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
+$('#bAcc').onclick=()=>accOpen();$('#mapc').addEventListener('click',devMapClick);setTimeout(accInit,0);
 $('#bNew').onclick=()=>{audio();showHeroes()};$('#bHback').onclick=()=>{$('#heroov').hidden=true;$('#title').hidden=false};$('#bCont').onclick=()=>{audio();cont()};
 try{if(localStorage.getItem(SAVE))$('#bCont').hidden=false}catch(e){}
 addEventListener('pagehide',()=>{if(S)save()});
@@ -1717,8 +1999,8 @@ addEventListener('pagehide',()=>{if(S)save()});
 initFolk();placeNose();resize();
 S=fresh();spawnCoins();drawArts();
 const fontsReady=Promise.race([document.fonts?document.fonts.load('20px Oranienbaum'):Promise.resolve(),new Promise(r=>setTimeout(r,1500))]);
-fontsReady.then(()=>{initRoutes();drawStatic();drawRoutes();requestAnimationFrame(loop)});
-window.__dbg={get S(){return S},FIN,ALLART,QSP,TALK,ART,POI,UG,ROUTES,RIDE,METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
+Promise.all([fontsReady,loadBld()]).then(()=>{initRoutes();drawStatic();drawRoutes();requestAnimationFrame(loop)});
+window.__dbg={get S(){return S},get BLD(){return BLD},SHOPS,SHK,FIN,ALLART,QSP,TALK,ART,POI,UG,ROUTES,RIDE,METRO,PT,g,W,H,T,stat,NPC,BR,RIDER,NOSE,FOLK,startNew,set paused(v){paused=v}};
 }
 </script>
 </body>
