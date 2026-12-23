@@ -19,6 +19,7 @@ header p{margin:0;color:var(--mute);font-size:14px;flex:1}
 header button,.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
 header button:hover,.btn:hover{border-color:var(--gold)}
 #bAcc.devb{border-color:var(--gold);color:var(--gold)}
+.devck{display:block;margin:6px 0}.devrow{padding:5px 0;border-bottom:1px solid var(--line)}.devbody{max-height:58vh;overflow:auto;padding-right:6px}.devbody h3{margin:14px 0 6px;color:var(--gold);font-weight:600}.devbody .row{flex-wrap:wrap;gap:6px;margin:6px 0}.devtabs{flex-wrap:wrap;gap:6px}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #stage{position:relative;flex:1;overflow:hidden;background:#0b1118}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -195,7 +196,7 @@ const PAL=['#d6ae5c','#e3c98d','#c98d78','#9fbaa6','#d8cab0','#b99f78','#c59ea6'
 {const seen=new Uint8Array(W*H);let n=0;for(let s=0;s<W*H;s++){if(seen[s]||(g[s]!==BUILD&&g[s]!==YARD))continue;const c=Math.floor(hash(s%W,n*7+3)*PAL.length);const q=[s];seen[s]=1;n++;
  for(let h=0;h<q.length;h++){const i=q[h];col[i]=c;const x=i%W,y=i/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(!seen[j]&&(g[j]===BUILD||g[j]===YARD)){seen[j]=1;q.push(j)}}}}}
 
-const raised=()=>{const h=S.t/60;return h>=1&&h<5};
+const raised=()=>{if(window.__devbr)return window.__devbr==='up';const h=S.t/60;return h>=1&&h<5};
 function walk(i){const t=g[i];if(t===STREET||t===PARK||t===BRIDGE||t===SQUARE||t===EMB||t===EDGE||t===YARD)return true;if(t===DRAW){const b=BR[bId[i]];return !raised()||b.forced}return false}
 function walkXY(x,y){return inb(x,y)&&walk(I(x,y))}
 function nearWalk(tx,ty){const rch=(X,Y)=>typeof REACH==='undefined'||REACH[I(X,Y)];if(walkXY(tx,ty)&&g[I(tx,ty)]!==EDGE&&rch(tx,ty))return[tx,ty];for(let r=1;r<20;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const X=tx+dx,Y=ty+dy;if(walkXY(X,Y)&&g[I(X,Y)]!==EDGE&&g[I(X,Y)]!==DRAW&&rch(X,Y))return[X,Y]}return[tx,ty]}
@@ -638,13 +639,14 @@ async function accInit(){accBtn();
  if(dev)ACC.nick='DevMode';
  ACC.state=ACC.nick?'in':'new';accBtn();
  if(dev){try{const p=await db.doc(accP('profile')).get();if(!p.exists||p.data().nick!=='DevMode')await db.doc(accP('profile')).set({nick:'DevMode',created:p.exists?p.data().created||Date.now():Date.now(),dev:true})}catch(e){}}
- if(ACC.state==='in')accPull()}
+ if(ACC.state==='in'){await accMod();accPull();accSummary()}
+ window.__devbr=ACC.dev&&DEV.br!=='auto'?DEV.br:null;accAnnounce()}
 function accBtn(){const b=$('#bAcc');if(!b)return;
  b.textContent=ACC.state==='in'?(ACC.dev?'DevMode ★':ACC.nick):ACC.state==='new'?'Создать аккаунт':ACC.state==='wait'?'Аккаунт…':'Аккаунт';
  b.classList.toggle('devb',ACC.dev)}
 function accOpen(){paused=true;const o=$('#accov'),c=$('#accc');o.hidden=false;
  if(ACC.state==='local'||ACC.state==='wait'){c.innerHTML=`<h2 style="font-size:30px">Аккаунт</h2><p>${ACC.state==='wait'?'Подключаемся к хранилищу claude.ai…':'Аккаунты работают, когда игра открыта на claude.ai и ты в неё вошла. Сейчас игра сохраняется только в этом браузере.'}</p><div class="row"><button class="btn" id="accX" type="button">Закрыть</button></div>`}
- else if(ACC.state==='new'){c.innerHTML=`<h2 style="font-size:30px">Создать аккаунт</h2><p>Аккаунт привязан к твоему входу в claude.ai — пароль не нужен. В нём хранится прогресс: игру можно продолжить на другом устройстве, найденные концовки не потеряются.</p>
+ else if(ACC.state==='new'){c.innerHTML=`<h2 style="font-size:30px">Создать аккаунт</h2><p>Аккаунт привязан к твоему входу в claude.ai — пароль не нужен. В нём хранится прогресс: игру можно продолжить на другом устройстве, найденные концовки не потеряются. Имя в игре и краткий итог (день петли, число тайн и концовок) видят владелец и редакторы игры.</p>
   <form id="accF"><label class="keys" for="accN">Имя в игре</label><input id="accN" maxlength="20" autocomplete="off" placeholder="например, Петербуржец" style="display:block;width:100%;margin:6px 0 4px;font:inherit;font-size:16px;padding:10px;border-radius:6px;border:1px solid var(--line);background:#0a1017;color:var(--ink)"><p class="keys" id="accE" style="color:#e88;min-height:1.4em"></p>
   <div class="row"><button class="btn gold" type="submit">Создать</button><button class="btn" id="accX" type="button">Позже</button></div></form>`;
   $('#accF').onsubmit=async e=>{e.preventDefault();const n=$('#accN').value.trim().replace(/\s+/g,' ');
@@ -656,14 +658,14 @@ function accOpen(){paused=true;const o=$('#accov'),c=$('#accc');o.hidden=false;
   c.innerHTML=`<h2 style="font-size:30px">${escH(ACC.nick)}${ACC.dev?' <span style="color:var(--gold);font-size:18px">★ администратор</span>':''}</h2>
   <p class="keys">Вход через claude.ai. Прогресс сохраняется в облаке${ACC.cloud?` · последнее сохранение: ${new Date(ACC.cloud.at).toLocaleString('ru-RU')}`:''}.</p>
   <p>Концовок найдено: ${ends} из ${Object.keys(ENDS).length}.</p>
-  ${ACC.dev?`<p class="keys" style="border-left:3px solid var(--gold);padding-left:10px">Аккаунт DevMode закреплён за тобой. Панель администратора — клавиша <b>\`</b> (Ё) или кнопка ниже. Админские функции добавим позже.</p>`:''}
+  ${ACC.dev?`<p class="keys" style="border-left:3px solid var(--gold);padding-left:10px">Аккаунт DevMode закреплён за тобой. Панель администратора — клавиша <b>\`</b> (Ё) или кнопка ниже: телепорт, сквозь стены, время, погода, мосты, Всадник, тайны, концовки, бессмертие, игроки.</p>`:''}
   <div class="row">${ACC.dev?'<button class="btn gold" id="accDev" type="button">Панель DevMode</button>':`<button class="btn" id="accRen" type="button">Сменить имя</button>`}<button class="btn" id="accSync" type="button">Сохранить сейчас</button><button class="btn" id="accX" type="button">Закрыть</button></div>`;
   if($('#accDev'))$('#accDev').onclick=()=>{$('#accov').hidden=true;devOpen()};
   if($('#accRen'))$('#accRen').onclick=()=>{ACC.state='new';accOpen();ACC.state='in';$('#accN').value=ACC.nick};
   $('#accSync').onclick=async()=>{save();await accPush(true);toast('Сохранено в облаке.');accOpen()}}
  $('#accX').onclick=()=>{$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false}}
 let accT=0;
-async function accPush(now){if(ACC.state!=='in')return;clearTimeout(accT);
+async function accPush(now){if(ACC.state!=='in'||ACC.banned)return;accSummary();clearTimeout(accT);
  const go=async()=>{try{const s=localStorage.getItem(SAVE);const d={at:Date.now(),ends:JSON.stringify(endSeen())};if(s)d.s=s;await ACC.db.doc(accP('save')).set(d);ACC.cloud=d}catch(e){}};
  if(now)return go();accT=setTimeout(go,5000)}
 async function accPull(){try{const r=await ACC.db.doc(accP('save')).get();if(!r.exists||r.metadata&&r.metadata.fromCache&&!r.exists)return;const d=r.data();ACC.cloud=d;
@@ -673,13 +675,123 @@ async function accPull(){try{const r=await ACC.db.doc(accP('save')).get();if(!r.
   const cs=JSON.parse(d.s);if(!loc||(cs.savedAt||0)>(loc.savedAt||0)){if($('#title').hidden){toast('В облаке есть более новое сохранение — оно загрузится при следующем открытии игры.');return}
    localStorage.setItem(SAVE,d.s);$('#bCont').hidden=false;toast('Сохранение загружено из облака: день '+cs.day+'.')}}catch(e){}}
 
-/* ---------- DevMode ---------- */
-function devOpen(){if(!ACC.dev)return;paused=true;const o=$('#accov'),c=$('#accc');o.hidden=false;
- c.innerHTML=`<h2 style="font-size:30px">DevMode <span style="color:var(--gold);font-size:18px">★</span></h2>
- <p class="keys">Панель администратора. Доступна только аккаунту DevMode — он закреплён за владельцем игры. Админские функции появятся здесь, когда мы их обсудим.</p>
- <p class="keys">Аккаунт: ${escH(ACC.nick)} · id в хранилище: <code>${escH(ACC.id||'')}</code></p>
- <div class="row"><button class="btn" id="accX" type="button">Закрыть</button></div>`;
- $('#accX').onclick=()=>{$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false}}
+/* ---------- DevMode: панель администратора ---------- */
+const DEV=Object.assign({noclip:false,reveal:false,speed:1,god:false,tscale:1,debug:false,br:'auto',rider:'auto',tp:true},(()=>{try{return JSON.parse(localStorage.getItem('petlya-dev')||'{}')}catch(e){return{}}})());
+const DEVON=()=>ACC.dev;
+const devSave=()=>{try{localStorage.setItem('petlya-dev',JSON.stringify(DEV))}catch(e){}};
+let devTab='hero',devFps=0,devFpsT=0,devFpsN=0;
+function devClose(){$('#accov').hidden=true;if($('#title').hidden&&$('#endov').hidden)paused=false;drawArts&&drawArts()}
+function devOpen(tab){if(!ACC.dev)return;if(tab)devTab=tab;paused=true;$('#accov').hidden=false;const c=$('#accc');c.style.maxWidth='760px';
+ const tabs=[['hero','Герой'],['world','Время и мир'],['plot','Сюжет'],['players','Игроки']];
+ const tg=(k,t)=>`<label class="devck"><input type="checkbox" data-dv="${k}" ${DEV[k]?'checked':''}> ${t}</label>`;
+ const btn=(id,t,g)=>`<button class="btn${g?' gold':''}" type="button" data-da="${id}">${t}</button>`;
+ let body='';
+ if(devTab==='hero')body=`<h3>Перемещение и обзор</h3>
+  ${tg('tp','Телепорт: щелчок по большой карте (M) переносит героя')}
+  ${tg('noclip','Сквозь стены и воду')}
+  ${tg('reveal','Вся карта открыта: станции, магазины, места, тайны, Всадник')}
+  <label class="devck">Скорость героя: <input type="range" min="1" max="6" step=".5" value="${DEV.speed}" data-dr="speed"> <b id="dvSp">×${DEV.speed}</b></label>
+  <h3>Герой и вещи</h3>
+  ${tg('god','Бессмертие: рассудок, сырость и дыхание не падают, Всадник не ловит')}
+  <div class="row">${btn('coins','+10 копеек')}${btn('hot','+3 горячего')}${btn('key','+1 ключ от моста')}${btn('heal','Полностью восстановить')}</div>
+  <p class="keys">Герой и век: сейчас ${escH(hero().n)}${S.era?' · 1876':''}</p>
+  <div class="row">${HK.map(k=>btn('hero:'+k,HEROES[k].n.split(/[ ,]/)[0],k===S.hero)).join('')}${btn('era',S.era?'Сделать нашим временем':'Сделать гостем из 1876')}</div>`;
+ else if(devTab==='world')body=`<h3>Время</h3>
+  <p class="keys">Сейчас: день ${S.day}, ${fmt(S.t)}</p>
+  <div class="row">${[0,3,6,9,12,15,18,21,23].map(hh=>btn('hour:'+hh,String(hh).padStart(2,'0')+':00')).join('')}</div>
+  <div class="row">${btn('day+','+1 день')}${btn('hour+','+1 час')}</div>
+  <label class="devck">Ход времени: <input type="range" min="0" max="20" step="1" value="${DEV.tscale}" data-dr="tscale"> <b id="dvTs">${DEV.tscale?('×'+DEV.tscale):'остановлено'}</b></label>
+  <h3>Погода</h3><div class="row">${Object.entries(WX).map(([k,n])=>btn('wx:'+k,n,k===S.wx)).join('')}</div>
+  <h3>Мосты, Всадник, вода</h3>
+  <div class="row">${[['auto','Мосты по расписанию'],['up','Развести все'],['down','Свести все']].map(([k,n])=>btn('br:'+k,n,DEV.br===k)).join('')}</div>
+  <div class="row">${[['auto','Всадник по расписанию'],['on','Вызвать Всадника'],['off','Убрать Всадника']].map(([k,n])=>btn('rider:'+k,n,DEV.rider===k)).join('')}</div>
+  <div class="row">${btn('flood','Начать наводнение (бег к Стрелке)')}</div>
+  <h3>Отладка</h3>${tg('debug','Отладочный слой: кадры в секунду, координаты, тип клетки, проходимость, маршруты транспорта')}`;
+ else if(devTab==='plot'){const set=ASET();body=`<h3>Тайны</h3><p class="keys">В наборе этой петли (${set.length}): ${set.map(k=>escH(ART[k].n)).join(', ')}. «Выдать» кладёт тайну в карман; если её нет в наборе, она заменит ещё не найденную.</p>
+  <div class="devgrid">${ALLART.map(k=>`<div class="devrow"><span style="color:${RAR[ART[k].r][2]}">${escH(ART[k].n)}</span> <span class="keys">${RAR[ART[k].r][0]}${inSet(k)?' · в наборе':''}${S.arts[k]?' · есть':''}</span> ${S.arts[k]?'':btn('art:'+k,'Выдать')}</div>`).join('')}</div>
+  <div class="row">${btn('art7','Выдать все семь из набора',1)}${btn('artclr','Забрать все тайны')}${btn('reroll','Новый случайный набор')}</div>
+  <h3>Концовки</h3><div class="row">${btn('finale','Финал у пушки',1)}${Object.entries(ENDS).map(([k,n])=>btn('end:'+k,escH(n))).join('')}</div>
+  <div class="row">${btn('endsclr','Сбросить найденные концовки')}</div>`}
+ else body=`<div id="dvPl"><p class="keys">Загружаю игроков…</p></div>`;
+ c.innerHTML=`<h2 style="font-size:28px">DevMode <span style="color:var(--gold);font-size:18px">★</span></h2>
+ <div class="row devtabs">${tabs.map(([k,n])=>`<button type="button" class="btn${k===devTab?' gold':''}" data-dt="${k}">${n}</button>`).join('')}</div>
+ <div class="devbody">${body}</div><div class="row">${btn('close','Закрыть')}</div>`;
+ c.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>devOpen(b.dataset.dt));
+ c.querySelectorAll('[data-dv]').forEach(b=>b.onchange=()=>{DEV[b.dataset.dv]=b.checked;devSave();if(b.dataset.dv==='reveal'&&!$('#mapov').hidden)drawMap()});
+ c.querySelectorAll('[data-dr]').forEach(b=>b.oninput=()=>{DEV[b.dataset.dr]=+b.value;devSave();if($('#dvSp'))$('#dvSp').textContent='×'+DEV.speed;if($('#dvTs'))$('#dvTs').textContent=DEV.tscale?('×'+DEV.tscale):'остановлено'});
+ c.querySelectorAll('[data-da]').forEach(b=>b.onclick=()=>devAct(b.dataset.da));
+ if(devTab==='players')devPlayers()}
+function devAct(a){const[k,v]=a.split(':');const re=()=>{save();devOpen()};
+ if(k==='close')return devClose();
+ if(k==='coins'){S.coins+=10;return re()}if(k==='hot'){S.items.pyshka+=3;return re()}if(k==='key'){S.items.key=(S.items.key||0)+1;return re()}
+ if(k==='heal'){S.san=100;S.damp=0;S.stam=100;return re()}
+ if(k==='hero'){S.hero=v;S.co=S.co||{};S.co['t512:'+v]=1;S.co['evg:'+v]=1;return re()}
+ if(k==='era'){S.era=S.era?0:1876;return re()}
+ if(k==='hour'){const nh=+v*60;if(nh<=S.t)S.day++;S.t=nh;lastH=Math.floor(S.t/60);return re()}
+ if(k==='hour+'){S.t+=60;if(S.t>=1440){S.t-=1440;S.day++}lastH=Math.floor(S.t/60);return re()}
+ if(k==='day+'){S.day++;return re()}
+ if(k==='wx'){S.wx=v;return re()}
+ if(k==='br'){DEV.br=v;devSave();window.__devbr=v==='auto'?null:v;return re()}
+ if(k==='rider'){DEV.rider=v;devSave();if(v==='off')RIDER.on=false;return re()}
+ if(k==='flood'){devClose();finStart('stay');return}
+ if(k==='art'){if(!inSet(v)){const i=S.set.findIndex(x=>!S.arts[x]);if(i>=0)S.set[i]=v;else S.set.push(v)}giveArt(v);return re()}
+ if(k==='art7'){ASET().forEach(x=>{if(!S.arts[x])S.arts[x]=1});drawArts();toast('Все семь тайн в кармане.');return re()}
+ if(k==='artclr'){S.arts={};drawArts();return re()}
+ if(k==='reroll'){S.set=pickSet();S.arts={};drawArts();return re()}
+ if(k==='finale'){devClose();ASET().forEach(x=>S.arts[x]=1);return finale()}
+ if(k==='end'){devClose();return ending(v)}
+ if(k==='endsclr'){try{localStorage.removeItem('petlya-ends')}catch(e){}accPush(true);return re()}}
+function devMapClick(e){if(!DEVON()||!DEV.tp)return;const cv=$('#mapc'),r=cv.getBoundingClientRect();const tx=(e.clientX-r.left)/r.width*W,ty=(e.clientY-r.top)/r.height*H;
+ const[a,b]=DEV.noclip?[Math.floor(tx),Math.floor(ty)]:nearWalk(Math.floor(tx),Math.floor(ty));S.px=(a+.5)*T;S.py=(b+.5)*T;UG.on=false;RIDE.v=null;fade=.5;$('#mapov').hidden=true;paused=false;toast('DevMode: телепорт')}
+function devOverlay(cx,cy,zoom){if(!DEVON()||!DEV.debug)return;
+ const now=performance.now();devFpsN++;if(now-devFpsT>500){devFps=Math.round(devFpsN*1000/(now-devFpsT));devFpsT=now;devFpsN=0}
+ ctx.setTransform(DPR*zoom,0,0,DPR*zoom,-cx*DPR*zoom,-cy*DPR*zoom);
+ const x0=Math.floor(cx/T),y0=Math.floor(cy/T),x1=Math.ceil((cx+VW/zoom)/T),y1=Math.ceil((cy+VH/zoom)/T);
+ for(let y=Math.max(0,y0);y<Math.min(H,y1);y++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){ctx.fillStyle=walkXY(x,y)?'rgba(60,220,120,.10)':'rgba(230,60,60,.13)';ctx.fillRect(x*T,y*T,T,T)}
+ ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=.5;ctx.beginPath();for(let x=Math.max(0,x0);x<=Math.min(W,x1);x++){ctx.moveTo(x*T,y0*T);ctx.lineTo(x*T,y1*T)}for(let y=Math.max(0,y0);y<=Math.min(H,y1);y++){ctx.moveTo(x0*T,y*T);ctx.lineTo(x1*T,y*T)}ctx.stroke();
+ for(const r of ROUTES){ctx.strokeStyle=r.kind==='tram'?'#ff6b6b':r.kind==='trol'?'#6bb6ff':'#7ee08a';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();r.pts.forEach((p,i)=>{const[x,y]=posAt(r,r.L[i],0);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.setLineDash([])}
+ ctx.setTransform(DPR,0,0,DPR,0,0);const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
+ const TN=['вода','дом','улица','парк','мост','площадь','набережная','край','разводной мост','достопримечательность','двор'];
+ const lo=(MAP.bbox[1]+(S.px/T)/W*(MAP.bbox[3]-MAP.bbox[1])).toFixed(5),la=(MAP.bbox[2]-(S.py/T)/H*(MAP.bbox[2]-MAP.bbox[0])).toFixed(5);
+ const lines=[`FPS ${devFps}`,`клетка ${tx}, ${ty} · ${TN[g[I(tx,ty)]]||'?'}`,`${la}, ${lo}`,`день ${S.day} · ${fmt(S.t)} · время ×${DEV.tscale}`,`рассудок ${Math.round(S.san)} · сырость ${Math.round(S.damp)} · копейки ${S.coins}`];
+ ctx.font='12px monospace';ctx.textAlign='left';ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(VW-372,VH-24-lines.length*16,364,lines.length*16+10);ctx.fillStyle='#9ef0b0';lines.forEach((l,i)=>ctx.fillText(l,VW-364,VH-12-(lines.length-1-i)*16))}
+
+/* ---------- Игроки: сводки, объявление, модерация ---------- */
+// players/<id> — краткая сводка, которую видят только владелец и редакторы; announce/main — объявление; mod/<id> — бан, скрытие, сброс
+let accSumT=0;
+function accSummary(){if(ACC.state!=='in'||!ACC.db||ACC.banned)return;clearTimeout(accSumT);accSumT=setTimeout(async()=>{try{
+ const e=endSeen();const d={nick:ACC.nick,hero:S?S.hero:'',era:S?S.era||0:0,day:S?S.day:0,arts:S?Object.keys(S.arts).length:0,ends:Object.keys(e),faints:S?S.faints||0:0,fspots:(S&&S.fspots||[]).slice(-20),seen:Date.now(),dev:!!ACC.dev};
+ await ACC.db.doc('players/'+ACC.id).set(d)}catch(x){}},4000)}
+async function accMod(){try{const r=await ACC.db.doc('mod/'+ACC.id).get();if(!r.exists)return;const m=r.data();
+ if(m.ban){ACC.banned=true;toast('Облачные сохранения этого аккаунта отключены владельцем игры.')}
+ const done=+(localStorage.getItem('petlya-reset')||0);if(m.resetAt&&m.resetAt>done){try{localStorage.removeItem(SAVE);localStorage.removeItem('petlya-ends');localStorage.setItem('petlya-reset',String(m.resetAt))}catch(e){}$('#bCont').hidden=true;try{await ACC.db.doc(accP('save')).set({at:Date.now(),ends:'{}'})}catch(e){}toast('Владелец игры сбросил прогресс этого аккаунта.')}}catch(e){}}
+async function accAnnounce(){try{const r=await ACC.db.doc('announce/main').get();if(!r.exists)return;const a=r.data();if(!a.on||!a.text)return;
+ const seen=+(localStorage.getItem('petlya-ann')||0);if(a.at<=seen)return;const b=document.createElement('div');b.id='annb';b.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:560px;width:calc(100% - 32px);background:#141c26;border:1px solid var(--gold);border-radius:10px;padding:12px 16px;z-index:9;color:var(--ink);font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+ const t=document.createElement('p');t.style.margin='0 0 8px';t.textContent=a.text;const h=document.createElement('b');h.textContent='Объявление';h.style.cssText='display:block;color:var(--gold);margin-bottom:4px';const x=document.createElement('button');x.className='btn';x.type='button';x.textContent='Понятно';x.onclick=()=>{b.remove();try{localStorage.setItem('petlya-ann',String(a.at))}catch(e){}};b.append(h,t,x);document.body.appendChild(b)}catch(e){}}
+async function devPlayers(){const box=$('#dvPl');if(!box)return;if(!ACC.db){box.innerHTML='<p class="keys">Нет хранилища claude.ai.</p>';return}
+ let list=[],mods={},ann=null;try{const q=await ACC.db.collection('players').get();list=q.docs.map(d=>Object.assign({id:d.id},d.data()))}catch(e){}
+ try{const q=await ACC.db.collection('mod').get();q.docs.forEach(d=>mods[d.id]=d.data())}catch(e){}
+ try{const r=await ACC.db.doc('announce/main').get();if(r.exists)ann=r.data()}catch(e){}
+ if(!$('#dvPl'))return;list.sort((a,b)=>(b.seen||0)-(a.seen||0));
+ const vis=list.filter(p=>!(mods[p.id]&&mods[p.id].hide));
+ const endC={};let fT=0;const spots={};list.forEach(p=>{(p.ends||[]).forEach(k=>endC[k]=(endC[k]||0)+1);fT+=p.faints||0;(p.fspots||[]).forEach(([x,y])=>{let best=null,bd=1e9;for(const q of POI){const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;best=q}}if(best)spots[best.n]=(spots[best.n]||0)+1})});
+ const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n);
+ box.innerHTML=`<h3>Игроки (${vis.length})</h3><p class="keys">Сводку видят только владелец и редакторы игры. Бан и сброс срабатывают в самой игре при следующем входе игрока.</p>
+  <div id="dvList">${vis.length?'':'<p class="keys">Пока никто не создал аккаунт.</p>'}</div>
+  <h3>Объявление всем игрокам</h3><textarea id="dvAnn" maxlength="400" rows="3" style="width:100%;font:inherit;font-size:16px;padding:8px;border-radius:6px;border:1px solid var(--line);background:#0a1017;color:var(--ink)"></textarea>
+  <div class="row"><button class="btn gold" type="button" id="dvAnnS">Показать всем</button><button class="btn" type="button" id="dvAnnO">Убрать объявление</button><span class="keys" id="dvAnnM">${ann&&ann.on?'Сейчас показывается.':'Объявления нет.'}</span></div>
+  <h3>Статистика</h3><p class="keys">Аккаунтов: ${list.length} · обмороков всего: ${fT}</p>
+  <p class="keys">Чаще всего находят: ${top(endC,4).map(([k,n])=>escH(ENDS[k]||k)+' — '+n).join(', ')||'пока ничего'}</p>
+  <p class="keys">Чаще всего теряют сознание у: ${top(spots,4).map(([k,n])=>escH(k)+' — '+n).join(', ')||'пока нигде'}</p>
+`;
+ if(ann&&ann.text)$('#dvAnn').value=ann.text;
+ const L=$('#dvList');for(const p of vis){const m=mods[p.id]||{};const row=document.createElement('div');row.className='devrow';
+  const nm=document.createElement('b');nm.textContent=(p.nick||'без имени')+(p.dev?' ★':'');const info=document.createElement('span');info.className='keys';
+  info.textContent=` · ${HEROES[p.hero]?HEROES[p.hero].n.split(/[ ,]/)[0]:'—'}${p.era?' (1876)':''} · день ${p.day||0} · тайн ${p.arts||0}/7 · концовок ${(p.ends||[]).length} · ${p.seen?new Date(p.seen).toLocaleString('ru-RU'):''}${m.ban?' · ЗАБАНЕН':''}`;
+  row.append(nm,info);if(p.id!==ACC.id){for(const[t,f]of[[m.ban?'Разбанить':'Бан',()=>devMod(p.id,{ban:!m.ban})],['Сбросить прогресс',()=>devMod(p.id,{resetAt:Date.now()})],['Скрыть',()=>devMod(p.id,{hide:true})]]){const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=t;b.style.cssText='min-height:32px;padding:4px 10px;font-size:13px;margin-left:6px';b.onclick=f;row.append(b)}}L.append(row)}
+ $('#dvAnnS').onclick=async()=>{const t=$('#dvAnn').value.trim();if(!t)return;try{await ACC.db.doc('announce/main').set({text:t,at:Date.now(),on:true});$('#dvAnnM').textContent='Показывается всем при входе.'}catch(e){$('#dvAnnM').textContent='Не сохранилось.'}};
+ $('#dvAnnO').onclick=async()=>{try{await ACC.db.doc('announce/main').set({text:'',at:Date.now(),on:false});$('#dvAnnM').textContent='Объявление убрано.'}catch(e){}}}
+async function devMod(id,patch){try{const r=await ACC.db.doc('mod/'+id).get();const m=Object.assign({},r.exists?r.data():{},patch);await ACC.db.doc('mod/'+id).set(m);toast('Готово.')}catch(e){toast('Не получилось.')}devOpen('players')}
 
 /* ---------- Ввод ---------- */
 const keys={};let actQ=false;
@@ -1026,14 +1138,15 @@ function drawVehicle(v,t){const r=v.r,K=VK[r.kind],c=ctx;c.save();c.translate(v.
 /* ---------- Карта и журнал ---------- */
 function toggleMap(){const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#jourov').hidden=true;o.hidden=false;paused=true;drawMap()}
 function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.drawImage(stat,0,0,W*k,H*k);
- if(!has('card')){x.fillStyle='rgba(8,12,18,.86)';x.beginPath();for(let y=0;y<H/4;y++)for(let X=0;X<W/4;X++)if(!disc[y*(W/4)+X])x.rect(X*4*k,y*4*k,4*k,4*k);x.fill()}
+ if(!has('card')&&!(DEVON()&&DEV.reveal)){x.fillStyle='rgba(8,12,18,.86)';x.beginPath();for(let y=0;y<H/4;y++)for(let X=0;X<W/4;X++)if(!disc[y*(W/4)+X])x.rect(X*4*k,y*4*k,4*k,4*k);x.fill()}
  x.font='14px "PT Sans"';x.textAlign='center';
  const mark=(px,py,cl,t)=>{x.fillStyle=cl;x.beginPath();x.arc(px/T*k,py/T*k,5,0,7);x.fill();if(t){x.fillStyle='#ece4cf';x.fillText(t,px/T*k,py/T*k-10)}};
- NPC.forEach(n=>{if(n.art&&!inSet(n.art))return;const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(/[ ,]/)[0])});
+ NPC.forEach(n=>{if(n.art&&!inSet(n.art))return;const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d||(DEVON()&&DEV.reveal))mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(/[ ,]/)[0])});
  if(has('card')&&NOSE.on)mark(NOSE.x,NOSE.y,'#e3c98d','Нос');
  if(has('mason')){POI.forEach(p=>mark(p.x*T,p.y*T,'#b9a0d8',''));QSP.forEach(q=>{if(q.on())mark(q.x,q.y,'#e8b84a','✶')})}
  if(RIDER.on&&has('bird'))mark(RIDER.x,RIDER.y,'#c0392b','Всадник');
- METRO.forEach(m=>{if(!S.seen[m.id]&&!has('card'))return;const X=m.x/T*k,Y=m.y/T*k;x.fillStyle='#c0392b';x.beginPath();x.arc(X,Y,8,0,7);x.fill();x.fillStyle='#fff';x.font='bold 11px "PT Sans"';x.fillText('М',X,Y+4);x.font='14px "PT Sans"'});
+ if(DEVON()&&DEV.reveal){SHOPS.forEach(s=>{x.fillStyle=SHK[s.k][1];x.fillRect(s.cx/T*k-3,s.cy/T*k-3,6,6)});POI.forEach(p=>mark(p.x*T,p.y*T,'#b9a0d8',''));QSP.forEach(q=>{if(q.on())mark(q.x,q.y,'#e8b84a','✶')});if(RIDER.on)mark(RIDER.x,RIDER.y,'#c0392b','Всадник')}
+ METRO.forEach(m=>{if(!S.seen[m.id]&&!has('card')&&!(DEVON()&&DEV.reveal))return;const X=m.x/T*k,Y=m.y/T*k;x.fillStyle='#c0392b';x.beginPath();x.arc(X,Y,8,0,7);x.fill();x.fillStyle='#fff';x.font='bold 11px "PT Sans"';x.fillText('М',X,Y+4);x.font='14px "PT Sans"'});
  mark(S.px,S.py,'#d9a93c','Ты')}
 function toggleJour(){const o=$('#jourov');if(!o.hidden){o.hidden=true;paused=dlgOpen;return}$('#mapov').hidden=true;o.hidden=false;paused=true;
  const n=Object.keys(S.arts).length;
@@ -1081,7 +1194,7 @@ function update(dt){if(S.hint&&S.hint.t>0){S.hint.t-=dt;if(Math.hypot(S.hint.x-S
  if(CHZ.on){CHZ.p+=CHZ.v*dt;if(CHZ.p>1){CHZ.p=1;CHZ.v=-Math.abs(CHZ.v)}if(CHZ.p<0){CHZ.p=0;CHZ.v=Math.abs(CHZ.v)}const el=$('#chzI');if(el)el.style.left=(CHZ.p*100)+'%'}
  if(fade>0)fade=Math.max(0,fade-dt*.8);if(shake>0)shake=Math.max(0,shake-dt);
  if(paused||dlgOpen)return;
- S.t+=dt*2;if(S.t>=1440){S.t-=1440;S.day++;toast('День '+S.day+'. Город всё тот же.')}
+ S.t+=dt*2*(DEVON()?DEV.tscale:1);if(S.t>=1440){S.t-=1440;S.day++;toast('День '+S.day+'. Город всё тот же.')}
  const hN=Math.floor(S.t/60);if(hN!==lastH){lastH=hN;hourEvents(hN)}
  const h=S.t/60;
  const tot=S.day*1440+S.t;if(S.wxT<1440)S.wxT+=S.day*1440;if(tot>=S.wxT){const r=Math.random();S.wx=r<.45?'rain':r<.7?'fog':r<.85?'snow':'clear';S.wxT=tot+180+Math.random()*120;toast({rain:'Начинается дождь.',fog:'С залива наползает туман.',clear:'Выглянуло солнце! Петербуржцы щурятся с недоверием.',snow:'Пошёл мокрый снег.'}[S.wx])}
@@ -1090,9 +1203,9 @@ function update(dt){if(S.hint&&S.hint.t>0){S.hint.t-=dt;if(Math.hypot(S.hint.x-S
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
  const runK=(keys.ShiftLeft||keys.ShiftRight||tRun.on)&&m>.1&&(S.stam>2||has('feather')||FIN.on);
- const sp=(runK?112:64)*(has('angel')?1.25:1)*(finWetAt(S.px,S.py)?.55:1);if(runK&&!has('feather')&&!FIN.on)S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
+ const sp=(runK?112:64)*(has('angel')?1.25:1)*(finWetAt(S.px,S.py)?.55:1)*(DEVON()?DEV.speed:1);if(runK&&!has('feather')&&!FIN.on)S.stam=Math.max(0,S.stam-dt*(S.hero==='semyon'?10:20));else S.stam=Math.min(100,S.stam+dt*(m>.1?9:16));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
- const r=5,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const X=Math.floor((nx+ox)/T),Y=Math.floor((ny+oy)/T);if(!walkXY(X,Y)&&!(has('tartaria')&&inb(X,Y)&&g[I(X,Y)]===DRAW))return false}return true};
+ const r=5,tryMove=(nx,ny)=>{if(DEVON()&&DEV.noclip)return nx>T*2&&ny>T*2&&nx<(W-2)*T&&ny<(H-2)*T;for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const X=Math.floor((nx+ox)/T),Y=Math.floor((ny+oy)/T);if(!walkXY(X,Y)&&!(has('tartaria')&&inb(X,Y)&&g[I(X,Y)]===DRAW))return false}return true};
  if(RIDE.v){P.moving=false;S.px=RIDE.v.x;S.py=RIDE.v.y}else{const nx=S.px+mx*sp*dt,ny=S.py+my*sp*dt;if(tryMove(nx,S.py))S.px=nx;if(tryMove(S.px,ny))S.py=ny}
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
@@ -1111,6 +1224,8 @@ function update(dt){if(S.hint&&S.hint.t>0){S.hint.t-=dt;if(Math.hypot(S.hint.x-S
  if(has('pavel')&&night&&ds<0)ds=0;
  const rd=RIDER.on?Math.hypot(RIDER.x-S.px,RIDER.y-S.py)/T:99;if(rd<10)ds-=2;if(S.hero==='vera'&&ds<0)ds*=.6;S.san=clamp(S.san+ds*dt,0,100);if(has('rotunda'))S.san=Math.max(S.san,25);
  if(S.san<=0&&has('rasputin')){S.san=70;toast('Пуговица Распутина обжигает ладонь — и ты не падаешь. Его тоже не могли уложить.')}
+ if(DEVON()&&DEV.god){S.san=100;S.damp=0;S.stam=100}
+ if(S.san<=0)(S.fspots=S.fspots||[]).push([Math.round(S.px/T),Math.round(S.py/T)]);
  if(S.san<=0&&S.faints>=4){S.faints++;S.san=60;return ending('ghost')}
  if(S.san<=0){S.faints++;S.san=60;S.damp=30;teleportHome('Ты теряешь сознание… и приходишь в себя на скамейке у Сенатской. Утро.',8*60);addLore('faint','Обморок','Когда рассудок кончается, Город возвращает тебя к Медному всаднику. Пышки, кофе и редкое солнце помогают держаться.')}
  // Нос
@@ -1119,13 +1234,13 @@ function update(dt){if(S.hint&&S.hint.t>0){S.hint.t-=dt;if(Math.hypot(S.hint.x-S
   const fleeing=d<4.5&&NOSE.tired<=0;moveEnt(NOSE,fleeing?84:NOSE.tired>0?26:30,dt,e=>{if(!fleeing)return wander(e);let best=null,bd=-1;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!walkXY(X,Y)||g[I(X,Y)]===EDGE)continue;const dd=Math.hypot((X+.5)*T-S.px,(Y+.5)*T-S.py)+Math.random()*6;if(dd>bd){bd=dd;best=[X,Y]}}return best});
   if(d<.9){NOSE.on=false;S.f.noseGot=1;say('Нос в мундире статского советника','<em>Нос поправляет треуголку с плюмажем и смотрит на тебя свысока, хотя ростом тебе по колено.</em> '+G('Милостивый государь','Сударыня')+', вы, кажется, ошибаетесь: я сам по себе! Впрочем… извольте. Я разыщу для вас любую тайну этого города — лишь бы не возвращаться к майору Ковалёву.',[{t:'Взять Нос',f:()=>giveArt('nose')}])}}
  // Всадник
- const riderTime=(h<5||FIN.on)&&!has('snake');if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
+ let riderTime=(h<5||FIN.on)&&!has('snake');if(DEVON()&&DEV.rider!=='auto')riderTime=DEV.rider==='on';if(riderTime&&!RIDER.on){RIDER.on=true;RIDER.tx=RIDER.home[0];RIDER.ty=RIDER.home[1];RIDER.x=(RIDER.tx+.5)*T;RIDER.y=(RIDER.ty+.5)*T;RIDER.ff=null}
  if(!riderTime&&RIDER.on){RIDER.on=false;toast('Рассвет. Медный всадник вернулся на Гром-камень.')}
  if(RIDER.on){RIDER.cool=Math.max(0,RIDER.cool-dt);ffTick-=dt;if(ffTick<=0){RIDER.ff=flow();ffTick=.4}
   const f=RIDER.ff;const near=rd<45&&RIDER.cool<=0;
   moveEnt(RIDER,near?(S.f.evg?52:has('bird')?66:80):20,dt,e=>{if(!near||!f)return null;let best=null,bv=1e9;for(const[dx,dy]of DIRS){const X=e.tx+dx,Y=e.ty+dy;if(!inb(X,Y))continue;const v=f[I(X,Y)];if(v>=0&&v<bv){bv=v;best=[X,Y]}}const here=f[I(e.tx,e.ty)];return best&&(here<0||bv<here)?best:null});
   if(near&&rd<18){hoofT-=dt;if(hoofT<=0){hoofT=rd<8?.28:.45;tone(70,.12,'square',.08,40);shake=Math.max(shake,.12)}if(has('bird')&&Math.random()<dt*.6)tone(2200,.08,'sine',.03)}
-  if(rd<.8&&RIDER.cool<=0){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
+  if(rd<.8&&RIDER.cool<=0&&!(DEVON()&&DEV.god)){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
    else if(has('aurora')){RIDER.cool=40;tone(90,.5,'sawtooth',.06,40);toast('Ты поднимаешь гильзу «Авроры» — эхо холостого выстрела. Конь шарахается, Всадник отступает.')}
    else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
  // прохожие
@@ -1858,7 +1973,7 @@ function render(t){if(UG.on){HCOLD=false;renderUG(t);renderHud();return}{const h
  // подписи мест рядом
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.font='italic 15px Oranienbaum, Georgia, serif';ctx.textAlign='center';
  for(const p of POI){const d=Math.hypot(p.x*T-S.px,p.y*T-S.py)/T;if(d<9){ctx.fillStyle=`rgba(236,228,207,${Math.min(.85,(9-d)/4)})`;ctx.fillText(p.n,(p.x*T-cx)*zoom,(p.y*T-cy)*zoom-18)}}
- renderHud()}
+ devOverlay(cx,cy,zoom);renderHud()}
 function renderHud(){const h=S.t/60;
  $('#clock').textContent=`День ${S.day} · ${fmt(S.t)}`;
  const br=raised()?'мосты разведены':(h>=0.5&&h<1)?'скоро разведут мосты':'';$('#wx').textContent=WX[S.wx]+(br?' · '+br:'')+(RIDER.on?' · Всадник не спит':'');
@@ -1876,7 +1991,7 @@ function loop(t){NOWT=t/1000;const dt=Math.min(.05,(t-last)/1000);last=t;if(S){u
 function startNew(hk){UG.on=false;RIDE.v=null;S=fresh(hk);S.era=Math.random()<.3?1876:0;S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
  const h=hero();const rare=ASET().filter(k=>ART[k].r!=='c').map(k=>RAR[ART[k].r][0]);setTimeout(()=>say(h.n+', '+h.who,`${S.era?'<em>Город перепутал века: ты приехал'+(h.g==='f'?'а':'')+' из Петербурга 1876 года.</em><br><br>':''}${arrival()}<br><br>${h.why} ${h.pevg}<br><br><em>Этой ночью Городу снятся семь тайн${rare.length?': среди них '+rare.length+' '+(rare.includes('легендарная')?'— и одна легендарная':'редких'):''}.</em>`,[{t:'Дальше',f:()=>say('Сенатская площадь',`<em>Мелкий дождь. Где-то бьют часы.</em> Ты уже ${G('пробовал','пробовала')} уйти из этого города. Не вышло. Говорят, в городе есть и другие застрявшие — и что на Первой линии Васильевского живёт кот, который знает всё.`)}]),400)}
 function cont(){UG.on=false;RIDE.v=null;if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
-$('#bAcc').onclick=()=>accOpen();setTimeout(accInit,0);
+$('#bAcc').onclick=()=>accOpen();$('#mapc').addEventListener('click',devMapClick);setTimeout(accInit,0);
 $('#bNew').onclick=()=>{audio();showHeroes()};$('#bHback').onclick=()=>{$('#heroov').hidden=true;$('#title').hidden=false};$('#bCont').onclick=()=>{audio();cont()};
 try{if(localStorage.getItem(SAVE))$('#bCont').hidden=false}catch(e){}
 addEventListener('pagehide',()=>{if(S)save()});
