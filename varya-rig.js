@@ -2,6 +2,25 @@
 // Each vertex stores xyz in 0.05 mm units (3 little-endian int16 values),
 // a normalized signed byte normal and an unsigned byte RGB color.
 const castGeometry=new Map();
+// A sole can land on the toe or on the heel. Keep just the vertices that
+// support the boot at some point in its walking/running arc.
+const bootProfiles=new WeakMap();
+function bootProfile(geometry){
+  if(bootProfiles.has(geometry))return bootProfiles.get(geometry);
+  const p=geometry.attributes.position,ids=new Set();
+  for(let j=-32;j<=32;j++){
+    const c=Math.cos(j*.05),s=Math.sin(j*.05);
+    let low=Infinity,index=0;
+    for(let i=0;i<p.count;i++){
+      const h=c*p.getY(i)-s*p.getZ(i);
+      if(h<low){low=h;index=i}
+    }
+    ids.add(index);
+  }
+  const profile=Array.from(ids,i=>[p.getY(i),p.getZ(i)]);
+  bootProfiles.set(geometry,profile);
+  return profile;
+}
 function makeActor(THREE,tailor,id,look){
   const parts=id==='varya'?VARYA_PARTS:CITY_CAST[id];
   const crowd=id.startsWith('street');
@@ -12,17 +31,20 @@ function makeActor(THREE,tailor,id,look){
   }):new THREE.MeshPhongMaterial({
     vertexColors:true, specular:0x101018, shininess:19, side:THREE.DoubleSide
   });
-  if(crowd)material.color.setHSL(Math.random(),.12,.88);
+  const detail=[];
   function bytes(encoded){
     const raw=atob(encoded),data=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i);
     return data;
   }
   for(const [name,[parent,position,data,faces]] of Object.entries(parts)){
-    const pivot=joints[name]=new THREE.Group();
-    pivot.name=name;
-    pivot.position.fromArray(position);
-    if(parent)joints[parent].add(pivot);
+    const far=name.startsWith('Far');
+    const pivot=far?joints[name.slice(3)]:joints[name]=new THREE.Group();
+    if(!far){
+      pivot.name=name;
+      pivot.position.fromArray(position);
+      if(parent)joints[parent].add(pivot);
+    }
     if(!data)continue;
     const cacheKey=id+'/'+name;
     let geo=castGeometry.get(cacheKey);
@@ -42,6 +64,11 @@ function makeActor(THREE,tailor,id,look){
     geo.setAttribute('color',new THREE.BufferAttribute(color,3,true));
     geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(faces).buffer),1));
     if(crowd)castGeometry.set(cacheKey,geo);
+    }
+    if(far){
+      const mesh=pivot.children.find(o=>o.isMesh);
+      detail.push({mesh,near:mesh.geometry,far:geo});
+      continue;
     }
     const mesh=new THREE.Mesh(geo,material);
     mesh.castShadow=!look.ghost;
@@ -80,11 +107,32 @@ function makeActor(THREE,tailor,id,look){
     }
     hem.needsUpdate=true;
   }
+  let distant=false;
+  function faceDetail(distanceSquared){
+    const next=distanceSquared>(distant?14*14:17*17);
+    if(next===distant)return;
+    distant=next;
+    for(const d of detail)d.mesh.geometry=distant?d.far:d.near;
+  }
+  const legs=sides.map(k=>{
+    const th=joints['Thigh'+k],kn=joints['Shin'+k];
+    return {th,kn,sole:bootProfile(kn.children.find(o=>o.isMesh).geometry)};
+  });
+  function supportHeight(){
+    let low=Infinity;
+    for(const {th,kn,sole} of legs){
+      const a=th.rotation.x,b=a+kn.rotation.x;
+      const knee=th.position.y+Math.cos(a)*kn.position.y-Math.sin(a)*kn.position.z;
+      const c=Math.cos(b),s=Math.sin(b);
+      for(const [y,z] of sole)low=Math.min(low,knee+c*y-s*z);
+    }
+    return .001-low;
+  }
   root.userData={
-    legs:sides.map(k=>({th:joints['Thigh'+k],kn:joints['Shin'+k]})),
+    legs,supportHeight,
     arms:sides.map(k=>({sh:joints['UpperArm'+k],el:joints['Forearm'+k]})),
     hips:joints.Hips,torso:joints.Body,head:joints.Head,eyes:joints.Eyes,
-    actor:id,umb,sway,ph:hero?0:Math.random()*6,hold:['street3','street7','street9'].includes(id),
+    actor:id,umb,sway,faceDetail,ph:hero?0:Math.random()*6,hold:['street3','street7','street9'].includes(id),
     canUmb:look.umbOK!==false,stoop:!!look.stoop,gait:look.gait||1,
     customVarya:id==='varya',float:!!look.ghost
   };

@@ -179,6 +179,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 <script src="varya-rig.js"></script>
 <script src="shops.js"></script>
 <script src="quays.js"></script>
+<script src="clearance.js"></script>
 <script src="metro-stone.js"></script>
 <script src="metro.js"></script>
 <script>
@@ -235,7 +236,20 @@ const BR=MAP.BR.map(b=>Object.assign({},b));
 const bank=BR.find(b=>b.n==='Банковский мост');
 bank.a=[PTI('griffin')[0]+.5,PTI('griffin')[1]+.5];
 bank.b=[bank.a[0]+2,bank.a[1]];
-BR.forEach((b,k)=>{b.tiles=[];b.forced=false;paint([b.a,b.b],b.s?.6:.9,(i,x,y)=>{if(g[i]===WATER){g[i]=b.d?DRAW:BRIDGE;bId[i]=k;b.tiles.push(i)}else if(g[i]===BUILD||g[i]===SPEC)g[i]=STREET});
+BR.forEach((b,k)=>{b.tiles=[];b.forced=false;
+  // The city map already includes the decks. Reuse their exact outline.
+  if(b.d){
+    const i=I(Math.floor((b.a[0]+b.b[0])/2),Math.floor((b.a[1]+b.b[1])/2));
+    if(g[i]===BRIDGE){
+      const deck=new Set([i]);
+      for(const j of deck){
+        for(const q of [j-1,j+1,j-W,j+W])if(g[q]===BRIDGE)deck.add(q);
+        g[j]=DRAW;bId[j]=k;b.tiles.push(j);
+      }
+    }
+  }
+  const mapped=b.tiles.length>0;
+  paint([b.a,b.b],b.s?.6:.9,(i,x,y)=>{if(!mapped&&g[i]===WATER){g[i]=b.d?DRAW:BRIDGE;bId[i]=k;b.tiles.push(i)}else if(g[i]===BUILD||g[i]===SPEC)g[i]=STREET});
   if(!b.tiles.length){b.cx=(b.a[0]+b.b[0])/2;b.cy=(b.a[1]+b.b[1])/2;return}
   const xs=b.tiles.map(i=>i%W),ys=b.tiles.map(i=>i/W|0);b.cx=(Math.min(...xs)+Math.max(...xs)+1)/2;b.cy=(Math.min(...ys)+Math.max(...ys)+1)/2;b.v=Math.abs(b.b[1]-b.a[1])>Math.abs(b.b[0]-b.a[0])});
 // края — туман
@@ -249,7 +263,8 @@ const PAL=['#d9a94e','#e6c682','#c9826a','#93b59c','#d9c6a6','#bd9c6c','#c4949e'
 {const seen=new Uint8Array(W*H);let n=0;for(let s=0;s<W*H;s++){if(seen[s]||(g[s]!==BUILD&&g[s]!==YARD))continue;const c=Math.floor(hash(s%W,n*7+3)*PAL.length);const q=[s];seen[s]=1;n++;
  for(let h=0;h<q.length;h++){const i=q[h];col[i]=c;const x=i%W,y=i/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(!seen[j]&&(g[j]===BUILD||g[j]===YARD)){seen[j]=1;q.push(j)}}}}}
 
-const raised=()=>{const h=S.t/60;return h>=1&&h<5};
+let S;
+const raised=()=>{const h=(S?.t??0)/60;return h>=1&&h<5};
 function walk(i){const t=g[i];if(t===STREET||t===PARK||t===BRIDGE||t===SQUARE||t===EMB||t===EDGE||t===YARD)return true;if(t===DRAW){const b=BR[bId[i]];return !raised()||b.forced}return false}
 function walkXY(x,y){return inb(x,y)&&walk(I(x,y))}
 const INS=new Float32Array(W*H*4);{const open=t=>t!==BUILD&&t!==SPEC&&t!==WATER;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=I(x,y);if(g[i]!==BUILD)continue;
@@ -344,7 +359,6 @@ const ART={
 };
 const AK=Object.keys(ART);
 const svg=s=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
-let S;
 const SAVE='petlya3d-save-v3';
 // Выбор хранится по постоянному идентификатору.
 const HEROES=[
@@ -926,10 +940,32 @@ function moveEnt(e,sp,dt,pickNext){const cx=(e.tx+.5)*T,cy=(e.ty+.5)*T;const dx=
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 // прохожие идут плавно: своя полоса на тротуаре, поворот дугой, мягкий разгон и остановка
 function folkMove(p,dt){if(p.hd==null){p.ox=(Math.random()-.5)*.5*T;p.oy=(Math.random()-.5)*.5*T;p.hd=Math.random()*6.28;p.v=0}
+ if(!freePt(p.x,p.y)){
+   [p.tx,p.ty]=nearWalk(Math.floor(p.x/T),Math.floor(p.y/T));
+   p.x=(p.tx+.5)*T;p.y=(p.ty+.5)*T;p.v=0;
+ }
  let gx=(p.tx+.5)*T+p.ox,gy=(p.ty+.5)*T+p.oy;if(Math.hypot(gx-p.x,gy-p.y)<.4*T){const n=wander(p);if(n){p.tx=n[0];p.ty=n[1];gx=(p.tx+.5)*T+p.ox;gy=(p.ty+.5)*T+p.oy}}
  let d=Math.atan2(gy-p.y,gx-p.x)-p.hd;d=Math.atan2(Math.sin(d),Math.cos(d));const tr=3.2*dt;p.hd+=clamp(d,-tr,tr);
  const want=p.wait>0?0:p.sp*Math.max(.35,Math.cos(Math.min(Math.abs(d),1.5)));p.v+=(want-p.v)*Math.min(1,dt*3);
- p.x+=Math.cos(p.hd)*p.v*dt;p.y+=Math.sin(p.hd)*p.v*dt}
+ const space=(x,y)=>solids.fits(x*K,y*K,.32)&&freePt(x-2.6,y-2.6)&&freePt(x+2.6,y-2.6)&&freePt(x-2.6,y+2.6)&&freePt(x+2.6,y+2.6);
+ const nx=p.x+Math.cos(p.hd)*p.v*dt,ny=p.y+Math.sin(p.hd)*p.v*dt;
+ if(space(nx,p.y))p.x=nx;
+ if(space(p.x,ny))p.y=ny;
+ if(!space(nx,ny)){
+   // Return to the last walkable lane instead of cutting a corner.
+   const x=Math.floor(p.x/T),y=Math.floor(p.y/T);
+   if(walkXY(x,y)){p.tx=x;p.ty=y;p.ox=p.oy=0}
+   p.hd=Math.atan2((p.ty+.5)*T-p.y,(p.tx+.5)*T-p.x);
+ }
+ const ax=p.x-S.px,az=p.y-S.py,dist=Math.hypot(ax,az);
+ if(dist<5.6){
+   const yaw=Math.atan2(az,ax);
+   for(const offset of [0,.65,-.65,1.4,-1.4,Math.PI]){
+     const x=S.px+5.61*Math.cos(yaw+offset),y=S.py+5.61*Math.sin(yaw+offset);
+     if(space(x,y)){p.x=x;p.y=y;break}
+   }
+ }
+}
 function wander(e){const opts=DIRS.filter(([dx,dy])=>{const X=e.tx+dx,Y=e.ty+dy;return walkXY(X,Y)&&g[I(X,Y)]!==EDGE});if(!opts.length)return null;let d=opts.find(o=>o[0]===e.dir[0]&&o[1]===e.dir[1]);if(!d||Math.random()<.12)d=opts[Math.floor(Math.random()*opts.length)];e.dir=d;return[e.tx+d[0],e.ty+d[1]]}
 function flow(){const f=new Int16Array(W*H).fill(-1);const[sx,sy]=heroTile();if(!walkXY(sx,sy))return f;const q=[I(sx,sy)];f[q[0]]=0;
  for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=i/W|0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(f[j]<0&&walk(j)&&g[j]!==EDGE){f[j]=f[i]+1;q.push(j)}}}return f}
@@ -953,7 +989,8 @@ function update(dt){
  const shK=keys.ShiftLeft||keys.ShiftRight||tRun.on;const runK=(SET.run?!shK:shK)&&m>.1&&(S.stam>2||has('feather'));
  const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*11);else S.stam=Math.min(100,S.stam+dt*(m>.1?14:22));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
- const r=4,tryMove=(nx,ny)=>{for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!freePt(nx+ox,ny+oy))return false;{const[hx,hy]=RIDER.home;const ex=(nx-(hx+.5)*T)/(3.5*T/U*1.05+r),ey=(ny-(hy+.5)*T)/(2.1*T/U*1.05+r);if(ex*ex+ey*ey<1)return false}return true};
+ const r=4,tryMove=(nx,ny)=>{if(!solids.fits(nx*K,ny*K,.36)&&solids.fits(S.px*K,S.py*K,.36))return false;
+ for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!freePt(nx+ox,ny+oy))return false;{const[hx,hy]=RIDER.home;const ex=(nx-(hx+.5)*T)/(3.5*T/U*1.05+r),ey=(ny-(hy+.5)*T)/(2.1*T/U*1.05+r);if(ex*ex+ey*ey<1)return false}return true};
  {const kk=Math.min(1,dt*(m>.1?6:7));P.vx+=(mx*sp-P.vx)*kk;P.vy+=(my*sp-P.vy)*kk}
  if(jumpQ&&P.jy<=0){P.jv=5.6;tone(220,.08,'sine',.03)}jumpQ=false;if(P.jy>0||P.jv>0){P.jv-=17*dt;P.jy=Math.max(0,P.jy+P.jv*dt);if(P.jy<=0){P.jv=0;tone(90,.06,'square',.03)}}
  const nx=S.px+P.vx*dt,ny=S.py+P.vy*dt;mx=P.vx/sp||0;my=P.vy/sp||0;const okX=tryMove(nx,S.py);if(okX)S.px=nx;const okY=tryMove(S.px,ny);if(okY)S.py=ny;
@@ -1027,6 +1064,7 @@ function update(dt){
 
 /* ---------- 3D ---------- */
 const U=2,K=U/T;
+const solids=cityClearance();
 const cv=$('#cv'),ovc=$('#ov'),oc=ovc.getContext('2d');
 let VW=0,VH=0,DPR=1;
 const CAM={yaw:Math.PI,pitch:.235,dist:5.45,fpp:0};
@@ -1174,6 +1212,7 @@ function buildWorld(groundCanvas){
   for(let v=0;v<FM.length;v++){const im=new THREE.InstancedMesh(BX(U,1,U),[FM[v],FM[v],roofMat,roofMat,FM[v],FM[v]],cnt[v]);im.castShadow=im.receiveShadow=true;BIMS.push(im);scene.add(im)}
   const m=new THREE.Matrix4(),c=new THREE.Color(),used=FM.map(()=>0);
   tiles.forEach((i,k)=>{const x=i%W,y=i/W|0,v=vOf(i),l=used[v]++;const hh=4+Math.floor(hash(comp[i],7)*4)*.45,o=i*4,sx=1-INS[o]-INS[o+1],sz=1-INS[o+2]-INS[o+3],cx=x+.5+(INS[o]-INS[o+1])/2,cz=y+.5+(INS[o+2]-INS[o+3])/2;m.makeScale(sx,hh,sz);m.setPosition(cx*U,hh/2,cz*U);BIMS[v].setMatrixAt(l,m);bIdx[i]=k;bH[k]=hh;bMesh[k]=v;bLoc[k]=l;
+   solids.add((cx-sx/2)*U,(cz-sz/2)*U,(cx+sx/2)*U,(cz+sz/2)*U,hh+.04);
    if(!shopCells.has(i)&&(v===1||v>=4)&&x>74&&x<125&&y>84&&y<116){
     for(const [dx,dy] of DIRS){
      if(![STREET,SQUARE,EMB].includes(g[I(x+dx,y+dy)]))continue;
@@ -1233,6 +1272,12 @@ function buildWorld(groundCanvas){
   glowL=mk(LAMPS,0xffb868);glowN=mk(NEVLAMPS,0xffc070);glowS=mk(NPC.filter(n=>n.k==='shop').map(n=>[n.x,n.y]),0xffa050);glowS.material.size=6;glowS.geometry.attributes.position.array.forEach((v,i,a)=>{if(i%3===1)a[i]=2.6})}
  {const geo=new THREE.SphereGeometry(450,24,16);const cl=new Float32Array(geo.attributes.position.count*3);geo.setAttribute('color',new THREE.BufferAttribute(cl,3));skyM=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));skyM.renderOrder=-1;scene.add(skyM)}
  collectLM=true;buildLandmarks();collectLM=false;buildBridges();buildActors();
+ for(const object of LMM){
+  object.updateWorldMatrix(true,false);
+  const box=new THREE.Box3().setFromObject(object);
+  if(box.max.y<.5)continue;
+  solids.add(box.min.x,box.min.z,box.max.x,box.max.z,box.max.y,box.min.y);
+ }
  reflectionExclusions.push(goalM,routeM,ringM);
  // осадки
  {const n=1600,a=new Float32Array(n*6);for(let i=0;i<n;i++){const x=(Math.random()-.5)*70,y=Math.random()*30,z=(Math.random()-.5)*70;a.set([x,y,z,x-.05,y+.7,z],i*6)}const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(a,3));rain=new THREE.LineSegments(gg,new THREE.LineBasicMaterial({color:0xc8d6e2,transparent:true,opacity:.45}));rain.frustumCulled=false;scene.add(rain);
@@ -1276,10 +1321,27 @@ function buildLandmarks(){const gold=lam('#e8bd4a',{emissive:0x3a2a00});const at
  PT.klodt.forEach(([a,b])=>{const[x,z]=at(a,b);mesh(BX(.8,1,.8),lam('#5d554b'),x,.5,z);mesh(BX(.5,1,1.4),lam('#2d2a26'),x,1.6,z).rotation.x=-.4});
 }
 function buildBridges(){BR.forEach(b=>{if(!b.d||!b.tiles.length)return;const xs=b.tiles.map(i=>i%W),ys=b.tiles.map(i=>i/W|0);const X0=Math.min(...xs)*U,X1=(Math.max(...xs)+1)*U,Z0=Math.min(...ys)*U,Z1=(Math.max(...ys)+1)*U;
- const dm=lam('#4a4f57'),rm=lam('#2a2d33');const leaves=[];
- const leaf=(px,pz,len,wid,dir,v)=>{const pv=new THREE.Group();pv.position.set(px,.25,pz);scene.add(pv);
-  if(v){mesh(BX(wid,.35,len),dm,0,0,dir*len/2,pv);mesh(BX(.12,.7,len),rm,-wid/2,.45,dir*len/2,pv);mesh(BX(.12,.7,len),rm,wid/2,.45,dir*len/2,pv)}
-  else{mesh(BX(len,.35,wid),dm,dir*len/2,0,0,pv);mesh(BX(len,.7,.12),rm,dir*len/2,.45,-wid/2,pv);mesh(BX(len,.7,.12),rm,dir*len/2,.45,wid/2,pv)}return pv};
+ // Match the actual walkable cells, including the stepped edges of diagonal bridges.
+ const leaves=[],box=BX(1,1,1),material=lam('#ffffff',{vertexColors:true});
+ const leaf=(px,pz,len,wid,dir,v)=>{
+  const pv=new THREE.Group(),batch=PB();pv.position.set(px,0,pz);scene.add(pv);
+  const boundary=(v?pz:px)+dir*len;
+  for(const i of b.tiles){
+   const x=i%W,z=Math.floor(i/W),start=(v?z:x)*U;
+   const a=dir>0?start:Math.max(start,boundary),end=dir>0?Math.min(start+U,boundary):start+U;
+   if(end<=a)continue;
+   const cx=(v?(x+.5)*U:(a+end)/2)-px,cz=(v?(a+end)/2:(z+.5)*U)-pz;
+   const w=v?U:end-a,d=v?end-a:U;
+   batch.add(box,'#4a4f57',cx,-.175,cz,0,0,0,w,.35,d);
+   for(const [dx,dz] of DIRS){
+    if(g[I(x+dx,z+dz)]!==WATER)continue;
+    if((v?dz:dx)<0&&a!==start||(v?dz:dx)>0&&end!==start+U)continue;
+    batch.add(box,'#2a2d33',cx+dx*w*.5,.4,cz+dz*d*.5,0,0,0,dx?.12:w,.8,dz?.12:d);
+   }
+  }
+  const geo=batch.build();if(geo)mesh(geo,material,0,0,0,pv);
+  return pv;
+ };
  if(b.v){const L=(Z1-Z0)/2,w=X1-X0,cx=(X0+X1)/2;leaves.push([leaf(cx,Z0,L,w,1,1),'x',-1],[leaf(cx,Z1,L,w,-1,1),'x',1])}
  else{const L=(X1-X0)/2,w=Z1-Z0,cz=(Z0+Z1)/2;leaves.push([leaf(X0,cz,L,w,1,0),'z',1],[leaf(X1,cz,L,w,-1,0),'z',-1])}
  BRM.push({b,leaves,ang:0})})}
@@ -1319,7 +1381,7 @@ function animHuman(m,dt,moving,rate=7){
   a.el.rotation.x+=(bend-a.el.rotation.x)*k;
   a.sh.rotation.z=(i?1:-1)*(i&&u.umb.visible?-.025:.099);
  });
- u.hips.position.y=.913-.042*s*s+.005*Math.sin(time*2+u.ph);
+ u.hips.position.y=u.supportHeight();
  u.hips.position.x=.021*s;
  u.hips.rotation.y=-s*.068;
  u.torso.rotation.x=(u.stoop?.19:.012)+stride*.061+.008*Math.sin(time*2);
@@ -1447,6 +1509,8 @@ function buildActors(){
   if(n.k==='shop'){
    gr.position.x+=-1.49*n.dx+n.dy*n.shift;
    gr.position.z+=-1.49*n.dy-n.dx*n.shift;
+   solids.facade(gr.position.x,gr.position.z,n.dx,n.dy,n.width,-.07,.42,3.17);
+   solids.facade(gr.position.x,gr.position.z,n.dx,n.dy,n.width,.42,.88,2.53,2.04);
   }
  });
  // Нос
@@ -1478,7 +1542,7 @@ function buildActors(){
   riderM.userData.legs=[[-.24,1.85],[.24,1.85],[-.24,.1],[.24,.1]].map(([lx,lz])=>{const pv=new THREE.Group();pv.position.set(lx,-.15,lz);body.add(pv);
    mesh(CY(.14,.09,.72,8),bz,0,-.36,0,pv);const kn=new THREE.Group();kn.position.y=-.72;pv.add(kn);mesh(CY(.07,.06,.62,8),bz,0,-.31,0,kn);mesh(CY(.085,.1,.12,8),bz,0,-.66,.02,kn);pv.userData.kn=kn;return pv})}
  scene.add(riderM);
- METRO.forEach(m=>{m.gr=metroEntrance(THREE,scene,m,{g,W,H,U,K,BUILD,REACH,shopCells,TILE:T})});
+ METRO.forEach(m=>{m.gr=metroEntrance(THREE,scene,m,{g,W,H,U,K,BUILD,REACH,shopCells,TILE:T,solids})});
  goalM=new THREE.Mesh(new THREE.OctahedronGeometry(.6,0),new THREE.MeshBasicMaterial({color:0xffcf4a,depthTest:false,transparent:true,opacity:.92}));goalM.renderOrder=20;scene.add(goalM);
  {const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(90*3),3));const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,214,90,1)');gr.addColorStop(.5,'rgba(255,200,70,.6)');gr.addColorStop(1,'rgba(255,200,70,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
   routeM=new THREE.Points(pg,new THREE.PointsMaterial({size:.48,map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));routeM.frustumCulled=false;scene.add(routeM)}
@@ -1528,7 +1592,12 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  LPOOL.forEach(l=>l.intensity=go*1.6);
   waterMat.color.setHSL(.555,.46,.214*(1-dark*.5));
  // мосты
- BRM.forEach(o=>{const up=raised()&&!o.b.forced;o.ang+=((up?1.15:0)-o.ang)*Math.min(1,dt*1.2);o.leaves.forEach(([pv,ax,s])=>{if(ax==='x')pv.rotation.x=s*o.ang;else pv.rotation.z=s*o.ang})});
+ BRM.forEach(o=>{
+  const up=raised()&&!o.b.forced;
+  o.ang=up?Math.min(1.15,o.ang+dt*.65):Math.max(0,o.ang-dt*.85);
+  if(!up&&o.ang&&o.b.tiles.includes(I(Math.floor(S.px/T),Math.floor(S.py/T))))o.ang=0;
+  o.leaves.forEach(([pv,ax,s])=>{pv.rotation[ax]=s*o.ang});
+ });
  // актёры
  const night=h>=22||h<5,umb=S.wx==='rain'||S.wx==='snow';
  const far2=(appliedQuality==='low'?45:appliedQuality==='mid'?60:80)**2;
@@ -1569,13 +1638,23 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  const turnK=(keys.KeyQ||keys.ArrowLeft?1:0)-(keys.KeyR||keys.ArrowRight?1:0);CAM.tv=(CAM.tv||0)+(turnK*1.7-(CAM.tv||0))*Math.min(1,dt*(turnK?5:7));CAM.yaw+=CAM.tv*dt;if(turnK)lookT=performance.now();
  if(AUTO.on&&P.moving&&!camDrag&&!turnK){const ty2=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ty2-CAM.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CAM.yaw+=d*Math.min(1,dt*(AUTO.on?2.5:1.6))}
  if(camSnap){camT.set(px,.9,pz);camSnap=false;camSnapD=true}else camT.lerp(tmpV.set(px,.9,pz),Math.min(1,dt*6));
-  const sh=shake>0?(Math.random()-.5)*shake*.6:0;const cp=Math.cos(CAM.pitch),tx=camT.x,ty=.9,tz=camT.z;
+ const margin=Math.min(.31,.09+.05*Math.hypot(1,cam.aspect));
+ const lag=Math.hypot(camT.x-px,camT.z-pz);
+ if(lag>.001&&solids.limit(px,.9,pz,(camT.x-px)/lag,0,(camT.z-pz)/lag,lag,margin)<lag)camT.set(px,.9,pz);
+ const sh=shake>0?clamp((Math.random()-.5)*shake*.6,-.026,.026):0,tx=camT.x,ty=.9,tz=camT.z;
  if(FP){const ey=1.5+P.jy+(P.moving&&P.jy<=0?Math.abs(Math.sin(playerM.userData.ph))*.04:0),cf=Math.cos(CAM.fpp);cam.position.set(px+Math.sin(CAM.yaw)*.15+sh,ey,pz+Math.cos(CAM.yaw)*.15+sh);cam.lookAt(px+Math.sin(CAM.yaw)*cf*10,ey+Math.sin(CAM.fpp)*10,pz+Math.cos(CAM.yaw)*cf*10)}
- else{// камера всегда на одном расстоянии (меняет только колесо); героя за стеной видно силуэтом
+ else{
   const ty2=ty+P.jy*.5;const c2=Math.cos(CAM.pitch),dx=-Math.sin(CAM.yaw)*c2,dy=Math.sin(CAM.pitch),dz=-Math.cos(CAM.yaw)*c2;
-  camD=CAM.dist;
+  const allowed=solids.limit(tx,ty2,tz,dx,dy,dz,CAM.dist,margin);
+  camD=camSnapD?allowed:Math.min(allowed,camD+(allowed-camD)*(1-Math.exp(-dt*7)));
+  camSnapD=false;
   cam.position.set(tx+dx*camD+sh,ty2+dy*camD,tz+dz*camD+sh);cam.lookAt(tx,ty2,tz);if(camD<1.1)playerM.visible=false;
   if(fadedLM.size){fadedLM.forEach(o=>{o.material.opacity=1;o.material.transparent=false;o.material.needsUpdate=true});fadedLM=new Set()}}
+ for(const m of FOLKM)if(m.visible){
+  const dist=m.position.distanceToSquared(cam.position);
+  m.userData.faceDetail(dist);
+  if(cam.position.y<2.1&&(m.position.x-cam.position.x)**2+(m.position.z-cam.position.z)**2<.36**2)m.visible=false;
+ }
  cityArt.reflect(t,wet,appliedQuality,reflectionExclusions);
  R3.render(scene,cam);renderSil();
  // надписи и эффекты поверх
@@ -1645,6 +1724,8 @@ function finishOpening(){
 }
 function enterCity(){
  closeDlg();
+ // Older saves can place the player on a previously static bridge at night.
+ if(raised()&&g[I(Math.floor(S.px/T),Math.floor(S.py/T))]===DRAW)unstuck();
  equipHero(S.hero);
  $('#app').classList.remove('front');
  resize();

@@ -34,7 +34,8 @@ function buildQuays(THREE, scene, {g,W,H,U,WATER,DRAW,BRIDGE,EDGE}) {
       if(water)o.uv.push(a/13,b/13);else o.uv.push(a/(W*U),1-b/(H*U));
     }
     o.i.push(n,n+3,n+1,n+1,n+3,n+2);
-    if(!water)continue;
+    // The drawbridge carries its own rails. Keep the ends open to the road.
+    if(!water||t===DRAW)continue;
     for(const [i,dx,dz] of [[0,0,-1],[1,1,0],[2,0,1],[3,-1,0]]){
       const other=at(x+dx,z+dz);
       if(wet(other))continue;

@@ -77,6 +77,7 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
     buildWidth=float(breadth);height=float(tall)
     hero=keyname in ('artem','lev','nina')
     street=keyname.startswith('street')
+    if mode=='crowd' and not street:continue
     fine=hero or keyname=='lamp'
     feminine=build in ('f','elder')
     aged=build in ('old','elder')
@@ -218,7 +219,9 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             rows.append(row)
         grid(m,rows)
     def egg(m,center,size,n=14,k=9,rot=(0,0,0)):
-        if not fine:n=min(n,8 if street else 12);k=min(k,5 if street else 8)
+        if not fine:
+            coarse=street and current not in ('Head','Eyes')
+            n=min(n,8 if coarse else 16);k=min(k,5 if coarse else 10)
         from mathutils import Euler
         matrix=Euler(rot,'XYZ').to_matrix()
         rows=[]
@@ -240,7 +243,9 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                 out.append(tuple(.5*(2*B+(C-A)*t+(2*A-5*B+4*C-D)*t*t+(-A+3*B-3*C+D)*t**3) for A,B,C,D in zip(a,b,c,d)))
         return out+[points[-1]]
     def tube(m,points,r,n=8,steps=2,flat=1,up=None):
-        if not fine:n=min(n,5 if street else 7);steps=min(steps,1 if street else 2)
+        if not fine:
+            coarse=street and current not in ('Head','Eyes')
+            n=min(n,5 if coarse else 7);steps=min(steps,1 if coarse else 2)
         rr=r if isinstance(r,(tuple,list)) else [r]*len(points)
         lines=spline([(*p,w) for p,w in zip(points,rr)],steps)
         vec=[V(item[:3]) for item in lines];rings=[];b=V(up) if up else None
@@ -274,6 +279,14 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
     # Face — continuous surface with modeled cheeks, sockets, nose bridge and jaw.
     group('Head','01 | Face')
     rows=spline([(1.513,.007,.009,.099),(1.519,.034,.031,.086),(1.535,.06,.06,.065),(1.557,.087,.085,.042),(1.594,.106,.111,.025),(1.63,.125,.131,.013),(1.659,.135,.141,.004),(1.69,.137,.144,.002),(1.718,.14,.148,.004),(1.763,.141,.148,.002),(1.803,.12,.128,-.004),(1.84,.076,.089,-.008),(1.855,.004,.006,-.013)],6 if fine else 2 if street else 4)
+    if street:
+        # Resample before sculpting so the nose and eyelids survive export.
+        rows=spline(rows,3)
+        jaw,cheeks,nose=[
+            (1.01,.98,1.12),(1.08,1.07,.95),(.94,.99,.89),(1.13,1.04,1.05),
+            (.98,1.03,1.02),(1.10,1.01,1.07),(.98,1.04,1.08),(1.04,.98,.98),
+            (.94,.97,1.05),(.99,1.02,1.02),(1.05,1.07,.90)][int(keyname[6:])]
+        rows=[(y,w*(1+(jaw-1)*exp(-((y-1.553)/.043)**2)+(cheeks-1)*exp(-((y-1.634)/.04)**2)),d,z) for y,w,d,z in rows]
     if not feminine and not child:
         rows=[(y,w*(1+.16*exp(-((y-1.56)/.045)**2)),d,z) for y,w,d,z in rows]
     def g(x,y,u,v,w,h):
@@ -282,12 +295,16 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
         X=abs(x)
         bridge=.026*g(x,y,0,1.637,.016,.045)+.005*g(x,y,0,1.67,.019,.034)
         tip=.016*g(x,y,0,1.617,.017,.015)+.005*g(x,y,0,1.609,.006,.01)
+        if street:bridge*=nose;tip*=nose
         ala=.011*g(X,y,.016,1.612,.01,.01)-.002*g(X,y,.012,1.606,.005,.003)
         mouth=.011*g(x,y,0,1.581,.046,.027)-.002*g(X,y,.044,1.585,.006,.008)
         philtrum=.003*g(X,y,.006,1.594,.003,.009)-.002*g(x,y,0,1.595,.005,.009)
         chin=.006*g(x,y,0,1.537,.036,.018)-.001*g(x,y,0,1.555,.022,.011)
         cheek=.015*g(X,y,.073,1.636,.04,.03)+.007*g(X,y,.101,1.652,.03,.029)
         orbit=-.016*g(X,y,.052,1.678,.041,.021)+.007*g(X,y,.055,1.703,.049,.014)
+        if street:
+            cheek*=.56 if aged or child else .76
+            orbit*=.86
         return bridge*(1.16 if aged else .78 if child else 1)+tip*(.7 if child else 1.18 if not feminine else .92)+ala+mouth+philtrum+chin+cheek*(1.33 if child or aged else .74)+orbit
     def front(x,y):
         for i in range(1,len(rows)):
@@ -298,13 +315,13 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
     def sculpt(x,y,z,a):
         f=max(0,min(1,cos(a)*2.2))
         w=.62*g(abs(x),y,.071,1.633,.035,.025)+.48*g(x,y,0,1.618,.024,.018)
-        col=mix(rgb(peach),rgb('b44135'),w*f*(.93 if aged or child else .57))
+        col=mix(rgb(peach),rgb('b44135'),w*f*(.43 if street else .93 if aged or child else .57))
         col=mix(col,rgb('914939'),.62*g(abs(x),y,.056,1.696,.048,.016)*f)
         col=mix(col,rgb('a96354'),.36*g(abs(x),y,.056,1.66,.033,.01)*f+.28*g(abs(x),y,.017,1.609,.019,.006)*f)
         col=mix(col,rgb('b8674a'),.28*max(0,1-f))
         shades.append(col)
         return (x,y,z+f*relief(x,y))
-    loft(face,rows,128 if fine else 38 if street else 74,sculpt)
+    loft(face,rows,128 if fine else 96 if street else 74,sculpt)
     finish()
     group('Head','02 | Eyes, smile and freckles')
     for s,l in sides:
@@ -317,7 +334,7 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
         group('Eyes','02 | Gaze '+l)
         def eye(u,v):
             x=s*(.05+.0252*u)
-            y=1.675+.003*u+(.011 if v>0 else .0086)*v*(1-.27*u*u-.16*u)
+            y=1.675+(.0016 if street else .003)*u+(.011 if v>0 else .0086)*v*(1-.27*u*u-.16*u)
             return x,y,.136-.011*u-.004*u*u+.0056*(1-u*u-v*v)
         def eyeDisk(m,rad,off=0,dx=0,dy=0):
             rings=[]
@@ -333,6 +350,7 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             grid(m,rings,False,s==1)
         eyeDisk(white,1)
         gaze=-.043+(.052 if idx%2==0 else -.064)*s
+        if street:gaze=-.049+.018*sin(idx*1.73)*s
         eyeDisk(olive,.427,.00056,gaze,.106)
         eyeDisk(iris,.373,.00105,gaze,.106)
         eyeDisk(jade,.306,.00146,gaze,.065)
@@ -445,10 +463,10 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
     finish()
 
     for o in model.objects:
-        if o.type=='MESH' and o.parent==joints['Head']:
+        if o.type=='MESH' and (o.parent==joints['Head'] or street and o.parent==joints['Eyes']):
             for v in o.data.vertices:
                 v.co.x*=.936
-                v.co.z+=.017*min(v.co.z-.12,0)
+                v.co.z+=.017*min(v.co.z+(.126 if o.parent==joints['Eyes'] else 0)-.12,0)
     strandsets={}
     def fiber(m,points,r):
         for _ in range(2):
@@ -506,7 +524,7 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
     def lock(P,w,c=hair,g=(0,0,1),th=.68):
         if not fine:
             n=len(P)
-            tube(c,P,[w*(.43+.57*sin(pi*j/(n-1))**.5) if j<n-1 else .0009 for j in range(n)],6 if street else 8,1 if street else 2,th,g)
+            tube(c,P,[w*(.43+.57*sin(pi*j/(n-1))**.5) if j<n-1 else .0009 for j in range(n)],7,2,th,g)
         else:wave(P,w,c,g,th)
     if style!='bald':
         egg(rust,(0,1.739,-.06),(.151,.13,.119),24,14)
@@ -551,14 +569,19 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
     if style in ('beard','must'):
         if style=='beard':
             egg(rust,(0,1.538,.058),(.102,.064,.09),20,12)
-            for i in range(15):
-                t=(i-7)/7;x=.124*t
+            count=12 if street else 7
+            for i in range(count*2+1):
+                t=(i-count)/count;x=.124*t
                 y=1.56+.11*abs(t)**2
                 z=front(x,min(y,1.657))
                 end=1.476+.067*t*t-(.029 if aged else 0)
-                lock([(x,y,z-.004),(x*.97,y-.022,z+.008),(x*.85,1.526+.051*t*t,.139-.06*t*t),(x*.66,end+.009,.146-.038*t*t),(x*.51,end,.134-.042*t*t)],.025,[hair,copper,sienna,rust][i%4])
+                if street:end+=.01*sin(i*2.25)+.015
+                lock([(x,y,z-.004),(x*.97,y-.022,z+.008),(x*.85,1.526+.051*t*t,.139-.06*t*t),(x*.66,end+.009,.146-.038*t*t),(x*.51,end,.134-.042*t*t)],.015 if street else .025,([hair,sienna,hair,rust] if street else [hair,copper,sienna,rust])[i%4])
         for s,l in sides:
-            lock([(0,1.598,.151),(s*.018,1.592,.16),(s*.041,1.583,.15),(s*.063,1.58,.138),(s*.079,1.597,.126)],.017,sienna)
+            if street:
+                for i in range(4):
+                    lock([(0,1.598-.002*i,.151),(s*.018,1.595-.003*i,.16),(s*.041,1.587-.003*i,.15),(s*.053,1.58-.003*i,.138),(s*(.072-.004*i),1.576-.003*i,.117)],.006,[hair,sienna,hair,rust][i])
+            else:lock([(0,1.598,.151),(s*.018,1.592,.16),(s*.041,1.583,.15),(s*.063,1.58,.138),(s*.079,1.597,.126)],.017,sienna)
             lock([(s*.007,1.596,.15),(s*.022,1.585,.163),(s*.047,1.577,.151),(s*.067,1.568,.133)],.011,hair)
     if aged:
         for s,l in sides:
@@ -568,6 +591,11 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                     x=s*(.078+.004*j);y=1.675-.003*i+(.0014-i*.0014)*j
                     P.append((x,y,front(x,y)+.0005))
                 tube(crease,P,[.0002,.00064,.00067,.00046,.00039,.00009],5,1)
+    if street and hat!='-':
+        # Tuck the crown under the band, keeping the curls below the ears.
+        for i,(x,y,z) in enumerate(verts):
+            k=min(1,max(0,(y-1.694)/.074))
+            verts[i]=(x*(1-.23*k),y-.037*k,z*(1-.22*k))
     finish()
     group('Head','04 | Headwear and jewellery')
     if hat in ('tweed','flat','rail','cap','peaked','sailor'):
@@ -609,10 +637,11 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                     egg(cream,(.175*cos(a),1.723+.14*sin(a),.076+.071*sin(a)),(.026,.021,.024),8,5)
         if child:egg(cream,(0,1.973,-.032),(.054,.053,.055))
     if keyname in ('lev','akakiy','finl','street0','street1','street3'):
+        frameMetal=mat('Spectacle frame',{'street0':'96703c','street1':'aa7650','street3':'604536'}[keyname],.33,.5) if street else gold
         for s,l in sides:
-            tube(gold,[(s*.057+.047*cos(i*pi/18),1.674+.041*sin(i*pi/18),.168-.009*s*cos(i*pi/18)) for i in range(37)],.0033,7,1)
+            tube(frameMetal,[(s*.057+.047*cos(i*pi/18),1.674+.041*sin(i*pi/18),.168-.009*s*cos(i*pi/18)) for i in range(37)],.0025 if street else .0033,7,1)
             tube(dark,[(s*.102,1.68,.158),(s*.135,1.684,.119),(s*.155,1.677,.042),(s*.152,1.643,.019)],.0038,6,3)
-        tube(gold,[(-.011,1.677,.176),(0,1.685,.179),(.011,1.677,.176)],.0036,6,4)
+        tube(frameMetal,[(-.011,1.677,.176),(0,1.685,.179),(.011,1.677,.176)],.0036,6,4)
     if item=='headphones':
         tube(dark,[(.194*cos(i*pi/20),1.664+.265*sin(i*pi/20),-.016) for i in range(21)],.017,6,1)
         for s,l in sides:egg(silver,(s*.182,1.661,.012),(.039,.068,.059))
@@ -922,13 +951,29 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             mod.ratio=(.055 if street else .13 if not fine else .28 if not hero else .49)
             if obj.name.startswith('01 |'):mod.ratio*=.52
             if obj.name.startswith('02 | Gaze'):mod.ratio*=.7
+            if street:
+                # Allocate triangles by feature, not by total character size.
+                if obj.name.startswith('01 |'):mod.ratio=.19
+                elif obj.name.startswith('02 | Gaze'):mod.ratio=.245
+                elif obj.name.startswith('02 |'):mod.ratio=.45
+                elif obj.name.startswith('03 |'):mod.ratio=.29
+                elif obj.name.startswith('04 |'):mod.ratio=.56
+                elif obj.parent==joints['Body']:mod.ratio=.13
             if 'Hand prop' in obj.name:mod.ratio=.65
 if mode!='draft':
     graph=bpy.context.evaluated_depsgraph_get()
     bundle={}
     for actor,(parts,collection,hgt) in actors.items():
         result={}
-        for key,ob in parts.items():
+        export_parts=list(parts.items())
+        if actor.startswith('street'):
+            export_parts.extend([('FarHead',parts['Head']),('FarEyes',parts['Eyes'])])
+        for key,ob in export_parts:
+            if key.startswith('Far'):
+                for obj in ob.children:
+                    if obj.type=='MESH':
+                        obj.modifiers['Web'].ratio=.047 if key=='FarHead' else .025
+                graph.update()
             data=bytearray();indices=bytearray()
             for childobj in ob.children:
                 if childobj.type!='MESH':continue
@@ -947,7 +992,12 @@ if mode!='draft':
             result[key]=[next((p for p,q in parts.items() if q==ob.parent),None),[round(f,6) for f in game(ob.location)],b64(data),b64(indices)]
         print('Web',actor,sum(len(v[3])//8 for v in result.values()),flush=True)
         bundle[actor]=result
+    if mode=='crowd':
+        current_cast=json.loads((root/'cast.js').read_text(encoding='utf8').split('const CITY_CAST=')[1].strip()[:-1])
+        current_cast.update(bundle)
+        bundle=current_cast
     (root/'cast.js').write_text('// Generated by tools/cast.py\nconst CITY_CAST='+json.dumps(bundle,separators=(',',':'))+';\n',encoding='utf8')
+    if mode=='crowd':sys.exit(0)
     for parts,collection,hgt in actors.values():
         for obj in collection.objects:
             if obj.type=='MESH':obj.modifiers.clear()

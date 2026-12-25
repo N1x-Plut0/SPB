@@ -109,6 +109,8 @@ function metroEntrance(T,scene,station,map){
   station.door=[(x+.5)*TILE,(z+.5)*TILE];
   const {box,cyl,glow,board,finish}=metroKit(T,root);
   const w=wide?5.45:2.14,cream='#d9c6a4',bronze='#725132',black='#202833';
+  map.solids?.facade(root.position.x,root.position.z,dx,dz,w+.2,-.64,.407,3.35);
+  map.solids?.facade(root.position.x,root.position.z,dx,dz,w+.34,-.89,.89,4.38,3.15);
   const round=type==='rotunda'||type==='disc',stone=type==='wall'||type==='rotunda';
   box(black,0,1.65,-.22,w,3.33,.81);
   box(stone?cream:'#7d8a8c',0,3.21,.06,w+.13,.24,.89);
@@ -231,14 +233,14 @@ function buildPlatform(T,station){
         C(base,s*4.865,1.477,i*5,.108,2.948,.108);
         C(gold,s*4.865,2.97,i*5,.271,.206,.271);
         L(glow,s*4.865,3.354,i*5,.233,.673,.233);
-        columns.push([s*4.865,i*5,.36]);
+        columns.push([s*4.865,i*5,.12,.12]);
       }
     }
     if(!screen&&!open){
       for(let j=-5;j<=5;j++){
         const z=j*5+1.86,x=s*3.35,wide=type==='pylon'||pier&&j%2===0;
         const size=wide?2.49:.846;
-        columns.push([x,z,size]);
+        columns.push([x,z,admiral?.71:.635,size*.5+.08]);
         if(type==='column'){
           C(stone,x,1.768,z,.412,3.535,.412);
           for(let k=0;k<12;k++)C(ivory,x+.412*Math.sin(k*pi/6),1.85,z+.412*Math.cos(k*pi/6),.034,2.652,.034);
@@ -266,7 +268,7 @@ function buildPlatform(T,station){
     }
     for(const z of [-17,-7,8,18]){
       const x=s*(open?3.46:screen?1.96:2.124);
-      columns.push([x,z,1.99]);
+      columns.push([x,z,.26,.99]);
       for(const k of [-1,1])B(iron,x,.232,z+k*.698,.453,.461,.062);
       for(let k=-2;k<=2;k++)B('#915636',x+k*.089,.485,z,.08,.074,1.969);
       for(let k=0;k<3;k++)B('#844c30',x+s*.222,.644+.115*k,z,.064,.093,1.973);
@@ -337,8 +339,8 @@ function buildPlatform(T,station){
       B('#434949',x,y-.087,z,1.561,.178,.326);
       B('#dbb75e',x,y+.003,z-.139,1.54,.012,.035);
     }
-    for(const s of [-1,1])B(stone,s*2.978,y+1.85,z,.49,4.4,.336);
-    B('#e8e0d8',0,y+4.162,z,6.15,.162,.337);
+    for(const s of [-1,1])B(stone,s*2.978,y+1.85,z,.49,4.4,.325);
+    B('#e8e0d8',0,y+4.162,z,6.15,.162,.325);
     if(j%5===0)L(glow,0,y+4.049,z,3.973,.076,.184);
   }
   for(const x of [-2.64,-.88,.88,2.64]){
@@ -443,15 +445,21 @@ function buildPlatform(T,station){
     }else{
       const dx=dt*3.9*(move[0]*Math.cos(a)+move[1]*Math.sin(a));
       const dz=dt*3.9*(move[0]*Math.sin(a)-move[1]*Math.cos(a));
-      const safe=(x,z)=>Math.abs(x)<edge-.39&&Math.abs(z)<25.1&&!columns.some(([u,v,w])=>Math.abs(x-u)<.799&&Math.abs(z-v)<w*.5+.28);
-      if(safe(view.x+dx,view.z))view.x+=dx;
-      if(safe(view.x,view.z+dz))view.z+=dz;
+      const safe=(x,z)=>Math.abs(x)<edge-(screen?.52:.39)&&Math.abs(z)<25.1
+        &&!columns.some(([u,v,w,h])=>Math.abs(x-u)<w+.29&&Math.abs(z-v)<h+.29)
+        &&!passengers.some(({position:p})=>(x-p.x)**2+(z-p.z)**2<.56**2);
+      const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.15));
+      for(let i=0;i<steps;i++){
+        if(safe(view.x+dx/steps,view.z))view.x+=dx/steps;
+        if(safe(view.x,view.z+dz/steps))view.z+=dz/steps;
+      }
       z=view.z;
     }
     const delta=Math.PI*.5-a;
     const yaw=depart==null?a:a+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,boarding*1.78);
     const b=view.pitch-.293*Math.min(1,Math.max(0,(z-22)/4));
     cam.position.set(view.x,y,z);cam.lookAt(view.x+Math.sin(yaw),y+Math.tan(b),z-Math.cos(yaw));
+    for(const person of passengers)person.userData.faceDetail(person.position.distanceToSquared(cam.position));
     light.position.set(view.x,3.46+y,z-2.213);
   };
   view.draw=(renderer,quality)=>{
