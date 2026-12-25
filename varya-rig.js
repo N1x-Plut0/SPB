@@ -20,11 +20,11 @@ function facialShapes(T,geo,regions,eyes,eyePivot){
       const crease=-.001-.004*span+.0016*u;
       if(label===2){
         // Iris, pupil and highlights move together along the cornea.
-        targets[0].setXYZ(i,0,0,-.012*span);
+        targets[0].setXYZ(i,0,(crease-Y)*sy,-.0056*span);
         targets[1].setXYZ(i,.0026,0,-side*.00118);
         targets[2].setXYZ(i,0,.0011,0);
       }else if(label===1){
-        targets[0].setXYZ(i,0,(crease-Y)*sy,-.008*span);
+        targets[0].setXYZ(i,0,(crease-Y)*sy,-.005*span);
       }else{
         const top=label===3||label===4||(label===5&&Y>0);
         const reach=label===3?1:label===5?.31:top?sat((.022*span-Y)/.011):sat((Y+.019*span)/.01);
@@ -154,7 +154,7 @@ function makeActor(THREE,tailor,id,look){
   }
   let distant=false;
   function faceDetail(distanceSquared){
-    const next=distanceSquared>(distant?14*14:17*17);
+    const next=distanceSquared>(distant?7*7:9*9);
     if(next===distant)return;
     distant=next;
     for(const d of detail){
@@ -167,10 +167,11 @@ function makeActor(THREE,tailor,id,look){
   const offset=Math.random()*31,period=3.2+Math.random()*2.3;
   function expression(t,dt,attention=0,talking=false,still=false){
     if(!eyeMotion||!faceMotion||distant)return;
-    const time=t+offset,phase=time%period;
+    const time=t+offset,phase=(time+.29*Math.sin(time*.72))%period;
     const blink=still?0:Math.max(0,Math.min(1,phase/.068,(.187-phase)/.106));
-    const n=Math.floor(time/1.68);
-    const look=attention?Math.max(-1,Math.min(1,attention*1.86)):Math.sin(n*2.53+offset)*.48;
+    const n=Math.floor(time/1.68+.28*Math.sin(time*1.17));
+    const focus=attention?Math.max(-.91,Math.min(.91,attention*1.86)):Math.sin(n*2.53+offset)*.48;
+    const look=focus+.052*Math.sin(6.7*time)*Math.sin(2.4*time);
     const k=1-Math.exp(-Math.min(.075,dt)*19);
     eyeMotion[0]=blink*blink*(3-2*blink);
     eyeMotion[1]+=((still?0:look*(1-blink))-eyeMotion[1])*k;

@@ -216,6 +216,20 @@ function createCityArt({scene, renderer, camera, batch, rng}) {
         oval(wings,i%2?'#c07825':'#edb547',side*(.38+i*.009),y-.13,z+.085,.088,.28,.114,-tilt);
       }
       oval(wings,brass,side*.325,1.59,.045,.146,.325,.218,-.34);
+      for(let k=-1;k<=1;k++){
+        const x=side*.19+k*.071;
+        oval(body,'#a18b69',x,.77,.588,.037,.044,.072);
+        body.add(tube([vector(x,.785,.606),vector(x,.754,.648),vector(x,.728,.659)],.012),brass);
+      }
+      for(let j=0;j<8;j++){
+        const a=.47+j*.121,l=1.63-j*.091,x=side*(.39+.024*j);
+        wings.add(tube([vector(x,1.57,.08),vector(x+side*.121,1.61+l*.53*Math.cos(a),.09-l*.52*Math.sin(a)),
+          vector(x+side*.18,1.61+l*Math.cos(a),.09-l*Math.sin(a))],.012),'#ffe79b');
+      }
+      for(let j=0;j<5;j++){
+        const x=side*(.11+j*.038);
+        body.add(tube([vector(x,2.05,.646),vector(x*1.22,1.88,.575),vector(x*1.12,1.74,.529),vector(x*.82,1.57,.506)],.023),j%2?bronze:'#68656a');
+      }
     }
     body.add(tube([vector(.21,1,-.4),vector(.42,.79,-.51),vector(.454,.76,-.02),vector(.43,.8,.31)],.039),bronze);
     const statue = new THREE.Group();
@@ -232,7 +246,7 @@ function createCityArt({scene, renderer, camera, batch, rng}) {
     const lamps = new THREE.MeshBasicMaterial({color:0xffdb94});
     const length = 4;
     for(let i=0;i<24;i++){
-      ironwork.add(box(2.3,.09,length/24-.009),i%3?'#85685d':'#987867',0,.047,-(i+.5)*length/24);
+      ironwork.add(box(2.3,.036,length/24-.009),i%3?'#85685d':'#987867',0,-.013,-(i+.5)*length/24);
     }
     for(const side of [-1,1]){
       const x=side*1.23;

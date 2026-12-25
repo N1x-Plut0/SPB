@@ -191,7 +191,7 @@ header button+button {border-left:1px solid var(--line); border-radius:0}
 #mapov .card {max-height:96dvh}
 #mapov .atlas {display:grid;grid-template-columns:minmax(0,1fr) 187px;gap:16px;align-items:center}
 #mapov #mapc {width:auto;max-height:calc(100dvh - 231px);aspect-ratio:5/4}
-#places {display:grid;gap:5px}
+#places {display:grid;gap:5px;max-height:min(57vh,520px);overflow-y:auto;padding-right:5px;scrollbar-color:#986339 #d9bf90}
 #places button {background:#faf1da55;border:1px solid #996b4259;padding:8px 12px;cursor:pointer;color:#462c24;text-align:left;font:13px/1.42 Golos,sans-serif}
 #places button:hover,#places button:focus-visible {background:#fff1d6;border-color:#865736}
 #places strong {display:block;font:500 17px/1.4 var(--book)}
@@ -199,7 +199,7 @@ header button+button {border-left:1px solid var(--line); border-radius:0}
 #bAuto,header button,#help,#bUI {font-family:Golos,system-ui,sans-serif}
 @media(max-width:760px){
   #mapov .atlas {grid-template-columns:1fr}
-  #places {grid-template-columns:repeat(2,1fr)}
+  #places {grid-template-columns:repeat(2,1fr);max-height:29vh}
   #places button {padding:5px 7px;font-size:11px}
   #places strong {font-size:14px}
   #mapov #mapc {width:100%;max-height:none}

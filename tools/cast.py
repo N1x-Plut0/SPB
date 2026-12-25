@@ -191,7 +191,7 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
         if shades:
             attr=mesh.color_attributes.new(name='Blush',type='FLOAT_COLOR',domain='POINT')
             attr.data.foreach_set('color',[c for col in shades for c in (*col,1)])
-            nodes=materials[face].node_tree
+            nodes=materials[mats[0]].node_tree
             n=nodes.nodes.new('ShaderNodeVertexColor');n.layer_name='Blush'
             nodes.links.new(n.outputs['Color'],nodes.nodes['Principled BSDF'].inputs['Base Color'])
         return obj
@@ -357,7 +357,7 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             col=tuple(c*(1-f*shadow+.012*sin(641*x)*sin(793*y)) for c in col)
         shades.append(col)
         return (x,y,z+f*relief(x,y))
-    loft(face,rows,128 if fine or street else 74,sculpt)
+    loft(face,rows,168 if street else 128 if fine else 74,sculpt)
     finish()
     group('Head','02 | Eyes, smile and freckles')
     for s,l in sides:
@@ -371,7 +371,10 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
         def eye(u,v):
             x=s*(.05+.0252*u)
             y=1.675+(tilt if street else .003)*u+(.011 if v>0 else .0086)*v*(1-.27*u*u-.16*u)
-            if street:y=1.675+tilt*u+(y-1.675-tilt*u)*aperture*(1+s*.026*sin(person))
+            if street:
+                # The upper lid peaks towards the nose. The lower one is flatter.
+                y=1.675+tilt*u+(.0106 if v>0 else .0083)*v*(1-.25*u*u-(.21 if v>0 else -.075)*u)*aperture*(1+s*.021*sin(person))
+                return x,y,.136-.0106*u-.004*u*u+.0054*(1-u*u)-.0018*v*v
             return x,y,.136-.011*u-.004*u*u+.0056*(1-u*u-v*v)
         def eyeDisk(m,rad,off=0,dx=0,dy=0):
             rings=[]
@@ -385,24 +388,65 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                     row.append((x,y,z+off))
                 rings.append(row)
             grid(m,rings,False,s==1)
-        eyeDisk(white,1)
+        if street:
+            eyeDisk(white,1)
+            for x,y,z in verts:
+                u=(abs(x)-.05)/.0252
+                t=(y-1.675-tilt*u)/.01
+                shadow=min(.52,.11+.24*max(0,t)+.18*u*u)
+                shades.append(mix(rgb('f2eae1'),rgb('976961'),shadow))
+            finish()
+            group('Eyes','02 | Cornea '+l)
         gaze=-.043+(.052 if idx%2==0 else -.064)*s
-        if street:gaze=-.045+.043*sin(idx*1.73)*s
-        eyeDisk(olive,.427,.00056,gaze,.106)
-        eyeDisk(iris,.373,.00105,gaze,.106)
-        eyeDisk(jade,.306,.00146,gaze,.065)
-        eyeDisk(ink,.201 if street else .227,.0021,gaze,.115)
+        if street:
+            gaze=-.032+.035*sin(idx*1.73)*s
+            # One continuous iris surface. The outer ring fades to a deep
+            # limbus, with a warm irregular collarette around the pupil.
+            detail=random.Random(384+person)
+            grain=[detail.uniform(.65,1.4) for j in range(64)]
+            pigment=rgb(eyeColor)
+            pupil=.46+.032*cos(person*.7)
+            rings=[]
+            for radius in [.001,pupil-.024,pupil,pupil+.045,.59,.69,.77,.88,.936,.966,1.]:
+                row=[]
+                for j in range(64):
+                    a=j*pi/32
+                    u=gaze+.391*radius*cos(a)
+                    v=.058+.949*radius*sin(a)
+                    x,y,z=eye(u,v)
+                    row.append((x,y,z+.00056+.00082*(1-radius*radius)))
+                    if radius<pupil:
+                        toneI=rgb('17131b')
+                    else:
+                        spokes=grain[j]*(1+.125*sin(21*a+radius*5))
+                        light=(1.24-.62*sin(a))*(.82+.32*sin((radius-.45)*pi*2))
+                        toneI=tuple(ch*light*spokes for ch in pigment)
+                        warmth=.45*exp(-((radius-.555-.023*cos(13*a))/.075)**2)
+                        toneI=mix(toneI,rgb('ad8046'),warmth)
+                        toneI=mix(toneI,rgb('21202a'),min(.94,max(0,(radius-.844)*6.9)))
+                    shades.append(toneI)
+                rings.append(row)
+            grid(iris,rings,False,s==1)
+            finish()
+            group('Eyes','02 | Gaze '+l)
+        else:
+            eyeDisk(white,1)
+            eyeDisk(olive,.427,.00056,gaze,.106)
+            eyeDisk(iris,.373,.00105,gaze,.106)
+            eyeDisk(jade,.306,.00146,gaze,.065)
+            eyeDisk(ink,.227,.0021,gaze,.115)
         detail=random.Random(411)
-        for i in range(32 if fine else 16 if street else 0):
-            a=2*pi*i/(16 if street else 59)
+        for i in range(32 if fine else 0):
+            a=2*pi*i/59
             ray=[]
             for t in [.209,.286,detail.uniform(.31,.377)]:
                 x,y,z=eye(gaze+t*cos(a),.106+t*sin(a)*2.22)
                 ray.append((x,y,z+.00177))
             tube(detail.choice([moss,jade,iris,iris,olive]),ray,[.00014,.00045,.00008],4,1)
-        for dx,dy,r in [(-.0049,.0055,.00225),(.004,-.003,.00108),(-.0017,.007,.00078)]:
+        lights=[(-.0037,.0041,.0020),(.0047,-.0038,.00087),(-.006,.0026,.00069)] if street else [(-.0049,.0055,.00225),(.004,-.003,.00108),(-.0017,.007,.00078)]
+        for dx,dy,r in lights:
             x,y,z=eye(gaze+s*dx/.0252,.104+dy/.011)
-            egg(glint,(x,y,z+.003),(r,r,r*.7),9,6)
+            egg(glint,(x,y,z+(.00168 if street else .003)),(r,r,r*.7),9,6)
         # Sculpt the upper and lower lid from the lash line into the socket.
         for side in [1,-1]:
             path=[]; fold=[];patch=[]
@@ -426,16 +470,18 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                     q=(p,p+width,p+width+1,p+1)
                     polys.append(q if side*s==1 else q[::-1])
                     tags.append(lid if side==1 else under)
-            tube(lash if side==1 else rosewater,path,[.00025+(.0024 if side==1 else .00077)*sin(i*pi/34)**.65*(.61+.81*i/32) for i in range(33)],7,1)
+            width=(.00165 if feminine else .00119) if street else .0024
+            tube(lash if side==1 else rosewater,path,[.00025+(width if side==1 else .00064)*sin(i*pi/34)**.65*(.61+.81*i/32) for i in range(33)],7,1)
             if side==1:
                 tube(crease,fold,[.00008+.00066*sin(i*pi/32) for i in range(33)],5,1)
-                for i in range(11 if fine else 8 if street else 0):
-                    a=1.11+i*.138
+                for i in range(11 if fine else 20 if street else 0):
+                    a=.64+i*.109 if street else 1.11+i*.138
                     x,y,z=eye(-cos(a),sin(a))
-                    d=.002+.005*i/14
-                    tube(lash,[(x,y,z+.0009),(x+s*d*.45,y+.001,z+.003),(x+s*d,y+.003+.002*i/14,z+.005)],[.00074,.00046,.00006],5,2)
+                    d=(.002+.005*i/19)*(.86+.21*sin(i*4))*(1 if feminine else .68) if street else .002+.005*i/14
+                    tube(lash,[(x,y,z+.0009),(x+s*d*.45,y+.001,z+.003),(x+s*d,y+.002+d*.52,z+.005)],[.00063,.0004,.00006],5,2)
                 x,y,z=path[-1]
-                tube(lash,[path[-9],path[-4],(x+s*.007,y+.006,z-.005)],[.0023,.0022,.00012],6,3)
+                if not street or feminine:
+                    tube(lash,[path[-9],path[-4],(x+s*.005,y+.004,z-.005)],[width,width*.75,.00012],6,3)
             else:
                 for i in range(7):
                     x,y,z=path[18+2*i]
@@ -560,9 +606,60 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                 offset=u*cos(ang)+h*sin(ang)
                 path.append(centers[i]+offset*distance+offset.normalized()*lift*sin(pi*f)**1.5)
             fiber(rng.choice([hair,sienna,rust,copper,copper,fire,honey,col,col,col]),path,rng.uniform(.26,1.14))
+    # Transport an elliptical cross-section along the lock. Fine tapered
+    # ribbons are actual triangles in the close mesh, including loose ends.
+    strands=[]
+    hair_rng=random.Random(2067+idx)
+    def groom(P,w,col,guide,th):
+        beard=P[0][1]<1.68
+        points=[V(p) for p in spline(P,3 if beard else 4)]
+        n=len(points)-1
+        phase=hair_rng.uniform(0,2*pi)
+        frames=[];rings=[];normal=V(guide).normalized()
+        for i,v in enumerate(points):
+            f=i/n
+            tangent=(points[min(i+1,n)]-points[max(i-1,0)]).normalized()
+            lateral=normal.cross(tangent)
+            if lateral.length<.0001:lateral=tangent.orthogonal()
+            lateral.normalize()
+            normal=tangent.cross(lateral).normalized()
+            angle=.35*sin(f*7+phase)+.48*f
+            a=lateral*cos(angle)+normal*sin(angle)
+            b=normal*cos(angle)-lateral*sin(angle)
+            width=w*(.44+.62*sin(pi*f)**.63)*(1.07-.21*f)*min(1,.014+4.8*(1-f))
+            a*=width;b*=th*width
+            frames.append((a,b))
+            row=[]
+            for j in range(12):
+                q=j*pi/6
+                flute=1+.046*sin(4*q+f*4+phase)+.024*cos(6*q-3*f)
+                row.append(v+flute*(a*cos(q)+b*sin(q)))
+            rings.append(row)
+        grid(col,rings)
+        front=P[2][2]>.02 or P[-1][2]>.015
+        count=7 if beard else 14 if front else 5
+        for k in range(count):
+            q=2*pi*(k+hair_rng.random()*.64)/count
+            loose=k==0 or (front and k==4)
+            lift=hair_rng.uniform(.003,.012) if loose else hair_rng.uniform(.0001,.0011)
+            if beard:lift*=.52
+            radius=hair_rng.uniform(.00023,.00062)*(.63 if loose else 1.)
+            tint=hair_rng.choice([rust,hair,hair,sienna,copper,copper,fire] if not aged else [rust,hair,hair,sienna,copper])
+            line=[]
+            for i,(a,b) in enumerate(frames):
+                f=i/n
+                angle=q+.13*sin(f*7+phase)+.077*sin(f*12+q)
+                vec=a*cos(angle)+b*sin(angle)
+                flute=1+.046*sin(4*angle+f*4+phase)+.024*cos(6*angle-3*f)
+                center=points[i]+vec*flute+vec.normalized()*(lift*sin(pi*f)**1.4+.00014)
+                side=(b*cos(angle)-a*sin(angle)).normalized()
+                side*=radius*(.12+.88*sin(pi*f)**.6)
+                line.append((center-side,center+side))
+            strands.append((tint,line))
     group('Head','03 | Hair')
     def lock(P,w,c=hair,g=(0,0,1),th=.68):
-        if not fine:
+        if street:groom(P,w,c,g,th)
+        elif not fine:
             n=len(P)
             tube(c,P,[w*(.43+.57*sin(pi*j/(n-1))**.5) if j<n-1 else .0009 for j in range(n)],7,2,th,g)
         else:wave(P,w,c,g,th)
@@ -579,7 +676,31 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                     y-=.236*(j/5)**2
                 P.append((r*sin(b),y+.009*sin(i*2.2+j),r*cos(b)-.021-.011*j*(style=='waves')))
             lock(P,.047 if style=='waves' else .031,[sienna,hair,rust,hair][i%4],(sin(a),0,cos(a)))
-        if style=='curls':
+        if street and style=='curls':
+            # Irregular curls over a soft crown, with two separate temple curls.
+            egg(hair,(0,1.806,-.006),(.166,.105,.157),26,14)
+            for j in range(2):
+                for i in range(10-j):
+                    a=(i-4.5+.57*j)*.341+hair_rng.uniform(-.083,.083)
+                    sweep=1 if i>3 else -1
+                    r=hair_rng.uniform(.023,.037)
+                    h=1.773+.046*j+hair_rng.uniform(-.021,.02)
+                    origin=V((.142*sin(a),h,.137*cos(a)-.004))
+                    normal=V((sin(a),.25,cos(a))).normalized()
+                    across=V((cos(a),0,-sin(a)))*sweep
+                    curve=[(.059*sin(a),1.863,.052*cos(a))]
+                    for k in range(11):
+                        t=k/10;u=2*pi*t*.94+.6*sin(i*3.4)+.46
+                        v=origin+across*(r*cos(u)+.041*t)+normal*(.014+.039*sin(pi*t)-.012*t)
+                        v.y+=r*sin(u)+.067*(1-t)
+                        curve.append(tuple(v))
+                    lock(curve,hair_rng.uniform(.021,.032),hair_rng.choice([hair,hair,rust,sienna,copper]),tuple(normal),.79)
+            for s,l in sides:
+                lock([(s*.089,1.811,.078),(s*.124,1.768,.112),(s*.125,1.733,.125),
+                      (s*.103,1.717,.137),(s*.106,1.7,.125),(s*.119,1.71,.115)],.011,sienna)
+            lock([(-.075,1.839,.109),(-.038,1.802,.162),(-.046,1.756,.17),
+                  (-.069,1.735,.151),(-.055,1.723,.143),(-.046,1.739,.149)],.014,copper)
+        elif style=='curls':
             for j in range(2):
                 for i in range(9-j):
                     a=(i-4+.5*j)*.353
@@ -589,6 +710,25 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                     lock(P,.031+rng.random()*.011,[hair,sienna,copper,hair][(i+j)%4])
             for s,l in sides:
                 lock([(s*.098,1.816,.07),(s*.151,1.763,.061),(s*.14,1.727,.097),(s*.126,1.701,.081),(s*.132,1.673,.075)],.029)
+        elif street and style=='waves':
+            for s,l in sides:
+                for j in range(5):
+                    z=.101-j*.036
+                    end=1.34+.032*sin(j*4+s)
+                    P=[(-.042,1.841,.046-j*.021),(s*.058,1.856,z+.033),
+                       (s*.113,1.793,z+.03),(s*(.143+.008*j),1.745,z),
+                       (s*(.166+.008*j),1.692,z-.022),(s*(.154+.009*j),1.646,z-.056),
+                       (s*(.139+.012*j),1.59,z-.011),(s*(.173+.012*j),1.533,z+.02),
+                       (s*(.19+.011*j),1.473,z+.042),(s*(.158+.013*j),1.401,z+.058),
+                       (s*(.173+.012*j),end,z+.045),(s*(.197+.012*j),end+.016,z+.018)]
+                    P=[(x+.012*sin(i*1.36+j*2),y+.013*sin(j+s*i*.8),d+.011*cos(i+j)) for i,(x,y,d) in enumerate(P)]
+                    lock(P,.039+.008*sin(j*2),[sienna,hair,copper,rust,hair][j],(.6*s,.1,.83))
+                lock([(s*.086,1.786,.123),(s*.133,1.751,.10),(s*.143,1.697,.084),
+                      (s*.119,1.654,.098),(s*.126,1.617,.119),(s*.144,1.602,.105)],.009,sienna)
+            lock([(-.063,1.81,.105),(-.027,1.788,.156),(.05,1.762,.162),
+                  (.106,1.754,.138),(.15,1.722,.09),(.17,1.693,.078)],.037,copper)
+            lock([(-.054,1.812,.126),(-.082,1.768,.152),(-.13,1.749,.113),
+                  (-.164,1.71,.073),(-.154,1.674,.045)],.021,sienna)
         elif style in ('waves','bun'):
             if style=='bun':egg(hair,(0,1.696,-.184),(.112,.096,.088),20,10)
             for s,l in sides:
@@ -631,12 +771,23 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                     x=s*(.078+.004*j);y=1.675-.003*i+(.0014-i*.0014)*j
                     P.append((x,y,front(x,y)+.0005))
                 tube(crease,P,[.0002,.00064,.00067,.00046,.00039,.00009],5,1)
-    if street and hat!='-':
-        # Tuck the crown under the band, keeping the curls below the ears.
-        for i,(x,y,z) in enumerate(verts):
-            k=min(1,max(0,(y-1.694)/.074))
-            verts[i]=(x*(1-.23*k),y-.037*k,z*(1-.22*k))
+    def under_hat(p):
+        x,y,z=p
+        if hat=='-':return p
+        k=min(1,max(0,(y-1.732)/.062))
+        return (x*(1-.24*k),y-.026*k,z*(1-.22*k))
+    if street:verts[:]=map(under_hat,verts)
     finish()
+    if street and strands:
+        group('Head','03b | Strands')
+        for tint,line in strands:
+            start=len(verts)
+            for a,b in line:
+                verts.extend([under_hat(a),under_hat(b)])
+            for i in range(len(line)-1):
+                p=start+2*i
+                polys.append((p,p+1,p+3,p+2));tags.append(tint)
+        finish()
     group('Head','04 | Headwear and jewellery')
     if hat in ('tweed','flat','rail','cap','peaked','sailor'):
         flat=hat in ('tweed','flat')
@@ -993,11 +1144,13 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             if obj.name.startswith('02 | Gaze'):mod.ratio*=.7
             if street:
                 # Allocate triangles by feature, not by total character size.
-                if obj.name.startswith('01 |'):mod.ratio=.30
-                elif obj.name.startswith('02 | Gaze'):mod.ratio=.49
-                elif obj.name.startswith('02 |'):mod.ratio=.62
-                elif obj.name.startswith('03 |'):mod.ratio=.29
-                elif obj.name.startswith('04 |'):mod.ratio=.56
+                if obj.name.startswith('01 |'):mod.ratio=.58
+                elif obj.name.startswith('02 | Cornea'):mod.ratio=1
+                elif obj.name.startswith('02 | Gaze'):mod.ratio=.83
+                elif obj.name.startswith('02 |'):mod.ratio=.84
+                elif obj.name.startswith('03 |'):mod.ratio=.57
+                elif obj.name.startswith('03b |'):mod.ratio=1
+                elif obj.name.startswith('04 |'):mod.ratio=.77
                 elif obj.parent==joints['Body']:mod.ratio=.13
             if 'Hand prop' in obj.name:mod.ratio=.65
 if mode!='draft':
@@ -1012,15 +1165,19 @@ if mode!='draft':
             if key.startswith('Far'):
                 for obj in ob.children:
                     if obj.type=='MESH':
-                        obj.modifiers['Web'].ratio=.047 if key=='FarHead' else .025
+                        if not obj.name.startswith('03b |'):
+                            obj.modifiers['Web'].ratio=.036
                 graph.update()
             data=bytearray();indices=bytearray();regions=bytearray()
             for childobj in ob.children:
                 if childobj.type!='MESH':continue
+                if key=='FarHead' and childobj.name.startswith('03b |'):continue
                 mesh=childobj.evaluated_get(graph).data
                 mesh.calc_loop_triangles()
                 attr=mesh.color_attributes.get('Blush')
                 offset=len(data)//12
+                if offset+len(mesh.vertices)>65535:
+                    raise ValueError(f'Index overflow for {actor} {key} {childobj.name} {offset+len(mesh.vertices)}')
                 cols=[None]*len(mesh.vertices)
                 animated=actor.startswith('street') and key in ('Eyes','Head')
                 if animated:

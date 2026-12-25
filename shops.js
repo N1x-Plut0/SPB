@@ -10,7 +10,7 @@ const SHOPS={
 
 // Выбираем полосу из соседних фасадов вдоль доступного тротуара.
 // Путь всегда заканчивается в свободной клетке перед дверью.
-function locateStore(n,tx,ty,{W,H,g,BUILD,REACH,INS,T,street}) {
+function locateStore(n,tx,ty,{W,H,g,BUILD,REACH,INS,T,street,reserved}) {
   let best=null;
   for(let y=Math.max(2,ty-10);y<=Math.min(H-3,ty+10);y++)
     for(let x=Math.max(2,tx-10);x<=Math.min(W-3,tx+10);x++){
@@ -21,7 +21,7 @@ function locateStore(n,tx,ty,{W,H,g,BUILD,REACH,INS,T,street}) {
           if(!street.includes(g[j])||!REACH[j]||g[b]!==BUILD)break;
           cells.push(b);
         }
-        if(cells.length!==3)continue;
+        if(cells.length!==3||cells.some(i=>reserved?.has(i)))continue;
         const cost=Math.hypot(x-tx,y-ty);
         if(best&&best.cost<=cost)continue;
         const edge=(b,d)=>INS[b*4+(dx?(d*dx<0?3:2):(d*dy<0?0:1))];

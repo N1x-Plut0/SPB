@@ -136,7 +136,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
   <button type="button" id="bUI">Скрыть виджеты · U</button>
   <div class="hud" id="prompt"></div>
   <div class="hud" id="toast"></div>
-  <section id="platform" aria-label="Метро" hidden>
+  <section id="platform" aria-label="В помещении" hidden>
     <div class="railName"><b id="lineNo"></b><div><strong id="stopName"></strong><small id="railHint"></small></div></div>
     <div class="railButtons"><button id="railAction" type="button">К поездам · E</button><button id="railExit" type="button">Выход в город</button></div>
   </section>
@@ -152,7 +152,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
       <p class="credit">Карта © участники OpenStreetMap, ODbL</p>
     </div>
   </div>
-  <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><div class="atlas"><canvas id="mapc"></canvas><div id="places"></div></div><p class="keys" style="margin-top:8px">Выбери заведение, и герой пойдёт к нему. Нажми на карту для своей отметки. Закрыть — M или Esc.</p></div></div>
+  <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><div class="atlas"><canvas id="mapc"></canvas><div id="places"></div></div><p class="keys" style="margin-top:8px">Выбери место, и герой пойдёт к нему. Нажми на карту для своей отметки. Закрыть — M или Esc.</p></div></div>
   <div class="ov" id="jourov" hidden><div class="card" id="jour"></div></div>
   <div class="ov" id="pauseov" hidden><div class="card" id="pausec"></div></div>
   <div class="ov" id="endov" hidden><div class="card" id="endc"></div></div>
@@ -182,6 +182,12 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 <script src="clearance.js"></script>
 <script src="metro-stone.js"></script>
 <script src="metro.js"></script>
+<script src="chronicles.js"></script>
+<script src="marel.js"></script>
+<script src="rooms.js"></script>
+<script src="nevsky.js"></script>
+<script src="interiors.js"></script>
+<script src="sculptures.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -376,10 +382,12 @@ const HEROES=[
   look:{top:'#86253d',scarf:'#d7acd9',hair:'long',hairC:'#241a25',umb:'#683458',girth:.91,h:1.01,boots:'#2c1923',lips:'#983b45'}}
 ];
 const heroById=id=>HEROES.find(h=>h.id===id)||HEROES[0];
-function fresh(hero=HEROES[0].id){const[sx,sy]=nearWalk(...PTI('start'));return{hero:heroById(hero).id,t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:2,arts:{},items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0}}
+function fresh(hero=HEROES[0].id){const[sx,sy]=nearWalk(...PTI('start'));return{hero:heroById(hero).id,t:11*60,day:1,px:(sx+.5)*T,py:(sy+.5)*T,san:100,damp:10,stam:100,coins:2,arts:{},relics:rollKeepsakes(),items:{pyshka:0,key:0},f:{},lamps:[0,0,0,0,0,0],attempts:0,caught:0,faints:0,disc:'',seen:{},lore:[],wx:'rain',wxT:1440+13*60,catDay:0}}
 let disc=new Uint8Array((W/4)*(H/4));
 function save(){try{S.disc=Array.from(disc).join('');localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));return true}}catch(e){}return false}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){S=Object.assign(fresh(),s);
+ const migrate=!Array.isArray(s.relics)||s.relics.length!==7||new Set(s.relics).size!==7||s.relics.some(i=>!Number.isInteger(i)||!KEEPSAKES[i]);
+ if(migrate)S.relics=rollKeepsakes();disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));if(migrate)save();return true}}catch(e){}return false}
 
 /* ---------- Персонажи ---------- */
 const NPC=[
@@ -415,6 +423,20 @@ NPC.forEach(n=>{
  const [x,y]=nearWalk(...n.at);n.x=(x+.5)*T;n.y=(y+.5)*T;
 });
 const npc=id=>NPC.find(n=>n.id===id);
+const sites={};
+for(const [id,meta] of Object.entries(STORY_PLACES))sites[id]={id,n:meta.sign,when:()=>true};
+for(const [id,landmark,dy] of [['isaak','isaak',-1],['hermitage','zimn',1]]){
+ const [x0,y0,x1,y1]=MAP.LMR[landmark],x=(x0+x1+1)/2,y=dy===1?y1+1:y0;
+ const [tx,ty]=nearWalk(Math.floor(x),Math.floor(y+dy*.5));
+ Object.assign(sites[id],{x:(tx+.5)*T,y:(ty+.5)*T,angle:dy===1?0:Math.PI,dx:0,dy,wall:[x,y],width:4.6});
+}
+for(const id of ['flat','marel','library','singer','editions']){
+ const n=sites[id];
+ locateStore(n,...(ADDRESSES[id]?.at||[101,107]),{W,H,g,BUILD,REACH,INS,T,street:[STREET,SQUARE,EMB,YARD],reserved:shopCells});
+ n.cells.forEach(i=>shopCells.add(i));
+}
+Object.assign(sites.roof,{x:sites.flat.x,y:sites.flat.y});
+const doors=[sites.marel,sites.isaak,sites.flat,sites.hermitage,sites.library,sites.singer,sites.editions];
 const POI=[...LM.map(l=>({id:l.id,n:l.n,f:l.f,x:(l.r[0]+l.r[2]+1)/2,y:(l.r[1]+l.r[3]+1)/2})),
  {id:'senat',n:'Сенатская площадь и Медный всадник',f:'Памятник Петру I работы Этьена Фальконе открыт в 1782 году. Постамент — Гром-камень. У Пушкина Всадник гонится за бедным Евгением всю ночь.',x:PT.senat[0],y:PT.senat[1]},
  {id:'sfinx',n:'Сфинксы',f:'Сфинксов привезли из египетских Фив и поставили на Университетской набережной в 1834 году. Им около трёх с половиной тысяч лет.',x:PT.sphinx[0],y:PT.sphinx[1]},
@@ -437,7 +459,7 @@ const RIDER={x:0,y:0,tx:0,ty:0,on:false,home:null,ff:null,ffT:0,cool:0};
 /* Прохожие */
 const FOLK=[];
 const PH=['Не подъезд, а парадная. Запомни.','Поребрик, молодой человек. Не бордюр — поребрик.','Опять дождь. А вчера был дождь. И завтра.','Мосты разведут — и до утра не попадёшь домой. Если у тебя есть дом.','Говорят, по ночам Всадник сходит с камня.','Я тоже когда-то пытался уехать. Давно. Не помню, откуда.','Шаверма у метро — лучшая в городе. Только не спрашивай, у какого метро.','Видели нос в мундире? Важный такой, на Невском.','Дворы-колодцы — это чтобы небо было поближе.','В полдень пушка бьёт. Город сверяет часы.','Ты здесь впервые? Здесь все не местные. Вначале.','Сфинксы задают вопросы. Отвечай честно — они знают.','Ночью у Калинкина моста шинели срывают. Одевайся теплее.','Кот на первой линии всё знает. Только не все его понимают.','Если долго идти по Невскому, выйдешь снова на Невский.'];
-function initFolk(){FOLK.length=0;let n=0;while(FOLK.length<94&&n<5000){n++;const near=n<130, x=near?78+Math.floor(Math.random()*46):2+Math.floor(Math.random()*(W-4)),y=near?92+Math.floor(Math.random()*23):2+Math.floor(Math.random()*(H-4));const t=g[I(x,y)];if(t===STREET||t===EMB||t===SQUARE||t===PARK){const PW=PTYPES.flatMap((p,i)=>Array(p.w).fill(i));const ty=PW[Math.floor(Math.random()*PW.length)];FOLK.push({x:(x+.5)*T,y:(y+.5)*T,tx:x,ty:y,dir:[1,0],sp:(ty===1?14:20)+Math.random()*14,type:ty,night:Math.random()<PTYPES[ty].night,ph:Math.floor(Math.random()*20),wait:0})}}}
+function initFolk(){FOLK.length=0;let n=0;while(FOLK.length<94&&n<5000){n++;const near=n<130, x=near?78+Math.floor(Math.random()*46):2+Math.floor(Math.random()*(W-4)),y=near?92+Math.floor(Math.random()*23):2+Math.floor(Math.random()*(H-4));const t=g[I(x,y)];if(!inRock(x,y)&&!pedestalCells.has(I(x,y))&&(t===STREET||t===EMB||t===SQUARE||t===PARK)){const PW=PTYPES.flatMap((p,i)=>Array(p.w).fill(i));const ty=PW[Math.floor(Math.random()*PW.length)];FOLK.push({x:(x+.5)*T,y:(y+.5)*T,tx:x,ty:y,dir:[1,0],sp:(ty===1?14:20)+Math.random()*14,type:ty,night:Math.random()<PTYPES[ty].night,ph:Math.floor(Math.random()*20),wait:0})}}}
 /* Монетки */
 let COINS=[];
 function spawnCoins(){COINS=COINS.filter(c=>!c.got);let n=0;while(COINS.length<26&&n<5000){n++;const x=2+Math.floor(Math.random()*(W-4)),y=2+Math.floor(Math.random()*(H-4));const t=g[I(x,y)];if(t===STREET||t===EMB||t===SQUARE||t===PARK)COINS.push({x:(x+.5)*T,y:(y+.5)*T})}}
@@ -466,12 +488,20 @@ function say(who,text,ch,extra){
 function closeDlg(){dlgOpen=false;streetSpeaker=null;$('#dlg').hidden=true;CHZ.on=false}
 function pick(i){const c=dlgC[i];if(!c)return;if(c.keep){c.f&&c.f();return}closeDlg();c.f&&c.f()}
 $('#dch').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
-function giveArt(k,line){S.arts[k]=1;chime();toast('Тайна найдена: '+ART[k].n);addLore('art-'+k,ART[k].n,ART[k].d);drawArts();
- if(S.f.opening){finishOpening();toast('Другие тайны и их расписание — в журнале (J).')}
+function relic(k){return KEEPSAKES[S.relics[AK.indexOf(k)]]}
+function giveArt(k){
+ if(has(k))return;
+ S.arts[k]=1;chime();
+ const [name,story,gift]=grantKeepsake(S,S.relics[AK.indexOf(k)]);
+ addLore('art-'+k,ART[k].n,ART[k].d);
+ addLore('gift-'+k,name,story+' · '+gift);
+ drawArts();
+ if(S.f.opening)finishOpening();
+ toast(ART[k].n+' + '+name+' · '+gift);
  save();
  const n=Object.keys(S.arts).length;const v={1:'Голос Города: «Хочешь со мной договориться. Ну-ну.»',3:'Голос Города: «Ты ходишь по моим снам. Осторожнее — в них легко остаться.»',5:'Голос Города: «Я помню всех, кто хотел уйти. Почти никто не ушёл.»',7:'Голос Города: «Семь. Приходи в полдень к пушке. Я буду слушать.»'}[n];if(v)setTimeout(()=>toast(v),1600)}
 function addLore(id,n,f){if(S.seen[id])return;S.seen[id]=1;S.lore.unshift({n,f})}
-function drawArts(){$('#arts').innerHTML=AK.map(k=>`<div class="${S.arts[k]?'on':''}" title="${S.arts[k]?ART[k].n:'?'}">${svg(ART[k].s)}</div>`).join('')}
+function drawArts(){$('#arts').innerHTML=AK.map(k=>`<div class="${S.arts[k]?'on':''}" title="${S.arts[k]?ART[k].n+' · '+relic(k)[0]:'?'}">${svg(ART[k].s)}</div>`).join('')}
 const H2=()=>S.t/60;
 const fmt=t=>{const h=Math.floor(t/60)%24,m=Math.floor(t%60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
 const WX={rain:'Дождь',fog:'Туман',clear:'Редкое солнце',snow:'Мокрый снег'};
@@ -511,7 +541,7 @@ function shop(id,name,txt){
    })
  ];
  say(name,txt+' <em>В кармане — '+S.coins+' коп.</em>',[
-  ...orders,{t:'Посидеть в тепле, переждать время',f:()=>waitMenu(name)},{t:'Уйти'}
+   ...chronicle.offer(id),...orders,{t:'Посидеть в тепле, переждать время',f:()=>waitMenu(name)},{t:'Уйти от прилавка'}
  ]);
 }
 const TALK={
@@ -584,14 +614,14 @@ addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
  if(!$('#pauseov').hidden){if(k==='escape')togglePause();return}
  if(!$('#mapov').hidden||!$('#jourov').hidden){
   if(k==='escape'){$('#mapov').hidden=true;$('#jourov').hidden=true;paused=false;return}
- if(subway){
-  if(k==='escape'){leaveMetro();return}
-  if(['KeyE','KeyF','Enter'].includes(e.code)){if(!e.repeat)actQ=true;e.preventDefault();return}
-  keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();return
- }
   if(k==='m'||k==='ь')toggleMap();
   if(k==='j'||k==='о')toggleJour();
   return;
+ }
+ if(subway&&!dlgOpen){
+  if(k==='escape'){leaveMetro();return}
+  if(['KeyE','KeyF','Enter'].includes(e.code)){if(!e.repeat)actQ=true;e.preventDefault();return}
+  keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();return
  }
  if(dlgOpen){if(k==='escape'){const i=dlgC.findIndex(c=>/^(Уйти|Не сегодня|Нет, пойду|Остаться наверху|Остаться на платформе|Дальше)/.test(c.t));if(i>=0)pick(i);else if(dlgC.length===1)pick(0);return}if(/^[1-9]$/.test(k)){pick(+k-1);e.preventDefault()}else if((k==='enter'||k==='e'||k==='у'||k===' ')){if(CHZ.on)pick(0);else if(dlgC.length===1)pick(0);e.preventDefault()}return}
  if(!$('#title').hidden||!$('#endov').hidden)return;
@@ -618,10 +648,10 @@ function canOpenJournalOrMap(){return !subway&&$('#title').hidden&&$('#pauseov')
 function toggleMap(){if(!canOpenJournalOrMap())return;const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=false;return}$('#jourov').hidden=true;o.hidden=false;paused=true;showPlaces();drawMap()}
 function showPlaces(){
  const places=$('#places');places.replaceChildren();
- for(const n of NPC.filter(n=>n.k==='shop')){
-  const s=SHOPS[n.id],button=document.createElement('button');
+ for(const n of [...doors,...NPC.filter(n=>n.k==='shop')]){
+  const s=SHOPS[n.id]||STORY_PLACES[n.id],button=document.createElement('button');
   button.type='button';
-  button.innerHTML='<strong>'+s.sign+'</strong><span>'+(n.when(S.t/60)?'Открыто':'Закрыто')+' · '+s.hours+'</span>';
+  button.innerHTML='<strong>'+s.sign+'</strong><span>'+(s.address||((n.when(S.t/60)?'Открыто':'Закрыто')+' · '+s.hours))+'</span>';
   button.onclick=()=>{
    S.wp={x:n.x,y:n.y,name:n.n};toggleMap();AUTO.on=false;
    toggleAuto();
@@ -634,6 +664,7 @@ function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.get
  x.font='14px Golos';x.textAlign='center';
  const mark=(px,py,cl,t)=>{x.fillStyle=cl;x.beginPath();x.arc(px/T*k,py/T*k,5,0,7);x.fill();if(t){x.fillStyle='#ece4cf';x.fillText(t,px/T*k,py/T*k-10)}};
  NPC.forEach(n=>{const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(' ')[0])});
+ doors.forEach(n=>mark(n.x,n.y,'#e8be76',n.id==='flat'?'№ 17':n.id==='isaak'?'Исаакий':'◆'));
  if(has('card')&&NOSE.on)mark(NOSE.x,NOSE.y,'#e3c98d','Нос');
  if(RIDER.on&&has('bird'))mark(RIDER.x,RIDER.y,'#c0392b','Всадник');
  METRO.forEach(m=>{if(S.seen[m.id]||has('card'))mark(m.x,m.y,'#c0392b','М')});if(goalNow)mark(goalNow.p[0],goalNow.p[1],'#ffcf4a','Цель');if(S.wp)mark(S.wp.x,S.wp.y,'#ffcf4a','Отметка');
@@ -652,7 +683,7 @@ function toggleJour(){if(!canOpenJournalOrMap())return;const o=$('#jourov');if(!
   }).join('')}
  ${S.track||S.wp?'<div class="row"><button type="button" class="btn" data-trk="">Вести к ближайшей</button></div>':''}
   ${S.f.opening?'<div class="row"><button type="button" class="btn" id="bSkipOpening">Закончить вступление</button></div>':''}
- ${n?`<h3>Найденные тайны</h3>${AK.filter(has).map(k=>`<div class="artl">${svg(ART[k].s)}<div><b>${ART[k].n}</b><br><span class="keys">${ART[k].d}</span></div></div>`).join('')}`:''}
+ ${n?`<h3>Тайны и артефакты</h3><p class="keys">В каждой новой игре выпадают семь разных артефактов из тридцати. Бонус действует при находке.</p>${AK.filter(has).map(k=>`<div class="artl">${svg(ART[k].s)}<div><b>${ART[k].n}</b><br><span class="keys">${ART[k].d}</span><br><b>◆ ${relic(k)[0]}</b> · ${GIFTS[relic(k)[2]]}<br><em>${relic(k)[1]}</em></div></div>`).join('')}`:''}
  <p class="keys">Копейки: ${S.coins} · Горячее с собой: ${S.items.pyshka} · Ключи от мостов: ${S.items.key} · Попыток уйти из города: ${S.attempts}</p>
  <details><summary>Рассудок, сырость и дыхание</summary><p class="keys">Под дождём и снегом одежда намокает. Сырость выше 85% снижает рассудок, а при нуле герой очнётся на Сенатской площади. В открытом кафе можно согреться и прийти в себя. Дыхание расходуется при беге и восстанавливается на шагу.</p></details>
  <h3>Записки о городе</h3>${S.lore.length?S.lore.map(l=>`<div class="lore"><b>${l.n}.</b> ${l.f}</div>`).join(''):'<p class="keys">Пока пусто. Гуляй — город сам расскажет о себе.</p>'}
@@ -713,6 +744,55 @@ let DPRMAX=2;
 const METRO=MAP.METRO.map(([n,x,y])=>{const[a,b]=nearWalk(Math.floor(x),Math.floor(y));return{n,id:'m_'+n,x:(a+.5)*T,y:(b+.5)*T}});
 const metroOpen=()=>{const h=H2();return h>=5.5||h<.5};
 let subway=null;
+const chronicle=createChronicle({state:()=>S,clock:waitUntil,say,remember:addLore,save,
+ go(id){
+  leaveMetro();enterShop(sites[id]);
+  if(id==='flat'){subway.x=2.53;subway.z=-3.35;subway.yaw=Math.PI}
+  shopPrompt(subway);
+ }
+});
+function enterShop(n){
+ if(subway||!n.when(H2()))return;
+ if(AUTO.on)toggleAuto();
+ if(document.pointerLockElement)document.exitPointerLock();
+ curBest=null;S.seen['shop_'+n.id]=1;
+ P.vx=P.vy=P.jy=P.jv=CAM.py_=CAM.pp_=0;
+ actQ=jumpQ=false;
+ for(const k in keys)keys[k]=false;
+ subway=buildShopInterior(THREE,n,SHOPS[n.id]||STORY_PLACES[n.id],H2());
+ $('#prompt').style.display='none';
+ $('#app').classList.add('underground');
+ $('#platform').hidden=false;
+ $('#stopName').textContent=n.n;
+ $('#lineNo').style.backgroundColor=(SHOPS[n.id]||STORY_PLACES[n.id]).color;
+ $('#lineNo').textContent='◆';
+ $('#railExit').disabled=false;
+ shopPrompt(subway);
+ tone(815,.12,'sine',.06);
+}
+function shopPrompt(room){
+ const dist=p=>Math.hypot(room.x-p.x,room.z-p.z);
+ const pt=room.spots.filter(p=>dist(p)<=p.r).sort((a,b)=>dist(a)-dist(b))[0];
+ const sit=room.seats&&Math.abs(room.x)>1.22&&room.z>.45;
+ const id=room.shop.id;
+ room.action=pt?.key||(sit?'sit':'');
+ const guide={isaak:S.f.candle?'Встань под куполом':'Найди подсвечники',flat:'Кухня слева · лестница справа',roof:'Фонари у парапета'};
+ $('#railAction').disabled=!room.action;
+ $('#railAction').textContent=room.action?(pt?.label||'Присесть')+' · E':guide[id]||(id==='marel'?'Гостевая книга у стойки':WITNESSES[id]?'Ищи подсказку слева':'Подойди к прилавку');
+ $('#railHint').textContent=(SHOPS[id]?.hours||('0'+Math.floor(H2())).slice(-2)+':'+('0'+Math.floor(S.t%60)).slice(-2)+(whiteHour(H2())?' · Белая ночь':''))+'   ·   '+(matchMedia('(pointer: coarse)').matches?'Двигайся джойстиком':'WASD — идти   ·   Q / R — осмотреться');
+}
+function indoorAction(){
+ if(!subway||dlgOpen||paused)return;
+ if(!subway.shop)return chooseStation();
+ if(subway.action==='exit')return subway.shop.id==='roof'?chronicle.act('down'):leaveMetro();
+ if(subway.action==='sit')return waitMenu(subway.shop.n);
+ if(subway.action!=='trade')return chronicle.act(subway.action);
+ if(subway.action==='trade'){
+  const n=subway.shop;
+  if(n.when(H2()))TALK[n.id]();
+  else say(n.n,'Касса закрыта. Можно выйти на улицу или подождать до открытия.',[{t:'Подождать',f:()=>waitMenu(n.n)},{t:'Уйти от прилавка'}]);
+ }
+}
 function metroMenu(st,arrival=false){
  if(!arrival&&!metroOpen())return say('Метро «'+st.n+'»','<em>Решётка опущена. Метро закрыто с половины первого ночи до половины шестого утра.</em>');
  if(AUTO.on)toggleAuto();
@@ -754,7 +834,7 @@ function chooseStation(){
    tone(513,.24,'sine',.051);
  }})),{t:'Остаться на платформе'},{t:'Выйти в город',f:leaveMetro}]);
 }
-$('#railAction').onclick=chooseStation;
+$('#railAction').onclick=indoorAction;
 $('#railExit').onclick=()=>{if(!dlgOpen)leaveMetro()};
 function subwayFrame(dt){
  const p=subway;
@@ -766,8 +846,9 @@ function subwayFrame(dt){
  const turn=dt*1.95*(key('KeyR')+key('ArrowRight')-key('KeyQ')-key('ArrowLeft'))-(CAM.py_||0);
  const pitch=(SET.view==='fp'?1:-1)*(CAM.pp_||0);
  CAM.py_=CAM.pp_=0;
- if(ready&&actQ)chooseStation();
+ if(ready&&actQ)indoorAction();
  actQ=jumpQ=false;
+ if(subway!==p)return;
  if(p.trip){
    p.trip.time+=dt;
    if(p.trip.time>=2.85||reduceMotion.matches){
@@ -781,11 +862,12 @@ function subwayFrame(dt){
      save();return;
    }
  }
- if(!p.trip&&(p.age>=4||reduceMotion.matches)&&!p.hintReady){
+ if(!p.shop&&!p.trip&&(p.age>=4||reduceMotion.matches)&&!p.hintReady){
    $('#railHint').textContent=matchMedia('(pointer: coarse)').matches?'Иди джойстиком и веди пальцем, чтобы осмотреться':'WASD · идти    Мышь или Q / R · осмотреться';
    p.hintReady=true;
  }
  p.animate(paused||dlgOpen?0:dt,ready?[dx*scale,dz*scale]:[0,0],ready?turn:0,ready?pitch:0,p.trip?.time,reduceMotion.matches);
+ if(p.shop){p.setTime(H2(),S.f);shopPrompt(p)}
  p.cam.aspect=VW/VH;p.cam.updateProjectionMatrix();
  oc.setTransform(DPR,0,0,DPR,0,0);oc.clearRect(0,0,VW,VH);
  p.draw(R3,appliedQuality);
@@ -834,9 +916,11 @@ function goals(){
   }else visit('ship','lamp','Вернуться к Фонарщику','17:00–1:00','Все фонари горят. Расскажи об этом Фонарщику.');
  }
  if(!L.length)visit('end','gun','Прийти к пушке Петропавловской крепости','11:30–12:30','Возьми все семь тайн и поговори с пушкарём.',h>=11.5&&h<12.5?'':'В другое время');
- return L;
+ return L.concat(chronicle.goals(S,sites,npc),witnessGoals(S,sites));
 }
 function curGoal(){if(S.wp)return{k:'wp',t:S.wp.name||'Отметка на карте',w:'',p:[S.wp.x,S.wp.y],ok:true};const L=goals();if(S.track){const g=L.find(x=>x.k===S.track);if(g)return g;S.track=null}
+ if(L[0]?.k==='end')return L[0];
+ if(L.some(g=>g.k==='marel'))return L.find(g=>g.k==='marel');
  if(S.f.opening){const first=L.find(g=>g.k==='feather');if(first)return first}
  let best=null,bs=1e18;for(const g of L){const d=Math.hypot(g.p[0]-S.px,g.p[1]-S.py)+(g.ok?0:400*T);if(d<bs){bs=d;best=g}}return best}
 /* мини-карта */
@@ -882,9 +966,25 @@ function updViewBtn(){const b=$('#bView');if(b)b.textContent=SET.view==='fp'?'1-
 /* маршрут до цели и автоходьба */
 const AUTO={on:false},ROUTE={path:null,i:0,t:0,key:''};
 const inRock=(X,Y)=>{const[hx,hy]=RIDER.home;const ex=(X-hx)/2.6,ey=(Y-hy)/1.8;return ex*ex+ey*ey<1};
-function findPath(gx,gy){const[sx,sy]=heroTile();[gx,gy]=nearWalk(gx,gy);const s0=I(sx,sy),e=I(gx,gy);if(!walk(s0))return null;
+// Cache the exact blocked lane centres and road segments near sculptures.
+const pedestalCells=new Set(),pedestalEdges=new Set();
+function markPedestal(x,z,w,d,h){
+ solids.add(x-w,z-d,x+w,z+d,h,0,true);
+ const radius=.37;
+ for(let a=Math.floor((x-w)/U)-1;a<=Math.ceil((x+w)/U)+1;a++)
+ for(let b=Math.floor((z-d)/U)-1;b<=Math.ceil((z+d)/U)+1;b++){
+   const i=I(a,b),u=(a+.5)*U,v=(b+.5)*U;
+   if(Math.abs(u-x)<w+radius&&Math.abs(v-z)<d+radius)pedestalCells.add(i);
+   for(const [dx,dy] of DIRS)if(Math.abs(u+dx*U/2-x)<w+radius+Math.abs(dx)*U/2&&Math.abs(v+dy*U/2-z)<d+radius+Math.abs(dy)*U/2)
+     pedestalEdges.add(i*(W*H)+I(a+dx,b+dy));
+ }
+}
+function findPath(gx,gy){const[sx,sy]=heroTile();[gx,gy]=nearWalk(gx,gy);const s0=I(sx,sy);let e=I(gx,gy);if(!walk(s0))return null;
+ const approach=pedestalCells.has(e);
  const prev=new Int32Array(W*H).fill(-1);const q=[s0];prev[s0]=s0;
- for(let h=0;h<q.length;h++){const i=q[h];if(i===e)break;const x=i%W,y=i/W|0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(prev[j]<0&&walk(j)&&g[j]!==EDGE&&!inRock(X,Y)){prev[j]=i;q.push(j)}}}
+ for(let h=0;h<q.length;h++){const i=q[h];if(i===e)break;const x=i%W,y=i/W|0;
+ if(approach&&Math.hypot(x-gx,y-gy)<1.5){e=i;break}
+ for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(prev[j]<0&&walk(j)&&g[j]!==EDGE&&!inRock(X,Y)&&!pedestalCells.has(j)&&(!pedestalEdges.has(i*(W*H)+j)||(i===s0&&clearLine(S.px,S.py,(X+.5)*T,(Y+.5)*T)))){prev[j]=i;q.push(j)}}}
  if(prev[e]<0)return null;const P=[];for(let i=e;i!==s0;i=prev[i])P.push(i);P.reverse();return P}
 function bodyFits(x,y,r=4){
  if(!freePt(x,y)||!freePt(x-r,y-r)||!freePt(x+r,y-r)||!freePt(x-r,y+r)||!freePt(x+r,y+r))return false;
@@ -925,8 +1025,16 @@ function slidePerson(x,y,dx,dy,r){
 function routeTick(dt){ROUTE.t-=dt;const g0=goalNow;if(!g0){ROUTE.path=null;return}const key=Math.floor(g0.p[0]/T)+','+Math.floor(g0.p[1]/T)+','+raised();
  if(ROUTE.t<=0||key!==ROUTE.key){ROUTE.t=.6;ROUTE.key=key;ROUTE.path=findPath(Math.floor(g0.p[0]/T),Math.floor(g0.p[1]/T));ROUTE.i=0;ROUTE.dirty=true}
  const P=ROUTE.path;if(!P)return;while(ROUTE.i<P.length-1){const c=P[ROUTE.i],next=P[ROUTE.i+1];if(Math.hypot((c%W+.5)*T-S.px,((c/W|0)+.5)*T-S.py)<T*.9&&clearLine(S.px,S.py,(next%W+.5)*T,((next/W|0)+.5)*T)){ROUTE.i++;ROUTE.dirty=true}else break}}
-function autoSteer(){const P=ROUTE.path,g0=goalNow;if(!g0)return null;if(Math.hypot(g0.p[0]-S.px,g0.p[1]-S.py)<1.5*T){toast('Пришли: '+g0.t+'.');return null}
- if(!P){toast(raised()?'Мосты разведены — туда сейчас не пройти.':'Туда не пройти.');return null}if(!P.length)return null;
+function autoSteer(){const P=ROUTE.path,g0=goalNow;if(!g0)return null;
+ const door=doors.some(n=>n.x===g0.p[0]&&n.y===g0.p[1]);
+ if(Math.hypot(g0.p[0]-S.px,g0.p[1]-S.py)<(door?.63:1.5)*T){toast('Пришли: '+g0.t+'.');return null}
+ if(!P){toast(raised()?'Мосты разведены — туда сейчас не пройти.':'Туда не пройти.');return null}
+ if(!P.length){
+   // The destination can be the approach cell next to a plinth. Finish
+   // crossing the cell instead of stopping as soon as we enter its corner.
+   const [tx,ty]=heroTile(),x=(tx+.5)*T,y=(ty+.5)*T,d=Math.hypot(x-S.px,y-S.py);
+   return d>1&&clearLine(S.px,S.py,x,y)?[(x-S.px)/d,(y-S.py)/d]:null;
+ }
  let tgt=P[ROUTE.i];for(let k=Math.min(P.length-1,ROUTE.i+6);k>ROUTE.i;k--){const c=P[k];if(clearLine(S.px,S.py,(c%W+.5)*T,((c/W|0)+.5)*T)){tgt=P[k];break}}
  if(!clearLine(S.px,S.py,(tgt%W+.5)*T,((tgt/W|0)+.5)*T)){
    const [x,y]=heroTile();tgt=I(x,y);
@@ -998,7 +1106,7 @@ function folkMove(p,dt){
   const choices=[];
   for(const dir of DIRS){
    const [dx,dy]=dir,x=p.tx+dx,y=p.ty+dy;
-   if(!walkXY(x,y)||g[I(x,y)]===EDGE||inRock(x,y))continue;
+   if(!walkXY(x,y)||g[I(x,y)]===EDGE||inRock(x,y)||pedestalCells.has(I(x,y)))continue;
    const cx=(x+.5)*T,cy=(y+.5)*T;
    for(const offset of [p.lane,0]){
     const gx=cx-dy*offset,gy=cy+dx*offset;
@@ -1053,7 +1161,7 @@ function update(dt){
  S.t+=dt*2*SET.ts;nagging(dt);if(S.t>=1440){S.t-=1440;S.day++;toast('День '+S.day+'. Город всё тот же.')}
  const hN=Math.floor(S.t/60);if(hN!==lastH){lastH=hN;hourEvents(hN)}
  const h=S.t/60;
- const tot=S.day*1440+S.t;if(S.wxT<1440)S.wxT+=S.day*1440;if(tot>=S.wxT){const r=Math.random();S.wx=r<.45?'rain':r<.7?'fog':r<.85?'snow':'clear';S.wxT=tot+180+Math.random()*120;toast({rain:'Начинается дождь.',fog:'С залива наползает туман.',clear:'Выглянуло солнце! Петербуржцы щурятся с недоверием.',snow:'Пошёл мокрый снег.'}[S.wx])}
+ const tot=S.day*1440+S.t;if(S.wxT<1440)S.wxT+=S.day*1440;if(tot>=S.wxT){const r=Math.random();S.wx=r<.45?'rain':r<.7?'fog':'clear';S.wxT=tot+180+Math.random()*120;toast({rain:'Начинается дождь.',fog:'С залива наползает туман.',clear:'Выглянуло солнце! Петербуржцы щурятся с недоверием.',snow:'Пошёл мокрый снег.'}[S.wx])}
  // движение
  let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
  let m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
@@ -1081,11 +1189,8 @@ function update(dt){
    [S.px,S.py]=slidePerson(S.px,S.py,dx/d*k,dy/d*k,4);
   }};
   for(const n of NPC){
-   if(n.k==='griffin'){
-    for(const side of [-1,1])for(const offset of [0,4])push(n.x+offset/K,n.y+side*1.23/K,7);
-    continue;
-   }
-   const rr=n.k==='sphinx'?20:R;
+   if(n.k==='griffin'||n.k==='sphinx')continue;
+   const rr=R;
    if(n.k!=='shop'&&n.k!=='bird'&&n.when(h)&&Math.abs(n.x-S.px)<rr&&Math.abs(n.y-S.py)<rr)push(n.x,n.y,rr);
   }}
  P.moving=Math.hypot(S.px-startX,S.py-startY)>dt*3;
@@ -1126,11 +1231,14 @@ function update(dt){
  NPC.forEach(n=>{
   if(n.k==='shop'&&!n.when(h)){
    cand.push({x:n.x,y:n.y,label:n.n+' · закрыто',f:()=>say('Часы работы',n.n+' · '+SHOPS[n.id].hours)});
+  }else if(n.k==='shop'){
+   cand.push({x:n.x,y:n.y,label:'Войти · '+n.n,f:()=>enterShop(n)});
   }else if(n.when(h))cand.push({x:n.x,y:n.y,label:n.n,f:()=>{
    if(AUTO.on)toggleAuto();
    TALK[n.id]();
   }});
  });
+ for(const n of doors)cand.push({x:n.x,y:n.y,r:2*T,label:'Войти · '+n.n,f:()=>enterShop(n)});
  if(S.f.lamp&&!has('ship'))NLAMP.forEach((l,i)=>{if(!S.lamps[i])cand.push({x:l.x,y:l.y,label:'зажечь фонарь',f:()=>{S.lamps[i]=1;tone(880,.3,'triangle',.06);toast(`Фонарь зажжён: ${S.lamps.filter(Boolean).length}/6`)}})});
  if(raised()&&S.items.key>0)BR.forEach(b=>{if(b.d&&!b.forced)cand.push({x:b.cx*T,y:b.cy*T,r:Math.max(b.tiles.length/2,4)*T/1.4,label:'свести '+b.n+' ключом',f:()=>{S.items.key--;b.forced=true;toast(b.n+' сведён до утра.')}})});
  METRO.forEach(st=>{
@@ -1595,17 +1703,18 @@ function buildActors(){
   switch(n.k){
   case'ghost':case'ghost2':case'officer':case'man':case'lamp':gr=makeHuman(n.id,LOOK[n.id]);gr.userData.human=1;break;
   case'griffin':gr=cityArt.bankBridge();break;
-  case'sphinx':{gr=new THREE.Group();const st=gm('#8f8574'),gs=gm('#a69c88'),ped=gm('#5d5852');mesh(BX(1.5,.7,3.4),ped,0,.35,0,gr);mesh(BX(1.6,.1,3.5),gm('#4d4944'),0,.72,0,gr);
-   const q=(geo,m,x,y,z,rx,sx,sy,sz)=>{const o=mesh(geo,m,x,y,z,gr);o.rotation.x=rx||0;if(sx)o.scale.set(sx,sy,sz);return o};
-   q(CY(.36,.42,1.9,12),st,0,1.12,.15,Math.PI/2,1,1,.85);q(SP(.43,12,9),st,0,1.12,-.85,0,1,.9,1);
-   [-1,1].forEach(k=>{q(BX(.2,.16,1.0),st,k*.26,.86,-1.25);q(BX(.22,.25,.5),st,k*.3,.92,.65)});
-   q(BX(.5,.62,.42),st,0,1.48,-1.0,-.15);q(BX(.4,.48,.36),gs,0,1.98,-1.08);q(CY(.24,.4,.62,4),gs,0,1.92,-1.0,0,1,1,.8).rotation.y=Math.PI/4;
-   q(BX(.06,.04,.06),gm('#6f6658'),0,1.92,-1.27);q(CY(.06,.02,.5,6),st,0,.92,.95,-1.6);scene.add(gr);break}
-  case'bird':gr=new THREE.Group();mesh(BX(.5,.6,.4),gm('#6c6a63'),0,.9,0,gr);mesh(SP(.2,10,8),gm('#c9964a',{emissive:0x221100}),0,1.35,0,gr).scale.set(1.3,1,1);mesh(SP(.12,8,6),gm('#c9964a'),.2,1.5,0,gr);{const ring=mesh(new THREE.TorusGeometry(.6,.03,6,24),new THREE.MeshBasicMaterial({color:0xd9a93c}),0,.1,0,gr);ring.rotation.x=Math.PI/2}scene.add(gr);break;
+  case'sphinx':gr=createSphinx(THREE);scene.add(gr);break;
+  case'bird':gr=createChizhik(THREE);scene.add(gr);break;
   case'cat':gr=new THREE.Group();mesh(SP(.3,10,8),gm('#6b6f74'),0,.3,0,gr).scale.set(1,.8,1.6);mesh(SP(.2,10,8),gm('#6b6f74'),0,.55,.45,gr);[-1,1].forEach(s=>mesh(CO(.07,.18,4),gm('#6b6f74'),s*.1,.75,.45,gr));mesh(CY(.04,.05,.6,5),gm('#6b6f74'),0,.5,-.6,gr).rotation.x=-.8;scene.add(gr);break;
   case'shop':gr=shops.facade(n);break;
   default:gr=makeHuman('street0',{});gr.userData.human=1}
   NPCM[n.id]=gr;gr.position.set(n.x*K,0,n.y*K);
+  const ax=n.x*K,az=n.y*K;
+  if(n.k==='sphinx')markPedestal(ax,az,.79,1.74,2.52);
+  if(n.k==='bird')markPedestal(ax,az,.34,.34,1.76);
+  if(n.k==='griffin')for(const side of [-1,1])for(const offset of [0,4]){
+    const x=ax+offset,z=az+side*1.23;markPedestal(x,z,.70,.626,2.94);
+  }
   if(n.k==='shop'){
    gr.position.x+=-1.49*n.dx+n.dy*n.shift;
    gr.position.z+=-1.49*n.dy-n.dx*n.shift;
@@ -1642,6 +1751,8 @@ function buildActors(){
   riderM.userData.legs=[[-.24,1.85],[.24,1.85],[-.24,.1],[.24,.1]].map(([lx,lz])=>{const pv=new THREE.Group();pv.position.set(lx,-.15,lz);body.add(pv);
    mesh(CY(.14,.09,.72,8),bz,0,-.36,0,pv);const kn=new THREE.Group();kn.position.y=-.72;pv.add(kn);mesh(CY(.07,.06,.62,8),bz,0,-.31,0,kn);mesh(CY(.085,.1,.12,8),bz,0,-.66,.02,kn);pv.userData.kn=kn;return pv})}
  scene.add(riderM);
+ for(const door of doors)storyDoor(THREE,scene,door,K,solids);
+ dressNevsky(THREE,scene,{W,H,g,BUILD,INS,shopCells,NEV,U});
  METRO.forEach(m=>{m.gr=metroEntrance(THREE,scene,m,{g,W,H,U,K,BUILD,REACH,shopCells,TILE:T,solids})});
  goalM=new THREE.Mesh(new THREE.OctahedronGeometry(.6,0),new THREE.MeshBasicMaterial({color:0xffcf4a,depthTest:false,transparent:true,opacity:.92}));goalM.renderOrder=20;scene.add(goalM);
  {const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(90*3),3));const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,214,90,1)');gr.addColorStop(.5,'rgba(255,200,70,.6)');gr.addColorStop(1,'rgba(255,200,70,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
@@ -1660,14 +1771,17 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  const bridge=NPCM.griffin.position;
  const px=front?bridge.x-2.36:S.px*K,pz=front?bridge.z-.35:S.py*K;
  // день и ночь
+ const white=clamp((Math.abs(h-12)-7)/3,0,1);
  let dark=h>=22||h<4.5?.85:h<8?.85-(h-4.5)/3.5*.77:h<17?.08:h<22?.08+(h-17)/5*.77:.85;
+ dark*=1-.54*white;
  const day={rain:'#b6b7ca',fog:'#c6c6d1',clear:'#bdd9ed',snow:'#c5cdd9'}[S.wx];
  const dusk=Math.max(0,1-Math.abs(h-19.3)/2.7);
  const dawn=Math.max(0,1-Math.abs(h-6)/1.9);
  bgC.set(day).lerp(tmpC.set('#101434'),dark);
  bgC.lerp(tmpC.set('#ffa683'),dusk*.78).lerp(tmpC.set('#efc3bc'),dawn*.55);
+ bgC.lerp(tmpC.set('#e8bcbe').lerp(new THREE.Color('#b3b6da'),clamp((Math.abs(h-12)-9)/3,0,1)),white*.81);
  scene.background.copy(bgC);scene.fog.color.copy(bgC);
- {const top=tmpC.copy(bgC).lerp(new THREE.Color(dark>.5?'#02040c':(S.wx==='clear'?'#4f7fa8':'#6b747c')),.7);const pa=skyM.geometry.attributes.position,ca=skyM.geometry.attributes.color;for(let i=0;i<pa.count;i++){const k=Math.pow(Math.max(0,pa.getY(i)/450),.55);ca.setXYZ(i,bgC.r+(top.r-bgC.r)*k,bgC.g+(top.g-bgC.g)*k,bgC.b+(top.b-bgC.b)*k)}ca.needsUpdate=true;skyM.position.copy(cam.position)}
+ {const top=tmpC.copy(bgC).lerp(new THREE.Color(white>.5?'#596aa2':dark>.5?'#02040c':(S.wx==='clear'?'#4f7fa8':'#6b747c')),.7);const pa=skyM.geometry.attributes.position,ca=skyM.geometry.attributes.color;for(let i=0;i<pa.count;i++){const k=Math.pow(Math.max(0,pa.getY(i)/450),.55);ca.setXYZ(i,bgC.r+(top.r-bgC.r)*k,bgC.g+(top.g-bgC.g)*k,bgC.b+(top.b-bgC.b)*k)}ca.needsUpdate=true;skyM.position.copy(cam.position)}
  const wet=S.wx==='rain'||S.wx==='snow';
  groundMat.specular.setScalar(wet?.042:.012);
  groundMat.shininess=wet?15:8;
@@ -1724,7 +1838,7 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
    m.userData.shopLight.color.setScalar(n.when(h)?1:.13);
    return;
   }
-  m.visible=!!n.when(h);if(m.userData.human&&m.visible){animHuman(m,dt,false);const dx=S.px-n.x,dz=S.py-n.y;if(dx*dx+dz*dz<(6*T)**2)m.rotation.y+=(Math.atan2(dx,dz)-m.rotation.y)*Math.min(1,dt*3)}if(m.userData.float)m.position.y=.3+Math.sin(t*2)*.15;if(n.k==='bird')m.children[1].rotation.y=t;if(n.k==='cat'){m.rotation.y=Math.sin(t*.3)*.6}});
+  m.visible=!!n.when(h);if(m.userData.human&&m.visible){animHuman(m,dt,false);const dx=S.px-n.x,dz=S.py-n.y;if(dx*dx+dz*dz<(6*T)**2)m.rotation.y+=(Math.atan2(dx,dz)-m.rotation.y)*Math.min(1,dt*3)}if(m.userData.float)m.position.y=.3+Math.sin(t*2)*.15;if(n.k==='cat'){m.rotation.y=Math.sin(t*.3)*.6}});
  noseM.visible=NOSE.on;if(NOSE.on){placeWalker(noseM,NOSE.x,NOSE.y,t,'nose');noseM.position.y+=Math.abs(Math.sin(t*12))*.12}
  {const[hx,hy]=RIDER.home;const act=RIDER.on;const x=act?RIDER.x*K:(hx+.5)*U,z=act?RIDER.y*K:(hy+.5)*U;if(act)placeWalker(riderM,RIDER.x,RIDER.y,t,'rider');else{riderM.position.set(x,1.25,z);riderM.rotation.y=Math.PI/2}
   if(act)riderM.position.y=Math.abs(Math.sin(t*8))*.25;{const bd=riderM.userData.body;bd.rotation.x+=((act?0:-.5)-bd.rotation.x)*Math.min(1,dt*3);riderM.userData.legs.forEach((l,i)=>{const ph=t*14+(i<2?0:Math.PI)+(i%2)*.5;l.rotation.x=act?Math.sin(ph)*.55:(i<2?-1.1:.5);l.userData.kn.rotation.x=act?Math.max(0,Math.cos(ph))*.9:(i<2?1.4:0)})}
@@ -1788,7 +1902,7 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  // HUD
  $('#clock').textContent=`День ${S.day} · ${fmt(S.t)}`;
  $('.watch').style.setProperty('--hour',h*30+'deg');
- const br=raised()?'мосты разведены':(h>=0.5&&h<1)?'скоро разведут мосты':'';$('#wx').textContent=WX[S.wx]+(br?' · '+br:'')+(RIDER.on?' · Всадник не спит':'');
+ const br=raised()?'мосты разведены':(h>=0.5&&h<1)?'скоро разведут мосты':'';$('#wx').textContent=WX[S.wx]+(whiteHour(h)?' · Белая ночь':'')+(br?' · '+br:'')+(RIDER.on?' · Всадник не спит':'');
  $('#mSan b').style.width=S.san+'%';$('#mDamp b').style.width=S.damp+'%';$('#mStam b').style.width=(has('feather')?100:S.stam)+'%';
  if(S.f.opening){
   $('#mSan').classList.toggle('attention',S.san<75);
@@ -1866,10 +1980,12 @@ function enterCity(){
  fade=1;
 }
 function startNew(id){
+ if(subway)leaveMetro();
  $('#pauseov').hidden=$('#endov').hidden=true;
  S=fresh(id);
+ S.px=sites.marel.x;S.py=sites.marel.y;
  S.f.opening=1;
- CAM.yaw=Math.PI/2;
+ CAM.yaw=sites.marel.angle;
  CAM.py_=0;
  P.vx=P.vy=P.jy=P.jv=0;
  disc=new Uint8Array((W/4)*(H/4));
@@ -1880,9 +1996,10 @@ function startNew(id){
  const controls=matchMedia('(pointer: coarse)').matches
   ?'Веди героя джойстиком. Заговорить можно кнопкой E.'
   :'WASD — идти. Зажми мышь и тяни, чтобы повернуться. E — говорить.';
- say('Сенатская площадь',
-  '<em>'+heroById(S.hero).story+'</em> Теперь все поезда идут только в Петербург. На обороте билета проступили слова «Семь тайн, и город тебя услышит. Начни с грифонов на Банковском мосту. Возьми копейку».<br><span class="keys">'+controls+'</span>',
-  [{t:'К Банковскому мосту'},{t:'Исследовать самостоятельно',f:finishOpening}]);
+ enterShop(sites.marel);
+ say('Marel Hotel · Невский, 102',
+  '<em>'+heroById(S.hero).story+'</em> У стойки отеля лежит гостевая книга. Из неё выпали четыре страницы. Подойди к стойке и нажми E или выйди в город через дверь за спиной. На улице M открывает карту, J — журнал.<br>Теперь все поезда идут только в Петербург. На обороте билета проступили слова «Семь тайн, и город тебя услышит. Начни с грифонов на Банковском мосту. Возьми копейку».<br><span class="keys">'+controls+'</span>',
+  [{t:'Осмотреть отель',f:finishOpening},{t:'Выйти к грифонам',f:leaveMetro}]);
 }
 const picker=$('#heroPicker'),heroForm=$('#heroForm');
 let previewDirty=true,studio;
