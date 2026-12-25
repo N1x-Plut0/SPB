@@ -10,6 +10,7 @@ function cityClearance(){
       if(!bins.has(id))bins.set(id,[]);
       bins.get(id).push(box);
     }
+    return box;
   }
   function facade(x,z,dx,dz,width,back,front,height,base=0){
     const a=x+dx*back,b=x+dx*front,c=z+dz*back,d=z+dz*front;
@@ -35,6 +36,7 @@ function cityClearance(){
       const boxes=bins.get(key(i,j));
       if(!boxes)continue;
       for(const b of boxes){
+        if(b.hidden)continue;
         const u=(b.x0-r-x)*ax,v=(b.x1+r-x)*ax;
         const p=(b.z0-r-z)*az,q=(b.z1+r-z)*az;
         const a=(b.base-r-y)*ay,c=(b.height+r-y)*ay;

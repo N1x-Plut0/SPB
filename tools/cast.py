@@ -281,7 +281,26 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
     rows=spline([(1.513,.007,.009,.099),(1.519,.034,.031,.086),(1.535,.06,.06,.065),(1.557,.087,.085,.042),(1.594,.106,.111,.025),(1.63,.125,.131,.013),(1.659,.135,.141,.004),(1.69,.137,.144,.002),(1.718,.14,.148,.004),(1.763,.141,.148,.002),(1.803,.12,.128,-.004),(1.84,.076,.089,-.008),(1.855,.004,.006,-.013)],6 if fine else 2 if street else 4)
     if street:
         # Resample before sculpting so the nose and eyelids survive export.
-        rows=spline(rows,3)
+        rows=spline(rows,4)
+        person=int(keyname[6:])
+        # Lid opening, outer canthus, brow height, mouth width, smile, lip fullness, freckles
+        aperture,tilt,brow,mouthWidth,expression,fullness,spots=[
+            (.81,-.0008,.001,.043,.002,.84,4),(.78,-.001,.002,.046,.008,.82,7),
+            (.95,.0035,.003,.046,.009,1.12,22),(.85,.001,-.002,.047,.006,.92,4),
+            (.94,.0028,.004,.045,.010,1.04,34),(.84,.002,-.002,.048,.004,.88,8),
+            (.75,-.0015,-.004,.043,-.001,.84,6),(.89,.002,.001,.048,.003,1.14,3),
+            (.92,.003,.002,.044,.005,1.06,9),(.85,.0005,.001,.045,.008,.93,6),
+            (1.01,.002,.001,.040,.009,.95,23)][person]
+        # Pigment follows the base complexion, including on darker skin.
+        def tint(base,target,amount):
+            return ''.join('%02x'%round(int(base[i:i+2],16)*(1-amount)+int(target[i:i+2],16)*amount) for i in (0,2,4))
+        dye(lip,tint(peach,'852f32',.68 if feminine else .53))
+        dye(liplight,tint(peach,'bb5151',.62 if feminine else .46))
+        dye(white,'e4d5c8')
+        dye(lid,tint(peach,'a24e40',.27))
+        dye(under,tint(peach,'b9614c',.12))
+        dye(ink,'21191a')
+        dye(freckle,tone(peach,.71))
         jaw,cheeks,nose=[
             (1.01,.98,1.12),(1.08,1.07,.95),(.94,.99,.89),(1.13,1.04,1.05),
             (.98,1.03,1.02),(1.10,1.01,1.07),(.98,1.04,1.08),(1.04,.98,.98),
@@ -303,8 +322,14 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
         cheek=.015*g(X,y,.073,1.636,.04,.03)+.007*g(X,y,.101,1.652,.03,.029)
         orbit=-.016*g(X,y,.052,1.678,.041,.021)+.007*g(X,y,.055,1.703,.049,.014)
         if street:
-            cheek*=.56 if aged or child else .76
-            orbit*=.86
+            cheek*=.64 if aged or child else .9
+            orbit*=.98
+            # Tear trough, fold from nose to mouth, chin and asymmetric dimples.
+            cheek-=g(X,y,.052,1.655,.033,.006)*(.0027 if aged else .0009)
+            cheek-=g(X,y,.030+.62*(1.608-y),1.591,.006,.023)*(.0038 if aged else .0011)
+            mouth-=g(X,y,mouthWidth,1.575+expression,.007,.007)*(.002+.001*sin(person))
+            chin+=g(x,y,0,1.54,.032,.017)*(.004 if not feminine else .001)
+            ala+=.002*g(X,y,.02,1.613,.008,.007)
         return bridge*(1.16 if aged else .78 if child else 1)+tip*(.7 if child else 1.18 if not feminine else .92)+ala+mouth+philtrum+chin+cheek*(1.33 if child or aged else .74)+orbit
     def front(x,y):
         for i in range(1,len(rows)):
@@ -319,9 +344,20 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
         col=mix(col,rgb('914939'),.62*g(abs(x),y,.056,1.696,.048,.016)*f)
         col=mix(col,rgb('a96354'),.36*g(abs(x),y,.056,1.66,.033,.01)*f+.28*g(abs(x),y,.017,1.609,.019,.006)*f)
         col=mix(col,rgb('b8674a'),.28*max(0,1-f))
+        if street:
+            X=abs(x)
+            blush=g(X,y,.075,1.636,.037,.026)+.5*g(x,y,0,1.62,.018,.019)
+            col=mix(col,rgb(tint(peach,'c04d35',.68)),.62*blush*f)
+            shadow=.18*g(X,y,.039+.55*(1.594-y),1.59,.006,.021)+.24*g(X,y,.054,1.655,.031,.006)
+            shadow+=.15*g(x,y,0,1.557,.028,.006)+.25*g(X,y,.015,1.606,.009,.004)
+            if aged:
+                shadow+=.15*g(X,y,.051,1.647,.026,.003)+.11*g(X,y,.087,1.672-.15*(X-.075),.016,.002)
+            if not feminine and not child:
+                col=mix(col,rgb('695251'),.18*g(X,y,.069,1.548,.071,.045)*f)
+            col=tuple(c*(1-f*shadow+.012*sin(641*x)*sin(793*y)) for c in col)
         shades.append(col)
         return (x,y,z+f*relief(x,y))
-    loft(face,rows,128 if fine else 96 if street else 74,sculpt)
+    loft(face,rows,128 if fine or street else 74,sculpt)
     finish()
     group('Head','02 | Eyes, smile and freckles')
     for s,l in sides:
@@ -334,7 +370,8 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
         group('Eyes','02 | Gaze '+l)
         def eye(u,v):
             x=s*(.05+.0252*u)
-            y=1.675+(.0016 if street else .003)*u+(.011 if v>0 else .0086)*v*(1-.27*u*u-.16*u)
+            y=1.675+(tilt if street else .003)*u+(.011 if v>0 else .0086)*v*(1-.27*u*u-.16*u)
+            if street:y=1.675+tilt*u+(y-1.675-tilt*u)*aperture*(1+s*.026*sin(person))
             return x,y,.136-.011*u-.004*u*u+.0056*(1-u*u-v*v)
         def eyeDisk(m,rad,off=0,dx=0,dy=0):
             rings=[]
@@ -350,14 +387,14 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             grid(m,rings,False,s==1)
         eyeDisk(white,1)
         gaze=-.043+(.052 if idx%2==0 else -.064)*s
-        if street:gaze=-.049+.018*sin(idx*1.73)*s
+        if street:gaze=-.045+.043*sin(idx*1.73)*s
         eyeDisk(olive,.427,.00056,gaze,.106)
         eyeDisk(iris,.373,.00105,gaze,.106)
         eyeDisk(jade,.306,.00146,gaze,.065)
-        eyeDisk(ink,.227,.0021,gaze,.115)
+        eyeDisk(ink,.201 if street else .227,.0021,gaze,.115)
         detail=random.Random(411)
-        for i in range(32 if fine else 0):
-            a=2*pi*i/59
+        for i in range(32 if fine else 16 if street else 0):
+            a=2*pi*i/(16 if street else 59)
             ray=[]
             for t in [.209,.286,detail.uniform(.31,.377)]:
                 x,y,z=eye(gaze+t*cos(a),.106+t*sin(a)*2.22)
@@ -392,7 +429,7 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             tube(lash if side==1 else rosewater,path,[.00025+(.0024 if side==1 else .00077)*sin(i*pi/34)**.65*(.61+.81*i/32) for i in range(33)],7,1)
             if side==1:
                 tube(crease,fold,[.00008+.00066*sin(i*pi/32) for i in range(33)],5,1)
-                for i in range(11 if fine else 0):
+                for i in range(11 if fine else 8 if street else 0):
                     a=1.11+i*.138
                     x,y,z=eye(-cos(a),sin(a))
                     d=.002+.005*i/14
@@ -410,10 +447,11 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
         def eyebrow(t):
             x=s*(.021+.068*t)
             y=1.704+(.009 if feminine else .005)*sin(pi*t)+(.009*(t-.8) if keyname=="germann" else .004*(.6-t) if aged else 0)-.004*t*t+(.003 if s<0 else 0)
+            if street:y+=brow+.0024*s*sin(person+1)*(1-t)+.0018*sin(5*t+person)
             return x,y,front(x,y)+.001
         tube(umber,[eyebrow(i/20) for i in range(21)],[.0003+.00485*(1-i/20)**.65*min(1,.61+i*.31) for i in range(21)],8,1,.54,(0,0,1))
-        for i in range(23 if fine else 0):
-            t=i/30;x,y,z=eyebrow(t)
+        for i in range(23 if fine else 10 if street else 0):
+            t=i/(12 if street else 30);x,y,z=eyebrow(t)
             w=.0044*(1-t)**.6
             tube(rust,[(x,y-w,z),(x+s*.004,y,z+.001),(x+s*(.004+.007*t),y+w,z+.0005)],[.00034,.0006,.00008],4,2)
         path=[]
@@ -421,26 +459,28 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             x=s*(.007+.011*j/9);y=1.606+.00165*sin(pi*j/9)
             path.append((x,y,front(x,y)+.00032))
         tube(umber,path,[.00014+.00165*sin(pi*i/9) for i in range(10)],6,2)
-        for i in range(23 if keyname in ("artem","lamp") else 4 if hero else 0):
+        for i in range(23 if keyname in ("artem","lamp") else 4 if hero else spots if street else 0):
             x=s*rng.uniform(.003,.106);y=rng.gauss(1.637,.0093)
             r=rng.uniform(.00046,.00154)
             rings=[]
-            for d in [.001,.62,1]:
+            for d in ([.001,1] if street else [.001,.62,1]):
                 ring=[]
                 for j in range(7):
                     a=j*2*pi/7;X=x+cos(a)*r*d;Y=y+sin(a)*r*d*.83
-                    ring.append((X,Y,front(X,Y)+.00021))
+                    ring.append((X,Y,front(X,Y)+(.00051 if street else .00021)))
                 rings.append(ring)
             grid(freckle if i%3==0 else flush,rings,False,True)
     def smile(u):
+        if street:return 1.575+expression*u*u+.0026*sin(person*2+1)*u+.00058*cos(2*pi*u)
         return 1.575+(.003 if aged else .011 if keyname=="artem" else -.003 if keyname=="germann" else .006)*u*u+(.002 if idx%2==0 else -.002)*u+.00052*cos(2*pi*u)
     for side in [1,-1]:
         patch=[]
         for j in range(41):
-            u=(j-20)/20;x=.044*u
+            u=(j-20)/20;x=(mouthWidth if street else .044)*u
             width=max(.0001,1-u*u)
             y=smile(u)
             h=(.007+.002*exp(-((abs(u)-.29)/.19)**2)-.001*exp(-(u/.14)**2)) if side>0 else .0095
+            if street:h*=fullness
             row=[]
             for k in range(7):
                 t=k/6
@@ -457,7 +497,7 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
                 polys.append(q if side==1 else q[::-1]);tags.append(lip if side==1 else liplight)
     path=[]
     for i in range(41):
-        u=i/20-1;x=.044*u;y=smile(u)
+        u=i/20-1;x=(mouthWidth if street else .044)*u;y=smile(u)
         path.append((x,y,front(x,y)+.00335*(1-u*u)+.00026))
     tube(umber,path,[.00045+.00084*sin(pi*i/40) for i in range(41)],6,1)
     finish()
@@ -953,9 +993,9 @@ for idx,spec in enumerate(cast[:4] if mode=='draft' else cast):
             if obj.name.startswith('02 | Gaze'):mod.ratio*=.7
             if street:
                 # Allocate triangles by feature, not by total character size.
-                if obj.name.startswith('01 |'):mod.ratio=.19
-                elif obj.name.startswith('02 | Gaze'):mod.ratio=.245
-                elif obj.name.startswith('02 |'):mod.ratio=.45
+                if obj.name.startswith('01 |'):mod.ratio=.30
+                elif obj.name.startswith('02 | Gaze'):mod.ratio=.49
+                elif obj.name.startswith('02 |'):mod.ratio=.62
                 elif obj.name.startswith('03 |'):mod.ratio=.29
                 elif obj.name.startswith('04 |'):mod.ratio=.56
                 elif obj.parent==joints['Body']:mod.ratio=.13
@@ -974,7 +1014,7 @@ if mode!='draft':
                     if obj.type=='MESH':
                         obj.modifiers['Web'].ratio=.047 if key=='FarHead' else .025
                 graph.update()
-            data=bytearray();indices=bytearray()
+            data=bytearray();indices=bytearray();regions=bytearray()
             for childobj in ob.children:
                 if childobj.type!='MESH':continue
                 mesh=childobj.evaluated_get(graph).data
@@ -982,14 +1022,24 @@ if mode!='draft':
                 attr=mesh.color_attributes.get('Blush')
                 offset=len(data)//12
                 cols=[None]*len(mesh.vertices)
+                animated=actor.startswith('street') and key in ('Eyes','Head')
+                if animated:
+                    labels={white:1,olive:2,iris:2,jade:2,moss:2,ink:2,glint:2,lash:3,lid:4,crease:5,under:6,rosewater:6}
+                    skin_region=7 if attr or childobj.name.startswith('02 | Expression') else 0
+                    ids=[labels.get(m.name.split('.')[0],0) if key=='Eyes' else skin_region for m in mesh.materials]
+                    marks=bytearray(len(mesh.vertices))
                 for tri in mesh.loop_triangles:
                     c=mesh.materials[tri.material_index].diffuse_color
-                    for i in tri.vertices:cols[i]=c
+                    for i in tri.vertices:
+                        cols[i]=c
+                        if animated:marks[i]=ids[tri.material_index]
                     indices.extend(struct.pack('<HHH',*[offset+i for i in tri.vertices]))
+                if animated:regions.extend(marks)
                 for v in mesh.vertices:
                     c=attr.data[v.index].color if attr else cols[v.index] or (0,0,0)
                     data.extend(struct.pack('<hhhbbbBBB',*[round(f*20000) for f in game(v.co)],*[round(f*127) for f in game(v.normal)],*[min(255,round(max(0,f)**(1/2.2)*255)) for f in c[:3]]))
             result[key]=[next((p for p,q in parts.items() if q==ob.parent),None),[round(f,6) for f in game(ob.location)],b64(data),b64(indices)]
+            if regions:result[key].append(b64(regions))
         print('Web',actor,sum(len(v[3])//8 for v in result.values()),flush=True)
         bundle[actor]=result
     if mode=='crowd':

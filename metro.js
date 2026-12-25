@@ -427,7 +427,12 @@ function buildPlatform(T,station){
       const u=person.userData;
       u.head.rotation.y=.245*Math.sin(.694*time+u.ph);
       u.torso.rotation.x=.021*Math.sin(1.336*time+u.ph);
-      u.eyes.scale.y=still?1:Math.min(1,.074+Math.abs((time+u.ph)%4.48-2)*10);
+      const x=view.x-person.position.x,z=view.z-person.position.z;
+      const delta=Math.atan2(x,z)-person.rotation.y;
+      const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
+      const glance=!still&&entrance===1&&x*x+z*z<5&&Math.abs(angle)<1.22;
+      if(glance)u.head.rotation.y+=angle*.35;
+      u.expression(time,dt,glance?angle||.001:0,false,still);
     }
     train.position.z=boarding>0?-Math.pow(Math.max(0,boarding-.74),2)*11:Math.pow(Math.max(0,1-time/6),2)*61;
     const gap=(still?1:Math.min(1,Math.max(0,(time-6)*1.2)))*Math.max(0,1-boarding*1.7);
@@ -471,6 +476,7 @@ function buildPlatform(T,station){
     const resources=new Set();
     for(const person of passengers){
       world.remove(person);
+      if(person.userData.expressionMaterial)resources.add(person.userData.expressionMaterial);
       person.traverse(o=>{if(o.material)resources.add(o.material)});
     }
     world.traverse(o=>{

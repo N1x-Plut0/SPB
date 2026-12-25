@@ -457,13 +457,13 @@ const chime=()=>{tone(660,.5,'triangle',.08);setTimeout(()=>tone(990,.7,'triangl
 /* ---------- Интерфейс ---------- */
 const toastEl=$('#toast');
 function toast(t){const d=document.createElement('div');d.textContent=t;toastEl.appendChild(d);setTimeout(()=>d.remove(),5000);while(toastEl.children.length>3)toastEl.firstChild.remove()}
-let dlgOpen=false,dlgC=[],paused=true;
+let dlgOpen=false,dlgC=[],paused=true,streetSpeaker=null;
 let shops;
 function say(who,text,ch,extra){
  $('#dlg').scrollTop=0;
  dlgOpen=true;$('#dlg').hidden=false;$('#dwho').textContent=who;$('#dtext').innerHTML=text;dlgC=ch&&ch.length?ch:[{t:'Дальше'}];
  $('#dch').innerHTML=dlgC.map((c,i)=>`<button type="button" data-i="${i}">${i+1}. ${c.t}</button>`).join('');$('#dextra').innerHTML='';if(extra)extra($('#dextra'))}
-function closeDlg(){dlgOpen=false;$('#dlg').hidden=true;CHZ.on=false}
+function closeDlg(){dlgOpen=false;streetSpeaker=null;$('#dlg').hidden=true;CHZ.on=false}
 function pick(i){const c=dlgC[i];if(!c)return;if(c.keep){c.f&&c.f();return}closeDlg();c.f&&c.f()}
 $('#dch').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
 function giveArt(k,line){S.arts[k]=1;chime();toast('Тайна найдена: '+ART[k].n);addLore('art-'+k,ART[k].n,ART[k].d);drawArts();
@@ -886,13 +886,51 @@ function findPath(gx,gy){const[sx,sy]=heroTile();[gx,gy]=nearWalk(gx,gy);const s
  const prev=new Int32Array(W*H).fill(-1);const q=[s0];prev[s0]=s0;
  for(let h=0;h<q.length;h++){const i=q[h];if(i===e)break;const x=i%W,y=i/W|0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;const j=I(X,Y);if(prev[j]<0&&walk(j)&&g[j]!==EDGE&&!inRock(X,Y)){prev[j]=i;q.push(j)}}}
  if(prev[e]<0)return null;const P=[];for(let i=e;i!==s0;i=prev[i])P.push(i);P.reverse();return P}
-const clearLine=(ax,ay,bx,by)=>{const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/4);for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;for(const[ox,oy]of[[-4,-4],[4,-4],[-4,4],[4,4]])if(!walkXY(Math.floor((x+ox)/T),Math.floor((y+oy)/T)))return false}return true};
+function bodyFits(x,y,r=4){
+ if(!freePt(x,y)||!freePt(x-r,y-r)||!freePt(x+r,y-r)||!freePt(x-r,y+r)||!freePt(x+r,y+r))return false;
+ if(!solids.fits(x*K,y*K,Math.min(.37,r*K)))return false;
+ const [hx,hy]=RIDER.home;
+ return ((x-(hx+.5)*T)/(3.675/K+r))**2+((y-(hy+.5)*T)/(2.205/K+r))**2>=1;
+}
+function clearLine(ax,ay,bx,by,r=4){
+ const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/1.5));
+ for(let j=1;j<=n;j++)if(!bodyFits(ax+(bx-ax)*j/n,ay+(by-ay)*j/n,r))return false;
+ return true;
+}
+// Repair an invalid save/spawn or a position on a lifting span. Prefer the
+// nearest valid point in the same lane before looking on an adjacent street.
+function recoverPosition(x,y,r){
+ if(bodyFits(x,y,r))return [x,y];
+ for(let radius=1;radius<=10;radius++)for(let j=0;j<16;j++){
+  const a=j*Math.PI/8,u=x+radius*Math.cos(a),v=y+radius*Math.sin(a);
+  if(bodyFits(u,v,r)&&walkXY(Math.floor(u/T),Math.floor(v/T)))return [u,v];
+ }
+ const tx=Math.floor(x/T),ty=Math.floor(y/T);
+ for(let d=0;d<Math.max(W,H);d++)for(let i=-d;i<=d;i++)for(let j=-d;j<=d;j++){
+  if(Math.max(Math.abs(i),Math.abs(j))!==d)continue;
+  const a=tx+i,b=ty+j,u=(a+.5)*T,v=(b+.5)*T;
+  if(walkXY(a,b)&&REACH[I(a,b)]&&bodyFits(u,v,r))return [u,v];
+ }
+ return [x,y];
+}
+// Sweep in small increments and slide along the unblocked axis.
+function slidePerson(x,y,dx,dy,r){
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/1.25));
+ for(let j=0;j<steps;j++){
+  if(dx&&bodyFits(x+dx/steps,y,r))x+=dx/steps;
+  if(dy&&bodyFits(x,y+dy/steps,r))y+=dy/steps;
+ }
+ return [x,y];
+}
 function routeTick(dt){ROUTE.t-=dt;const g0=goalNow;if(!g0){ROUTE.path=null;return}const key=Math.floor(g0.p[0]/T)+','+Math.floor(g0.p[1]/T)+','+raised();
  if(ROUTE.t<=0||key!==ROUTE.key){ROUTE.t=.6;ROUTE.key=key;ROUTE.path=findPath(Math.floor(g0.p[0]/T),Math.floor(g0.p[1]/T));ROUTE.i=0;ROUTE.dirty=true}
- const P=ROUTE.path;if(!P)return;while(ROUTE.i<P.length-1){const c=P[ROUTE.i];if(Math.hypot((c%W+.5)*T-S.px,((c/W|0)+.5)*T-S.py)<T*.9){ROUTE.i++;ROUTE.dirty=true}else break}}
+ const P=ROUTE.path;if(!P)return;while(ROUTE.i<P.length-1){const c=P[ROUTE.i],next=P[ROUTE.i+1];if(Math.hypot((c%W+.5)*T-S.px,((c/W|0)+.5)*T-S.py)<T*.9&&clearLine(S.px,S.py,(next%W+.5)*T,((next/W|0)+.5)*T)){ROUTE.i++;ROUTE.dirty=true}else break}}
 function autoSteer(){const P=ROUTE.path,g0=goalNow;if(!g0)return null;if(Math.hypot(g0.p[0]-S.px,g0.p[1]-S.py)<1.5*T){toast('Пришли: '+g0.t+'.');return null}
  if(!P){toast(raised()?'Мосты разведены — туда сейчас не пройти.':'Туда не пройти.');return null}if(!P.length)return null;
  let tgt=P[ROUTE.i];for(let k=Math.min(P.length-1,ROUTE.i+6);k>ROUTE.i;k--){const c=P[k];if(clearLine(S.px,S.py,(c%W+.5)*T,((c/W|0)+.5)*T)){tgt=P[k];break}}
+ if(!clearLine(S.px,S.py,(tgt%W+.5)*T,((tgt/W|0)+.5)*T)){
+   const [x,y]=heroTile();tgt=I(x,y);
+ }
  const dx=(tgt%W+.5)*T-S.px,dy=((tgt/W|0)+.5)*T-S.py,d=Math.hypot(dx,dy)||1;return[dx/d,dy/d]}
 function toggleAuto(){if(!S||paused||dlgOpen)return;AUTO.on=!AUTO.on;if(AUTO.on){goalNow=curGoal();ROUTE.t=0;if(!goalNow){AUTO.on=false;toast('Сейчас идти некуда.')}else toast('Идём: '+goalNow.t+'. Любая клавиша движения — остановиться.')}updAutoBtn()}
 function updAutoBtn(){const b=$('#bAuto');if(b){b.classList.toggle('on',AUTO.on);b.textContent=AUTO.on?'Стоп · G':'Идти к цели · G'}const t=$('#tAuto');if(t)t.style.background=AUTO.on?'rgba(217,169,60,.5)':''}
@@ -939,31 +977,69 @@ function moveEnt(e,sp,dt,pickNext){const cx=(e.tx+.5)*T,cy=(e.ty+.5)*T;const dx=
  if(d<=s){e.x=cx;e.y=cy;const n=pickNext(e);if(n){e.tx=n[0];e.ty=n[1]}}else{e.x+=dx/d*s;e.y+=dy/d*s}}
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 // прохожие идут плавно: своя полоса на тротуаре, поворот дугой, мягкий разгон и остановка
-function folkMove(p,dt){if(p.hd==null){p.ox=(Math.random()-.5)*.5*T;p.oy=(Math.random()-.5)*.5*T;p.hd=Math.random()*6.28;p.v=0}
- if(!freePt(p.x,p.y)){
-   [p.tx,p.ty]=nearWalk(Math.floor(p.x/T),Math.floor(p.y/T));
-   p.x=(p.tx+.5)*T;p.y=(p.ty+.5)*T;p.v=0;
+function folkMove(p,dt){
+ const r=3.15;
+ if(p.hd==null){p.hd=Math.random()*Math.PI*2;p.v=0;p.lane=(Math.random()-.5)*4.6}
+ const reset=()=>{
+  p.tx=Math.floor(p.x/T);p.ty=Math.floor(p.y/T);
+  p.gx=(p.tx+.5)*T;p.gy=(p.ty+.5)*T;p.stall=0;
+ };
+ if(!bodyFits(p.x,p.y,r)){
+  [p.x,p.y]=recoverPosition(p.x,p.y,r);reset();
  }
- let gx=(p.tx+.5)*T+p.ox,gy=(p.ty+.5)*T+p.oy;if(Math.hypot(gx-p.x,gy-p.y)<.4*T){const n=wander(p);if(n){p.tx=n[0];p.ty=n[1];gx=(p.tx+.5)*T+p.ox;gy=(p.ty+.5)*T+p.oy}}
- let d=Math.atan2(gy-p.y,gx-p.x)-p.hd;d=Math.atan2(Math.sin(d),Math.cos(d));const tr=3.2*dt;p.hd+=clamp(d,-tr,tr);
- const want=p.wait>0?0:p.sp*Math.max(.35,Math.cos(Math.min(Math.abs(d),1.5)));p.v+=(want-p.v)*Math.min(1,dt*3);
- const space=(x,y)=>solids.fits(x*K,y*K,.32)&&freePt(x-2.6,y-2.6)&&freePt(x+2.6,y-2.6)&&freePt(x-2.6,y+2.6)&&freePt(x+2.6,y+2.6);
- const nx=p.x+Math.cos(p.hd)*p.v*dt,ny=p.y+Math.sin(p.hd)*p.v*dt;
- if(space(nx,p.y))p.x=nx;
- if(space(p.x,ny))p.y=ny;
- if(!space(nx,ny)){
-   // Return to the last walkable lane instead of cutting a corner.
-   const x=Math.floor(p.x/T),y=Math.floor(p.y/T);
-   if(walkXY(x,y)){p.tx=x;p.ty=y;p.ox=p.oy=0}
-   p.hd=Math.atan2((p.ty+.5)*T-p.y,(p.tx+.5)*T-p.x);
+ if(p.gx==null)reset();
+ const ax=p.x-S.px,ay=p.y-S.py,range=Math.hypot(ax,ay);
+ if(range>2*T)p.greeted=false;
+ if(range<1.45*T&&!p.greeted&&clearLine(p.x,p.y,S.px,S.py,2)){
+  p.greeted=true;p.wait=.7+Math.random()*.72;
  }
- const ax=p.x-S.px,az=p.y-S.py,dist=Math.hypot(ax,az);
- if(dist<5.6){
-   const yaw=Math.atan2(az,ax);
-   for(const offset of [0,.65,-.65,1.4,-1.4,Math.PI]){
-     const x=S.px+5.61*Math.cos(yaw+offset),y=S.py+5.61*Math.sin(yaw+offset);
-     if(space(x,y)){p.x=x;p.y=y;break}
+ p.wait=Math.max(0,p.wait-dt);
+ if(Math.hypot(p.gx-p.x,p.gy-p.y)<1.6||!bodyFits(p.gx,p.gy,r)){
+  const choices=[];
+  for(const dir of DIRS){
+   const [dx,dy]=dir,x=p.tx+dx,y=p.ty+dy;
+   if(!walkXY(x,y)||g[I(x,y)]===EDGE||inRock(x,y))continue;
+   const cx=(x+.5)*T,cy=(y+.5)*T;
+   for(const offset of [p.lane,0]){
+    const gx=cx-dy*offset,gy=cy+dx*offset;
+    if(!clearLine(p.x,p.y,gx,gy,r))continue;
+    const dot=dx*p.dir[0]+dy*p.dir[1];
+    const score=Math.random()+(dot>0?.67:dot<0?-1:0);
+    choices.push({dir,x,y,gx,gy,score});break;
    }
+  }
+  if(choices.length){
+   const best=choices.reduce((a,b)=>a.score>b.score?a:b);
+   p.tx=best.x;p.ty=best.y;p.dir=best.dir;p.gx=best.gx;p.gy=best.gy;
+  }else reset();
+ }
+ const dx=p.gx-p.x,dy=p.gy-p.y,d=Math.hypot(dx,dy),heading=Math.atan2(dy,dx);
+ const turn=Math.atan2(Math.sin(heading-p.hd),Math.cos(heading-p.hd));
+ p.hd+=clamp(turn,-dt*6,dt*6);
+ const speed=p.wait>0?0:p.sp*Math.max(.2,Math.cos(turn));
+ p.speed=(p.speed||0)+(speed-(p.speed||0))*Math.min(1,dt*8);
+ const step=Math.min(d,p.speed*dt),x0=p.x,y0=p.y;
+ if(step>.001)[p.x,p.y]=slidePerson(p.x,p.y,dx*step/d,dy*step/d,r);
+ // Yield sideways when the player steps into the lane. Keep the new
+ // destination on this side of the wall even in a narrow passage.
+ if(range<6.2){
+  const angle=Math.atan2(ay,ax);
+  for(const offset of [0,.55,-.55,1.25,-1.25,Math.PI]){
+   const x=S.px+6.25*Math.cos(angle+offset),y=S.py+6.25*Math.sin(angle+offset);
+   if(clearLine(p.x,p.y,x,y,r)){p.x=x;p.y=y;break}
+  }
+  if(!clearLine(p.x,p.y,p.gx,p.gy,r))reset();
+ }
+ p.v=Math.hypot(p.x-x0,p.y-y0)/Math.max(.001,dt);
+ p.stall=!p.wait&&p.v<.5?(p.stall||0)+dt:0;
+ if(p.stall>.48){
+  reset();p.dir=[-p.dir[0],-p.dir[1]];
+  if(!clearLine(p.x,p.y,p.gx,p.gy,r)){
+   for(const [dx,dy] of DIRS){
+    const gx=p.gx+dx*T,gy=p.gy+dy*T;
+    if(clearLine(p.x,p.y,gx,gy,r)){p.gx=gx;p.gy=gy;p.tx+=dx;p.ty+=dy;break}
+   }
+  }
  }
 }
 function wander(e){const opts=DIRS.filter(([dx,dy])=>{const X=e.tx+dx,Y=e.ty+dy;return walkXY(X,Y)&&g[I(X,Y)]!==EDGE});if(!opts.length)return null;let d=opts.find(o=>o[0]===e.dir[0]&&o[1]===e.dir[1]);if(!d||Math.random()<.12)d=opts[Math.floor(Math.random()*opts.length)];e.dir=d;return[e.tx+d[0],e.ty+d[1]]}
@@ -989,16 +1065,21 @@ function update(dt){
  const shK=keys.ShiftLeft||keys.ShiftRight||tRun.on;const runK=(SET.run?!shK:shK)&&m>.1&&(S.stam>2||has('feather'));
  const sp=runK?112:64;if(runK&&!has('feather'))S.stam=Math.max(0,S.stam-dt*11);else S.stam=Math.min(100,S.stam+dt*(m>.1?14:22));
  P.moving=m>.1;P.run=runK;if(m>.1)P.face=Math.atan2(my,mx);P.anim+=dt*(runK?14:9)*(m>.1?1:0);
- const r=4,tryMove=(nx,ny)=>{if(!solids.fits(nx*K,ny*K,.36)&&solids.fits(S.px*K,S.py*K,.36))return false;
- for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(!freePt(nx+ox,ny+oy))return false;{const[hx,hy]=RIDER.home;const ex=(nx-(hx+.5)*T)/(3.5*T/U*1.05+r),ey=(ny-(hy+.5)*T)/(2.1*T/U*1.05+r);if(ex*ex+ey*ey<1)return false}return true};
- {const kk=Math.min(1,dt*(m>.1?6:7));P.vx+=(mx*sp-P.vx)*kk;P.vy+=(my*sp-P.vy)*kk}
+ if(!bodyFits(S.px,S.py)){
+  [S.px,S.py]=recoverPosition(S.px,S.py,4);
+  P.vx=P.vy=0;camSnap=true;ROUTE.t=0;
+ }
+ const startX=S.px,startY=S.py;
+ {const kk=Math.min(1,dt*(AUTO.on?22:m>.1?8:10));P.vx+=(mx*sp-P.vx)*kk;P.vy+=(my*sp-P.vy)*kk}
  if(jumpQ&&P.jy<=0){P.jv=5.6;tone(220,.08,'sine',.03)}jumpQ=false;if(P.jy>0||P.jv>0){P.jv-=17*dt;P.jy=Math.max(0,P.jy+P.jv*dt);if(P.jy<=0){P.jv=0;tone(90,.06,'square',.03)}}
- const nx=S.px+P.vx*dt,ny=S.py+P.vy*dt;mx=P.vx/sp||0;my=P.vy/sp||0;const okX=tryMove(nx,S.py);if(okX)S.px=nx;const okY=tryMove(S.px,ny);if(okY)S.py=ny;
- {const st=sp*dt*.8,ccx=(Math.floor(S.px/T)+.5)*T,ccy=(Math.floor(S.py/T)+.5)*T;// скольжение у углов: подтягивает к середине прохода
-  if(!okX&&Math.abs(mx)>.2){const ny2=S.py+clamp(ccy-S.py,-st,st);if(tryMove(S.px,ny2))S.py=ny2}
-  if(!okY&&Math.abs(my)>.2){const nx2=S.px+clamp(ccx-S.px,-st,st);if(tryMove(nx2,S.py))S.px=nx2}}
- {const R=9;const push=(x,y,rr)=>{rr=rr||R;const dx=S.px-x,dy=S.py-y,d=Math.hypot(dx,dy);if(d<rr&&d>.01){const k=(rr-d);const nx2=S.px+dx/d*k,ny2=S.py+dy/d*k;if(tryMove(nx2,ny2)){S.px=nx2;S.py=ny2}}};
-  const nightP=h>=22||h<5;for(const p of FOLK){if(nightP&&!p.night)continue;if(Math.abs(p.x-S.px)<R&&Math.abs(p.y-S.py)<R)push(p.x,p.y)}
+ [S.px,S.py]=slidePerson(S.px,S.py,P.vx*dt,P.vy*dt,4);
+ if(S.px===startX)P.vx=0;
+ if(S.py===startY)P.vy=0;
+ // A pedestrian yields to the player. Never push the player back into a wall.
+ {const R=6;const push=(x,y,rr)=>{rr=rr||R;const dx=S.px-x,dy=S.py-y,d=Math.hypot(dx,dy);if(d<rr&&d>.01){
+   const k=rr-d;
+   [S.px,S.py]=slidePerson(S.px,S.py,dx/d*k,dy/d*k,4);
+  }};
   for(const n of NPC){
    if(n.k==='griffin'){
     for(const side of [-1,1])for(const offset of [0,4])push(n.x+offset/K,n.y+side*1.23/K,7);
@@ -1007,6 +1088,7 @@ function update(dt){
    const rr=n.k==='sphinx'?20:R;
    if(n.k!=='shop'&&n.k!=='bird'&&n.when(h)&&Math.abs(n.x-S.px)<rr&&Math.abs(n.y-S.py)<rr)push(n.x,n.y,rr);
   }}
+ P.moving=Math.hypot(S.px-startX,S.py-startY)>dt*3;
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
  for(let dy=-3;dy<=3;dy++)for(let dx=-4;dx<=4;dx++){const X=Math.floor(tx/4)+dx,Y=Math.floor(ty/4)+dy;if(X>=0&&Y>=0&&X<W/4&&Y<H/4)disc[Y*(W/4)+X]=1}
@@ -1038,7 +1120,7 @@ function update(dt){
   if(rd<.8&&RIDER.cool<=0){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
    else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
  // прохожие
- for(const p of FOLK){if(night&&!p.night)continue;if(Math.hypot(p.x-S.px,p.y-S.py)<1.7*T)p.wait=1.2;if(p.wait>0)p.wait-=dt;folkMove(p,dt)}
+ for(const p of FOLK){if(night&&!p.night)continue;folkMove(p,dt)}
  // взаимодействие
  let best=null,bd=1.9*T;const cand=[];
  NPC.forEach(n=>{
@@ -1055,7 +1137,7 @@ function update(dt){
   const [x,y]=st.door||[st.x,st.y];
   for(const [a,b] of [[x,y],[st.x,st.y]])cand.push({x:a,y:b,label:'метро «'+st.n+'»',f:()=>metroMenu(st)});
  });
- if(!cand.some(c=>Math.hypot(c.x-S.px,c.y-S.py)<(c.r||bd)))for(const p of FOLK){if(night&&!p.night)continue;const ty=PTYPES[p.type];cand.push({x:p.x,y:p.y,label:'заговорить: '+ty.n.toLowerCase(),f:()=>{say(ty.n,ty.ph[p.ph%ty.ph.length])}})}
+ if(!cand.some(c=>Math.hypot(c.x-S.px,c.y-S.py)<(c.r||bd)))for(const p of FOLK){if(night&&!p.night)continue;const ty=PTYPES[p.type];cand.push({x:p.x,y:p.y,label:'заговорить: '+ty.n.toLowerCase(),f:()=>{streetSpeaker=p;say(ty.n,ty.ph[p.ph%ty.ph.length])}})}
  for(const c of cand){const d=Math.hypot(c.x-S.px,c.y-S.py);if(d<(c.r||bd)&&(!best||d<best.d)){best={...c,d}}}
  curBest=best||null;const pr=$('#prompt');if(best){pr.style.display='block';pr.textContent='E — '+best.label}else pr.style.display='none';
  if(actQ&&best){best.f()}actQ=false;
@@ -1231,7 +1313,15 @@ function buildWorld(groundCanvas){
   tiles.forEach((i,k)=>{const x=i%W,y=i/W|0,o=i*4;m.makeScale(1-INS[o]-INS[o+1],1,1-INS[o+2]-INS[o+3]);m.setPosition((x+.5+(INS[o]-INS[o+1])/2)*U,bH[k]+.02,(y+.5+(INS[o+2]-INS[o+3])/2)*U);roofIm.setMatrixAt(k,m);c.set(RP[Math.floor(hash(col[i]*13+1,(x>>3)+(y>>3)*7)*RP.length)]);roofIm.setColorAt(k,c)});scene.add(roofIm)}
  // гранитный парапет
  // деревья
- {const L=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(g[I(x,y)]!==PARK)continue;const h=hash(x+3,y+9);if(h<.5)L.push([(x+.25+h)*U,(y+.25+hash(y,x)*.5)*U,.8+hash(x,y+1)*.6])}
+ {const L=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   if(g[I(x,y)]!==PARK)continue;
+   const h=hash(x+3,y+9);
+   if(h<.5){
+    const u=(x+(h<.25?.18:.82))*U,v=(y+(hash(y,x)<.5?.18:.82))*U;
+    solids.add(u-.15,v-.15,u+.15,v+.15,2.25,0,true);
+    L.push([u,v,.8+hash(x,y+1)*.6]);
+   }
+  }
   const crown=new THREE.IcosahedronGeometry(.82,1);
   const vertices=crown.attributes.position;
   for(let i=0;i<vertices.count;i++){
@@ -1254,6 +1344,16 @@ function buildWorld(groundCanvas){
   });
   cr.castShadow=tr.castShadow=true;scene.add(cr,tr)}
  // фонари
+ // Keep a continuous central lane through parks, bridges and narrow streets.
+ function lampPost(x,y,r,questLamp){
+  const a=Math.floor(x/T),b=Math.floor(y/T);
+  const u=(a+(x/T-a<.5?.16:.84))*U,v=(b+(y/T-b<.5?.16:.84))*U;
+  const collider=solids.add(u-r,v-r,u+r,v+r,3.28,0,!questLamp);
+  if(questLamp){collider.hidden=true;questLamp.collider=collider}
+  return [u/K,v/K];
+ }
+ for(const lamp of [...LAMPS,...NEVLAMPS])[lamp[0],lamp[1]]=lampPost(lamp[0],lamp[1],.18);
+ for(const lamp of NLAMP)[lamp.x,lamp.y]=lampPost(lamp.x,lamp.y,.08,lamp);
  {const pole=new THREE.LatheGeometry([
    [.19,0],[.19,.075],[.148,.114],[.123,.51],[.141,.55],[.141,.603],
    [.077,.67],[.045,2.54],[.078,2.58],[.078,2.65],[.053,2.67],
@@ -1394,7 +1494,7 @@ function animHuman(m,dt,moving,rate=7){
   const phase=(time+u.ph*.23)%8.6;
   const blink=Math.min(Math.abs(phase-3.1),Math.abs(phase-8.17));
   u.sway(s);
-  u.eyes.scale.y=.045+.955*Math.min(1,blink/.105);
+  if(!u.expressionMaterial)u.eyes.scale.y=.045+.955*Math.min(1,blink/.105);
   u.head.rotation.z=.043*Math.sin(time*.86)*(1-stride);
   u.head.rotation.x-=.048;
  }
@@ -1601,7 +1701,24 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  // актёры
  const night=h>=22||h<5,umb=S.wx==='rain'||S.wx==='snow';
  const far2=(appliedQuality==='low'?45:appliedQuality==='mid'?60:80)**2;
- FOLK.forEach((p,k)=>{const m=FOLKM[k];const dx=p.x*K-px,dz=p.y*K-pz;m.visible=!(night&&!p.night)&&dx*dx+dz*dz<far2;if(m.visible){m.position.set(p.x*K,0,p.y*K);const mv=(p.v||0)>3;const ta=p.wait>0?Math.atan2(S.px-p.x,S.py-p.y):Math.atan2(Math.cos(p.hd||0),Math.sin(p.hd||0));{let d=ta-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*(p.wait>0?4:7))}m.userData.umb.visible=umb&&m.userData.canUmb;animHuman(m,dt,mv,Math.max(p.v||0,p.sp*.5)*K*3.6)}});
+ FOLK.forEach((p,k)=>{
+  const m=FOLKM[k],u=m.userData,dx=p.x*K-px,dz=p.y*K-pz;
+  m.visible=!(night&&!p.night)&&dx*dx+dz*dz<far2;
+  if(!m.visible)return;
+  m.position.set(p.x*K,0,p.y*K);
+  const talking=dlgOpen&&streetSpeaker===p,turn=talking||p.wait>0;
+  const ta=turn?Math.atan2(-dx,-dz):Math.PI/2-(p.hd||0);
+  const delta=ta-m.rotation.y;
+  const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
+  m.rotation.y+=angle*Math.min(1,dt*(turn?4:7));
+  u.umb.visible=umb&&u.canUmb;
+  animHuman(m,dt,!dlgOpen&&!paused&&(p.v||0)>3,Math.max(p.v||0,p.sp*.5)*K*3.6);
+  if(turn){
+    u.head.rotation.y=clamp(angle*.35,-.52,.52);
+    if(talking&&!reduceMotion.matches)u.head.rotation.x+=.037*Math.sin(4.6*t+u.ph);
+  }
+  u.expression(t,dt,turn?angle||.001:0,talking,reduceMotion.matches);
+ });
  NPC.forEach(n=>{const m=NPCM[n.id];if(n.k==='shop'){
    m.visible=Math.hypot(n.x*K-px,n.y*K-pz)<85;
    m.userData.shopLight.color.setScalar(n.when(h)?1:.13);
@@ -1616,7 +1733,11 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  playerM.position.set(px,P.jy,pz);if(P.moving){const ta=Math.atan2(Math.cos(P.face),Math.sin(P.face));let d=ta-playerM.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));playerM.rotation.y+=d*Math.min(1,dt*8)}playerM.userData.umb.visible=umb;animHuman(playerM,dt,P.moving&&P.jy<=0,Math.hypot(P.vx,P.vy)*K*(P.run?2.9:3.6));if(P.jy>0){const u=playerM.userData;u.legs.forEach((l,i)=>{l.th.rotation.x=i?-.7:-.2;l.kn.rotation.x=i?1.1:.5});u.arms.forEach(a=>{a.sh.rotation.x=-.9;a.el.rotation.x=-.4})}
  METRO.forEach(m=>{m.gr.userData.sign.rotation.y=CAM.yaw+Math.PI-m.gr.rotation.y});
  let ci=0;COINS.forEach(c=>{if(c.got||ci>=COINM.length)return;const d=Math.hypot(c.x-S.px,c.y-S.py);if(d>40*T)return;const m=COINM[ci++];m.visible=true;m.position.set(c.x*K,.6+Math.sin(t*3+c.x)*.1,c.y*K);m.rotation.z=t*2});for(;ci<COINM.length;ci++)COINM[ci].visible=false;
- NLAMPM.forEach((m,i)=>{m.visible=!!S.f.lamp;m.userData.b.material.color.set(S.lamps[i]?0xffd47a:(Math.sin(t*4)>0?0x6a5a3a:0x3a3226))});
+ NLAMPM.forEach((m,i)=>{
+  m.visible=!!S.f.lamp;
+  NLAMP[i].collider.solid=m.visible;NLAMP[i].collider.hidden=!m.visible;
+  m.userData.b.material.color.set(S.lamps[i]?0xffd47a:(Math.sin(t*4)>0?0x6a5a3a:0x3a3226));
+ });
  animateScarf(t,P.moving);
  if(front){
   // Заставка — тот же мост, герой, фонари и вода, что и на маршруте.
