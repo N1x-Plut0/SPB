@@ -1,6 +1,6 @@
 // The plaques face the walkable approach, including the two palace facades.
 function storyDoor(T,scene,n,K,solids){
- const root=new T.Group(),{box:B,cyl:C,board:sign,glow:L,finish}=metroKit(T,root);
+ const root=new T.Group(),{box:B,cyl:C,ring:R,board:sign,glow:L,finish}=metroKit(T,root);
  const {dx,dy,width:w,id}=n,style=STORY_PLACES[id],singer=id==='singer';
  const brass='#d5ac65',ink='#272129',trim='#f5e3c2',dark=style.color;
  const px=n.wall?n.wall[0]*2:n.x*K-1.49*dx+dy*n.shift,pz=n.wall?n.wall[1]*2:n.y*K-1.49*dy-dx*n.shift;
@@ -34,6 +34,58 @@ function storyDoor(T,scene,n,K,solids){
  B(brass,0,2.927,.204,w,.617,.092);
  sign(style.sign,0,2.925,.259,w-.064,.556,0,dark,trim,style.address||'Петербург');
  for(let i=-1;i<=1;i++)B(i===0?brass:dark,0,3.317+i*.062,.184,w+.096,.06,.426);
+ // Shallow curved bays continue above the shopfronts. Keep projections over
+ // the pavement above head height and account for them in the camera sweep.
+ const hotel=id==='marel';
+ if(singer||hotel){
+   const stone=hotel?'#d7b494':'#67877c',clad=hotel?'#9e7159':'#244944';
+   const roof=hotel?5.85:6.23;
+   B(stone,0,(roof+3.36)/2,.046,w,roof-3.36,.091);
+   for(const y of [3.54,roof-.35,roof-.145,roof])B(y===roof?clad:trim,0,y,.159,w+.116,.1,.295);
+   for(const side of [-1,1]){
+     const x=side*w*.298;
+     for(let j=-2;j<=2;j++){
+       const t=j*.237,u=x+.949*Math.sin(t),p=.956*Math.cos(t)-.594;
+       B(j===-1?'#d6ad79':'#344d54',u,4.529,p,.236,1.63,.044,0,0,t);
+       B(clad,u+.099*Math.cos(t),4.529,p-.099*Math.sin(t)+.026,.038,1.685,.078,0,0,t);
+       for(const y of [3.719,4.91,5.311])B(brass,u,y,p+.036,.248,.041,.058,0,0,t);
+     }
+     for(const a of [-1,1])C(trim,x+.623*a,4.536,.154,.082,1.789,.082);
+     B(stone,x,3.622,.36,1.494,.132,.746);
+     for(let k=-4;k<=4;k++){
+       const u=x+k*.149;
+       R(clad,u,3.971,.677,.074,.196,.101);
+       B(ink,u,3.971,.676,.013,.496,.032);
+     }
+     for(const y of [3.742,4.198])B(ink,x,y,.673,1.407,.042,.045);
+     B(brass,x,4.226,.673,1.41,.015,.042);
+     for(let j=0;j<18;j++){
+       const t=Math.PI*j/17;
+       B(clad,x+.599*Math.cos(t),5.297+Math.sin(t)*.267,.257,.119,.069,.312,Math.atan2(.267*Math.cos(t),-.599*Math.sin(t)));
+     }
+   }
+   solids.facade(px,pz,dx,dy,w,.29,.732,roof+.08,3.45);
+ }
+ if(hotel){
+   // Maroon fan canopy with gold edging and a projecting enamel sign.
+   for(let k=-7;k<=7;k++){
+     const t=k*.094,x=1.43*Math.sin(t),y=1.382+1.259*Math.cos(t);
+     B(k%2?'#6d2639':'#883547',x,y,.688,.143,.057,.917,-t);
+     B(brass,x,y,1.145,.143,.042,.054,-t);
+     B(dark,x,y-.094,1.126,.142,.149,.041);
+     if(k%2===0)L('#ffda87',x,y-.176,1.119,.042,.038,.039);
+   }
+   for(const a of [-1,1]){
+     B(ink,a*.91,2.546,.736,.035,.039,.865,0,.46);
+     C(ink,a*.91,2.531,.879,.022,.62,.022);
+   }
+   const x=w*.41;
+   B(ink,x,3.48,.748,.074,.088,1.32);
+   for(const z of [.605,1.21])C(brass,x,3.359,z,.021,.279,.021);
+   B(brass,x,2.921,.914,.102,.692,.911);
+   for(const a of [-1,1])sign('MAREL',x+a*.057,2.921,.914,.859,.643,a*Math.PI/2,dark,trim,'HOTEL');
+   solids.facade(px,pz,dx,dy,1.984,.375,1.195,2.752,2.11);
+ }
  if(singer){
    for(const a of [-1,1])for(let i=0;i<3;i++){
      C('#305450',a*(1.53+.23*i),4.826,.284,.093,2.96,.097);

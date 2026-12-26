@@ -97,6 +97,32 @@ function test(){
     console.log('Stories, all interiors, migration and loot OK');
   }
   buildWorld(ctx);
+  const places=scene.children.filter(m=>m.name.startsWith('architecture:'));
+  const trim=scene.children.filter(m=>m.name==='Street trim');
+  assert.equal(trim.length,4);
+  for(const name of ['zimn','isaak','kazan','spas','adm','gost','alexander']){
+    const model=places.find(m=>m.name==='architecture:'+name);
+    assert.ok(model,name);
+    const {x,z}=model.position;
+    architecture.update(x,z,.08,'high');
+    assert.ok(model.visible&&model.getObjectByName('ornaments').visible);
+    model.traverse(o=>{
+      if(!o.isMesh)return;
+      assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),name);
+      if(o.isInstancedMesh)assert.ok(o.instanceMatrix.array.every(Number.isFinite),name);
+    });
+    architecture.update(x+55,z,.42,'low');
+    assert.ok(model.visible&&!model.getObjectByName('ornaments').visible);
+  }
+  for(const n of doors)for(const q of ['low','mid','high']){
+    streetTrim.update(n.x*K,n.y*K,q);
+    for(const m of trim){
+      assert.ok(m.count<=m.instanceColor.count&&m.count<=m.instanceMatrix.count);
+      assert.ok(m.instanceMatrix.array.subarray(0,m.count*16).every(Number.isFinite));
+    }
+  }
+  assert.ok(trim[0].count>0);
+  console.log('Landmarks and street detail passed:',places.length,'models');
   let seed=94582;
   Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   S=fresh();S.px=S.py=40*T;

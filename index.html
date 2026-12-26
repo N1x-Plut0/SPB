@@ -185,6 +185,8 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 <script src="chronicles.js"></script>
 <script src="marel.js"></script>
 <script src="rooms.js"></script>
+<script src="architecture.js"></script>
+<script src="facade-relief.js"></script>
 <script src="nevsky.js"></script>
 <script src="transit.js"></script>
 <script src="rolling-stock.js"></script>
@@ -215,7 +217,8 @@ function rect(x0,y0,x1,y1,fn){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(i
 /* ---------- Город по данным OpenStreetMap ---------- */
 {let i=0;MAP.g.replace(/([a-k])(\d*)/g,(m,c,n)=>{const k=n?+n:1;g.fill(c.charCodeAt(0)-97,i,i+k);i+=k;return''})}
 const GEO=(la,lo)=>[(lo-MAP.bbox[1])/(MAP.bbox[3]-MAP.bbox[1])*W,(MAP.bbox[2]-la)/(MAP.bbox[2]-MAP.bbox[0])*H];
-const PT=MAP.PTS,PTI=k=>[Math.floor(PT[k][0]),Math.floor(PT[k][1])];
+// Keep the three columns on land and outside the scaled palace footprint.
+const PT={...MAP.PTS,acol:[99.5,89.5],rost1:[85.78,71.67],rost2:[85.78,75.36]},PTI=k=>[Math.floor(PT[k][0]),Math.floor(PT[k][1])];
 /* ---------- Площади, сады, здания ---------- */
 const area=(x0,y0,x1,y1,t)=>rect(x0,y0,x1,y1,i=>{if(g[i]!==WATER)g[i]=t});
 const LM=[
@@ -1431,6 +1434,20 @@ function makeFacade(variant){
  const arch=(x,y,w,h,cl,hb)=>{for(const[x2,v2]of[[c,cl],[b,hb!=null?`rgb(${hb},${hb},${hb})`:null]]){if(!v2)continue;x2.fillStyle=v2;x2.beginPath();x2.moveTo(x,y+h);x2.lineTo(x,y+w/2);x2.arc(x+w/2,y+w/2,w/2,Math.PI,0);x2.lineTo(x+w,y+h);x2.closePath();x2.fill()}};
  const glass=(x,y,w,h,archTop)=>{const gr=c.createLinearGradient(x,y,x+w*.6,y+h);gr.addColorStop(0,'#4a6075');gr.addColorStop(.45,'#1c2633');gr.addColorStop(1,'#2a3846');
   if(archTop){arch(x,y,w,h,null,40);c.fillStyle=gr;c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+w/2);c.arc(x+w/2,y+w/2,w/2,Math.PI,0);c.lineTo(x+w,y+h);c.fill()}else{r(x,y,w,h,null,40);c.fillStyle=gr;c.fillRect(x,y,w,h)}
+  // Interior textiles and panes reflected at a different height on each floor.
+  const valance=y+(archTop?w/2:0),depth=y+h-valance;
+  c.save();c.beginPath();c.rect(x,valance,w,depth);c.clip();
+  c.fillStyle='rgba(204,224,238,.14)';c.beginPath();c.moveTo(x,valance);c.lineTo(x+w*.82,valance);
+  c.lineTo(x+w*.21,y+h);c.lineTo(x,y+h);c.fill();
+  if((x+y+variant*29)%7<4){
+   for(const s of [-1,1]){
+     const side=s<0?x:x+w;
+     c.beginPath();c.moveTo(side,valance);c.lineTo(side-s*w*.304,valance);
+     c.quadraticCurveTo(side-s*w*.167,valance+depth*.5,side-s*w*.07,valance+depth*.69);
+     c.lineTo(side-s*w*.21,y+h);c.lineTo(side,y+h);c.fillStyle='rgba(222,197,159,.41)';c.fill();
+   }
+  }
+  c.restore();
   // переплёт
   r(x+w/2-2,y+(archTop?w/2:0),4,h-(archTop?w/2:0),'#e8e2d6',150);r(x,y+h*.34,w,4,'#e8e2d6',150);c.fillStyle='rgba(255,255,255,.2)';c.fillRect(x+3,y+(archTop?w/2:3),w/2-6,10);
   // свет ночью
@@ -1537,6 +1554,7 @@ function buildWorld(groundCanvas){
   for(let v=0;v<6;v++){const F=makeFacade(v);FM.push(new THREE.MeshPhongMaterial({color:0xffffff,map:F.map,bumpMap:F.bump,bumpScale:.035,emissiveMap:F.glow,emissive:0xffffff,emissiveIntensity:0,specular:0x0c0c0c,shininess:8}))}
   winMat=FM[0];
   const fronts=[];
+  streetTrim=facadeRelief(THREE,scene,hash);
   const vOf=i=>{
    const v=Math.floor(hash(comp[i],31)*4);
    if(v!==1)return v;
@@ -1549,12 +1567,15 @@ function buildWorld(groundCanvas){
   const m=new THREE.Matrix4(),c=new THREE.Color(),used=FM.map(()=>0);
   tiles.forEach((i,k)=>{const x=i%W,y=i/W|0,v=vOf(i),l=used[v]++;const hh=4+Math.floor(hash(comp[i],7)*4)*.45,o=i*4,sx=1-INS[o]-INS[o+1],sz=1-INS[o+2]-INS[o+3],cx=x+.5+(INS[o]-INS[o+1])/2,cz=y+.5+(INS[o+2]-INS[o+3])/2;m.makeScale(sx,hh,sz);m.setPosition(cx*U,hh/2,cz*U);BIMS[v].setMatrixAt(l,m);bIdx[i]=k;bH[k]=hh;bMesh[k]=v;bLoc[k]=l;
    solids.add((cx-sx/2)*U,(cz-sz/2)*U,(cx+sx/2)*U,(cz+sz/2)*U,hh+.04);
-   if(!shopCells.has(i)&&(v===1||v>=4)&&x>74&&x<125&&y>84&&y<116){
-    for(const [dx,dy] of DIRS){
-     if(![STREET,SQUARE,EMB].includes(g[I(x+dx,y+dy)]))continue;
-     fronts.push({x:(cx+dx*sx/2)*U,z:(cz+dy*sz/2)*U,angle:Math.atan2(dx,dy),
-       width:(dx?sz:sx)*U,height:hh*.2+.11});
-    }
+   const store=shopCells.has(i);
+   for(const [dx,dy] of DIRS){
+     if(![STREET,SQUARE,EMB,PARK].includes(g[I(x+dx,y+dy)]))continue;
+     const fx=(cx+dx*sx/2)*U,fz=(cz+dy*sz/2)*U,width=(dx?sz:sx)*U;
+     const avenue=x>=97&&x<=167&&Math.abs(y-(95.86+.224*(x-97.41)))<5.9&&dy!==0;
+     streetTrim.add(fx,fz,dx,dy,width,hh,v,i,store,avenue);
+     if(!store&&!avenue&&(v===1||v>=4)&&x>74&&x<125&&y>84&&y<116){
+       fronts.push({x:fx,z:fz,angle:Math.atan2(dx,dy),width,height:2.195});
+     }
    }
    c.set(PAL[col[i]]);const j=.94+hash(x,y*3)*.08;c.multiplyScalar(j);BIMS[v].setColorAt(l,c)});
   cityArt.streetDetails(fronts);
@@ -1570,7 +1591,7 @@ function buildWorld(groundCanvas){
  {const L=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){
    if(g[I(x,y)]!==PARK)continue;
    const h=hash(x+3,y+9);
-   if(h<.5){
+   if(h<.5&&![PT.rost1,PT.rost2].some(([a,b])=>Math.hypot(a-x-.5,b-y-.5)<1.4)){
     const u=(x+(h<.25?.18:.82))*U,v=(y+(hash(y,x)<.5?.18:.82))*U;
     solids.add(u-.15,v-.15,u+.15,v+.15,2.25,0,true);
     L.push([u,v,.8+hash(x,y+1)*.6]);
@@ -1652,23 +1673,26 @@ function buildWorld(groundCanvas){
 }
 function rc(r){return{x:(r[0]+r[2]+1)/2*U,z:(r[1]+r[3]+1)/2*U,w:(r[2]-r[0]+1)*U,d:(r[3]-r[1]+1)*U}}
 function fac(c,w,h){const rp=[Math.max(1,Math.round(w/U)),Math.max(1,Math.round(h/5))];const t=FM[0].map.clone(),bt=FM[0].bumpMap.clone();[t,bt].forEach(x=>{x.needsUpdate=true;x.repeat.set(...rp)});return new THREE.MeshPhongMaterial({color:c,map:t,bumpMap:bt,bumpScale:.045,specular:0x0c0c0c,shininess:8})}
+let architecture,streetTrim;
 function buildLandmarks(){const gold=lam('#e8bd4a',{emissive:0x3a2a00});const at=(tx,ty)=>[tx*U,ty*U];
  const L={};LM.forEach(l=>L[l.id]=l);
- const base=(id,h)=>{const r=rc(L[id].r);mesh(BX(r.w,h,r.d),fac(L[id].c,r.w,h),r.x,h/2,r.z);return r};
+ architecture=historicArchitecture(THREE,scene,solids);
+ const bespoke=new Set(['adm','zimn','isaak','kazan','spas','birzha','ppk','gost','mosk','mari','mikh','kunst','lavra']);
+ const base=(id,h)=>{const r=rc(L[id].r);
+ if(bespoke.has(id)){architecture.build(id,r,h,L[id].c,PT);return r}
+ mesh(BX(r.w,h,r.d),fac(L[id].c,r.w,h),r.x,h/2,r.z);return r};
  const onion=(x,y,z,s,c,par)=>{mesh(SP(s,12,10),lam(c),x,y,z,par).scale.set(1,1.15,1);mesh(CO(s*.35,s*1.2,8),gold,x,y+s*1.4,z,par);mesh(CY(s*.75,s*.75,s*1.6,10),lam('#e6ddd0'),x,y-s*1.2,z,par)};
  // украшения рисовались под условную карту: на реальной они масштабируются под настоящий контур здания
  const grp=(r,ow,od)=>{const q=new THREE.Group();q.position.set(r.x,0,r.z);q.scale.setScalar(clamp(Math.min(r.w/ow,r.d/od),.45,1));scene.add(q);return q};
- let r=base('adm',7);{const[x,z]=at(...PT.admT);mesh(BX(5,11,5),fac('#e8c86c',5,11),x,5.5,z);mesh(CY(1.6,1.8,3,12),lam('#e8c86c'),x,12.5,z);mesh(SP(1.5,12,8),gold,x,14.2,z);mesh(CY(.08,.45,13,8),gold,x,21,z);mesh(BX(.1,.5,.9),gold,x,27.8,z)}
- base('zimn',8.5);
- r=base('isaak',10);{const q=grp(r,12,8);mesh(CY(3.6,3.8,4,20),lam('#9d9282'),0,12,0,q);mesh(new THREE.SphereGeometry(4,24,14,0,Math.PI*2,0,Math.PI/2),gold,0,14,0,q);mesh(CY(.6,.6,2.4,10),gold,0,19,0,q);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{mesh(CY(.9,.9,2,10),lam('#9d9282'),a*4.8,11,b*2.6,q);mesh(SP(.95,10,8),gold,a*4.8,12.2,b*2.6,q)});
- for(const s of[-1,1])for(let k=0;k<8;k++)mesh(CY(.28,.28,8,8),lam('#cfc6b6'),-3.5+k,4,s*4.8,q)}
- r=base('kazan',8);{const q=grp(r,14,6);mesh(CY(2.4,2.6,3,16),lam('#8f877a'),0,9.5,0,q);mesh(new THREE.SphereGeometry(2.6,18,10,0,Math.PI*2,0,Math.PI/2),lam('#6f8a84'),0,11,0,q);mesh(CY(.08,.3,3,6),gold,0,15,0,q);
- for(let a=.2;a<Math.PI-.15;a+=.13){mesh(CY(.28,.28,6,8),lam('#d4cbbd'),Math.cos(a)*6.6,3,-1.2-Math.sin(a)*3.4,q)}}
- r=base('spas',7);{const q=grp(r,8,6);onion(0,11,0,1.5,'#d9b34a',q);[[-2,-1.2,'#2f7f6f'],[2,-1.2,'#3f6ea8'],[-2,1.2,'#b8483a'],[2,1.2,'#d9b34a']].forEach(([a,b,c])=>onion(a,9.2,b,1,c,q));mesh(BX(2,12,2),fac('#b0564a',2,12),3.5,6,1.5,q);onion(3.5,13.2,1.5,.9,'#d9b34a',q)}
+ let r;
+ base('adm',7);base('zimn',8.5);base('isaak',6.81);base('kazan',6.33);base('spas',5.52);
  r=base('mikh',8.5);mesh(CY(.06,.35,8,6),gold,r.x,12,r.z);
  r=base('kunst',6.5);mesh(CY(1.2,1.4,4,8),lam('#6fa0a0'),r.x,8,r.z);mesh(SP(1.1,10,8),lam('#8aa6a0'),r.x,10.4,r.z);mesh(SP(.5,8,6),lam('#d0e0e0'),r.x,11.8,r.z);
- r=base('birzha',7.5);[PT.rost1,PT.rost2].forEach(([a,b])=>{const[x,z]=at(a,b);mesh(CY(.7,.9,10,12),lam('#8e3b2e'),x,5,z);for(let k=1;k<5;k++)mesh(BX(1.8,.35,.5),lam('#6d2b22'),x,2+k*1.8,z);mesh(CY(.8,.5,.8,10),lam('#5a554e'),x,10.3,z)});
- r=base('ppk',7);{const[x,z]=at(...PT.ppkS);mesh(BX(2.6,11,2.6),fac('#d3c28f',2.6,11),x,5.5,z);mesh(CY(1,1.2,3,8),lam('#d3c28f'),x,12.5,z);mesh(CY(.06,.7,22,8),gold,x,25,z);const ang=mesh(BX(.9,.9,.12),gold,x,36.6,z);ang.userData.angel=1}
+ base('birzha',7.5);base('ppk',7);
+ for(const [id,[a,b]] of [['rostral-north',PT.rost1],['rostral-south',PT.rost2],['alexander',PT.acol]]){
+   architecture.column(id,a*U,b*U);
+   markPedestal(a*U,b*U,1.18,1.18,1.77);
+ }
  // стены крепости
  {const wm=lam('#8f8775'),cm=lam('#7d7563');const ok=([x,y])=>g[I(x,y)]===SQUARE||g[I(x,y)]===EMB;const WL=MAP.WALL.filter(ok),key=new Set(WL.map(([x,y])=>x+','+y));
  WL.forEach(([x,y])=>{mesh(BX(U*.7,2.4,U*.7),wm,(x+.5)*U,1.2,(y+.5)*U);
@@ -1677,15 +1701,18 @@ function buildLandmarks(){const gold=lam('#e8bd4a',{emissive:0x3a2a00});const at
    const L=Math.hypot(dx,dy)*U,m=mesh(BX(L,2.4,U*.7),wm,(x+.5+dx/2)*U,1.2,(y+.5+dy/2)*U);m.rotation.y=-Math.atan2(dy,dx);
    const c=mesh(BX(L,.25,U*.8),cm,(x+.5+dx/2)*U,2.5,(y+.5+dy/2)*U);c.rotation.y=m.rotation.y})})}
  r=base('mechet',5);{const q=grp(r,8,6);mesh(new THREE.SphereGeometry(3,20,12,0,Math.PI*2,0,Math.PI/2),lam('#4fa3c6'),0,5,0,q);[[-4,0],[4,0]].forEach(([a])=>{mesh(CY(.4,.5,11,8),lam('#6d8ea8'),a,5.5,2,q);mesh(CO(.5,1.4,8),lam('#4fa3c6'),a,11.7,2,q)})}
- r=base('mosk',7.5);mesh(BX(2.5,12,2.5),fac('#d8c27a',2.5,12),r.x,6,r.z+r.d/2-1.2);mesh(CY(.06,.4,3,6),gold,r.x,13.5,r.z+r.d/2-1.2);
+ base('mosk',7.5);
  base('finl',6);r=base('kresty',7);mesh(BX(.6,4,.6),lam('#9a4a3a'),r.x,9,r.z);
  r=base('lavra',8);{const q=grp(r,16,14);onion(0,11,0,1.8,'#4f7a8a',q);mesh(BX(2.4,14,2.4),fac('#c9a37a',2.4,14),-5,7,3,q);onion(-5,15,3,.9,'#d9b34a',q)}
  base('mari',8.5);base('gost',6);
- {const[x,z]=at(...PT.acol);mesh(CY(.9,1.5,1.5,12),lam('#555'),x,.75,z);mesh(CY(.55,.65,16,14),lam('#a0464a'),x,9,z);mesh(BX(1.4,.8,1.4),lam('#555'),x,17.4,z);mesh(SP(.6,10,8),gold,x,18.3,z)}
  // Аврора
  {const gr=new THREE.Group();const[x,z]=at(...PT.aur);gr.position.set(x,0,z);scene.add(gr);mesh(BX(3.6,1.8,12),lam('#56605f'),0,.9,0,gr);mesh(BX(3,1.4,6),lam('#6b7574'),0,2.4,1,gr);[-1.5,.5,2.5].forEach(k=>mesh(CY(.45,.5,3.4,10),lam('#2b2f30'),0,4.6,k,gr));mesh(CY(.08,.08,9,4),lam('#333'),0,5,-3.5,gr);mesh(CY(.08,.08,8,4),lam('#333'),0,5,4.5,gr)}
  // кони Клодта
- PT.klodt.forEach(([a,b])=>{const[x,z]=at(a,b);mesh(BX(.8,1,.8),lam('#5d554b'),x,.5,z);mesh(BX(.5,1,1.4),lam('#2d2a26'),x,1.6,z).rotation.x=-.4});
+ PT.klodt.forEach(([a,b],i)=>{
+   const [x,z]=at(a,b),group=bridgeHorse(THREE,i);
+   group.position.set(x,0,z);group.rotation.y=(i<2?0:Math.PI)+(i%2?.13:-.13);scene.add(group);
+   markPedestal(x,z,.53,.342,2.33);
+ });
 }
 function buildBridges(){BR.forEach(b=>{if(!b.d||!b.tiles.length)return;const xs=b.tiles.map(i=>i%W),ys=b.tiles.map(i=>i/W|0);const X0=Math.min(...xs)*U,X1=(Math.max(...xs)+1)*U,Z0=Math.min(...ys)*U,Z1=(Math.max(...ys)+1)*U;
  // Match the actual walkable cells, including the stepped edges of diagonal bridges.
@@ -1910,7 +1937,7 @@ function buildActors(){
   riderM.userData.legs=[[-.24,1.85],[.24,1.85],[-.24,.1],[.24,.1]].map(([lx,lz])=>{const pv=new THREE.Group();pv.position.set(lx,-.15,lz);body.add(pv);
    mesh(CY(.14,.09,.72,8),bz,0,-.36,0,pv);const kn=new THREE.Group();kn.position.y=-.72;pv.add(kn);mesh(CY(.07,.06,.62,8),bz,0,-.31,0,kn);mesh(CY(.085,.1,.12,8),bz,0,-.66,.02,kn);pv.userData.kn=kn;return pv})}
  scene.add(riderM);
- for(const door of doors)storyDoor(THREE,scene,door,K,solids);
+ for(const door of doors)if(!door.wall)storyDoor(THREE,scene,door,K,solids);
  dressNevsky(THREE,scene,{W,H,g,BUILD,INS,shopCells,NEV,U});
  METRO.forEach(m=>{m.gr=metroEntrance(THREE,scene,m,{g,W,H,U,K,BUILD,REACH,shopCells,TILE:T,solids})});
  goalM=new THREE.Mesh(new THREE.OctahedronGeometry(.6,0),new THREE.MeshBasicMaterial({color:0xffcf4a,depthTest:false,transparent:true,opacity:.92}));goalM.renderOrder=20;scene.add(goalM);
@@ -1934,6 +1961,8 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  const white=clamp((Math.abs(h-12)-7)/3,0,1);
  let dark=h>=22||h<4.5?.85:h<8?.85-(h-4.5)/3.5*.77:h<17?.08:h<22?.08+(h-17)/5*.77:.85;
  dark*=1-.54*white;
+ architecture.update(px,pz,dark,appliedQuality);
+ streetTrim.update(px,pz,appliedQuality);
  const day={rain:'#b6b7ca',fog:'#c6c6d1',clear:'#bdd9ed',snow:'#c5cdd9'}[S.wx];
  const dusk=Math.max(0,1-Math.abs(h-19.3)/2.7);
  const dawn=Math.max(0,1-Math.abs(h-6)/1.9);
