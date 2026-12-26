@@ -24,6 +24,13 @@ function buildStreetCar(T,route){
    L('#ffdf99',a*.467,2.239,0,.109,.027,h*1.73);
    B(iron,a*.488,2.205,0,.145,.025,h*1.73);
    C(brass,a*.422,2.099,0,.016,h*1.65,.016,0,Math.PI/2);
+   // Webbing straps and grips hang from the longitudinal rail.
+   for(let j=-3;j<=3;j++){
+     const z=j*h*.194;
+     B(tram?'#714335':iron,a*.422,2.022,z,.023,.155,.032);
+     for(const t of [-1,1])B(trim,a*.422,1.934,z+t*.041,.019,.118,.019,0,-t*.71);
+     B(brass,a*.422,1.889,z,.025,.025,.163);
+   }
    for(const t of [-1,1]){
      const z=t*(h-1.14);
      C(rubber,a*(w-.025),.34,z,.334,.162,.334,Math.PI/2);
@@ -46,6 +53,9 @@ function buildStreetCar(T,route){
          kit.box(line,.027*a,.797,0,.02,.76,span-.035);
          for(const j of [-1,1])kit.box(iron,0,1.694,j*(span/2-.017),.041,1.105,.034);
          kit.box(iron,0,2.201,0,.041,.07,span);
+         kit.box(trim,.043*a,.997,0,.018,.043,span*.77);
+         kit.box(iron,.053*a,.868,0,.022,.127,.099);
+         kit.cyl('#df9027',.069*a,.868,0,.037,.019,.037,Math.PI/2);
          kit.finish();root.add(door);doors.push({door,side,base:door.position.z,span});
        }
        B(iron,a*(w+.081),.395,z,.126,.083,pitch);
@@ -75,6 +85,10 @@ function buildStreetCar(T,route){
      L(a===1||tram?'#ffe398':'#ff6549',x,.655,a*(h+.105),.168,.141,.03);
      L('#ffa453',side*.769,1.008,a*(h+.059),.102,.044,.035);
      rod([x,1.164,a*(h+.034)],[x-side*.354,1.563,a*(h+.034)],.013);
+     rod([x-side*.511,1.542,a*(h+.044)],[x-side*.167,1.586,a*(h+.044)],.02,rubber);
+     for(let j=0;j<4;j++)B(iron,side*.361,.594+j*.049,a*(h+.048),.18,.016,.017);
+     B(iron,side*.72,.365,a*(h+.106),.188,.069,.038);
+     for(const p of [-1,1])C(trim,side*.72+p*.061,.366,a*(h+.133),.012,.021,.012,0,Math.PI/2);
    }
    sign(tram?'1907':'2010',0,.697,a*(h+.079),.442,.129,a===1?0:Math.PI,color,trim);
  }

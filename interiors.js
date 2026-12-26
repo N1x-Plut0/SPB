@@ -363,9 +363,22 @@ function buildStoryPlace(T,id,kit){
          orb(gold,x+.69*Math.sin(a),6.18,z+.69*Math.cos(a),.105,.341,.109,.23*Math.sin(a));
        }
        B(cream,x,6.83,z,1.88,.56,1.88);
+       for(const y of [.988,5.911,6.546,7.07])post(gold,x,y,z,y>6.4?.932:.665,.042);
+       for(const b of [-1,1]){
+         gild(x,6.712,z+b*.946,1.896,.044,.044);
+         for(let j=-4;j<=4;j++)gild(x+j*.195,6.88,z+b*.944,.104,.105,.067,PI/4);
+       }
        L('#fff3cb',side*7.83,3.94,z,.08,3.5,1.66);
        for(const a of [-1,0,1])gild(side*7.72,3.94,z+a*.86,.1,3.54,.055);
        for(const h of [2.2,3.7,5.68])gild(side*7.72,h,z,.09,.079,1.76);
+       for(let j=0;j<=12;j++){
+         const angle=j*PI/12;
+         B(j%2?gold:cream,side*7.73,5.68+Math.sin(angle)*.87,z+.87*Math.cos(angle),.145,.152,.239,0,-angle);
+       }
+       for(const a of [-1,1]){
+         B('#516b68',side*7.823,3.919,z+a*1.228,.147,3.703,.499,0,0,0,'marble');
+         B(gold,side*7.719,3.919,z+a*1.228,.064,3.802,.037);
+       }
        if(z<8)for(let i=0;i<21;i++){
          const a=i*PI/20;
          B(cream,x,6.81+1.98*Math.sin(a),z+2+2*Math.cos(a),1.2,.47,.346,0,-a);
@@ -404,7 +417,21 @@ function buildStoryPlace(T,id,kit){
      B(i?ink:'#744331',x,2.66,-9.33,1.56,4.53,.17);
      for(const s of [-1,1])gild(x+s*.754,2.66,-9.16,.076,4.49,.1);
      for(const y of [.45,4.89,5.24,7.74])gild(x,y,-9.13,2.18,.124,.24);
-     for(const y of [1,2.68,4.27])gild(x,y,-9.199,.71,.71,.095,PI/4);
+     for(const y of [1,2.68,4.27]){
+       gild(x,y,-9.199,.71,.71,.095,PI/4);
+       B('#663735',x,y,-9.143,.569,.569,.034,PI/4);
+       for(let j=0;j<8;j++){
+         const a=j*PI/4;
+         orb(gold,x+.187*Math.sin(a),y+.187*Math.cos(a),-9.117,.048,.114,.036,-a);
+       }
+       orb('#f5cc80',x,y,-9.068,.078,.078,.046);
+     }
+     for(const a of [-1,1])gild(x+a*.638,2.669,-9.162,.024,4.179,.049);
+     for(const y of [1.828,3.47])for(let j=-3;j<=3;j++)gild(x+.172*j,y,-9.153,.061,.061,.065,PI/4);
+     for(let j=0;j<=18;j++){
+       const a=j*PI/18;
+       gild(x+.804*Math.cos(a),5.423+.804*Math.sin(a),-9.143,.129,.129,.118,a);
+     }
      cross(x,6.51,-9.21,i?.89:1.6);
      const u=x-.995;
      C(i===0||i===1?'#2f5380':green,u,2.88,-8.96,.27,4.85,.27,0,0,0,'marble');

@@ -23,10 +23,10 @@ function facadeRelief(T,scene,hash,daylight){
  const stone='#eadac0',ivory='#f6e9ce',shadow='#81705e',metal='#26333a',edge='#556166',copper='#507570';
  const side=[-1,1];
  function build({x,z,dx,dz,w,h,type,id,store,avenue,angle},close){
-   function part(mesh,col,u,y,p,a,b,d,rz=0,rx=0){
+   function part(mesh,col,u,y,p,a,b,d,rz=0,rx=0,ry=0){
      if(mesh.count>=mesh.instanceMatrix.count)return;
      model.position.set(x+dz*u+dx*p,y,z-dx*u+dz*p);
-     model.rotation.set(rx,angle,rz,'YXZ');model.scale.set(a,b,d);model.updateMatrix();
+     model.rotation.set(rx,angle+ry,rz,'YXZ');model.scale.set(a,b,d);model.updateMatrix();
      mesh.setMatrixAt(mesh.count,model.matrix);mesh.setColorAt(mesh.count++,tint.set(col));
    }
    const box=(...p)=>part(blocks,...p),v=hash(id,377),cornice=type===2?copper:stone;
@@ -37,6 +37,16 @@ function facadeRelief(T,scene,hash,daylight){
    if(!shop)box('#847465',0,.095,.031,w,.183,.076);
    if(!close)return;
    const tall=h>4.36;
+   if(v>.751&&tall&&w>1.5){
+     const u=-w*.24,brick='#915645';
+     box(brick,u,h+.285,-.52,.41,.674,.54);
+     for(const q of [.166,.299,.431,.564])box(shadow,u,h+q,-.52,.417,.013,.552);
+     box(stone,u,h+.634,-.52,.49,.07,.619);
+     for(const s of side){
+       part(pipes,brick,u,h+.755,-.52+s*.138,.098,.24,.098);
+       part(pipes,metal,u,h+.88,-.52+s*.138,.079,.014,.079);
+     }
+   }
    for(let j=1;j<=5;j++)box(ivory,w*(j/6-.5),h-.279,.096,.065,.094,.085);
    if(v<.29&&tall&&w>1.26){
      const y=h+.259;
@@ -52,6 +62,16 @@ function facadeRelief(T,scene,hash,daylight){
      part(pipes,edge,u,h*.49,.091,.039,h*.931,.039);
      for(let i=1;i<5;i++)part(pipes,metal,u,h*i*.191,.091,.053,.055,.053);
      part(pipes,edge,u,.123,.152,.041,.207,.041,0,-.69);
+     // Flush rainwater grating, below the sole of the pedestrian.
+     box(edge,u,.005,.338,.304,.01,.376);
+     for(let j=-3;j<=3;j++)box('#20252b',u,.012,.338+j*.046,.25,.004,.025);
+     for(const a of side)box(zincColor,u+a*.064,.015,.338,.009,.005,.319);
+   }else if(v<.27&&w>1.3){
+     const u=w*.302;
+     box(metal,u,.227,.043,.39,.223,.041);
+     for(let j=-2;j<=2;j++)box(edge,u,.226+j*.04,.067,.377,.013,.042);
+     for(const a of side)box(shadow,u+.207*a,.238,.052,.041,.26,.07);
+     box(stone,u,.369,.062,.461,.041,.094);
    }
    if(type===2){
      for(let j=0;j<6;j++)box(j%2?copper:stone,w*((j+.5)/6-.5),h*.79,.044,.073,.073,.053,.785);
@@ -66,10 +86,15 @@ function facadeRelief(T,scene,hash,daylight){
      box(metal,a*span*.482,y+.384,.241,.029,.047,.463);
    }
    for(const q of [.022,.345,.386])box(metal,0,y+q,.464,span,.028,.032);
+   for(const a of side){
+     part(flowers,'#bd9053',a*span*.482,y+.419,.458,.041,.049,.041);
+     part(rails,metal,a*span*.482,y+.179,.254,.152,.137,.049,0,0,Math.PI/2);
+   }
    for(let j=-2;j<=2;j++){
      const u=j*span*.191;
      part(rails,metal,u,y+.187,.465,span*.069,.146,.082);
      box(metal,u,y+.186,.459,.014,.338,.016);
+     if(j%2===0)box(copper,u,y+.186,.481,.055,.055,.026,.785);
    }
    if(v>.614){
      const u=span*.19;

@@ -24,9 +24,11 @@ function furnishAddress(T,id,kit){
  }
  function globe(x,y,z,r){
    post(walnut,x,y+.05,z,r*.85,.1);post(gold,x,y+r*.66,z,.035,r*1.22);
-   orb('#568886',x,y+r*1.39,z,r,r,r);
-   for(let j=0;j<16;j++)orb(gold,x+r*Math.sin(j*.393),y+r*1.39+r*Math.cos(j*.393),z,r*.068,r*.068,r*.146);
-   for(let j=-3;j<=3;j++)post(gold,x,y+r*(1.39+j*.24),z,r*Math.sqrt(1-(j*.24)**2)+.01,.012);
+   for(let j=0;j<48;j++){
+     const t=j*PI/24;
+     B(gold,x+r*1.087*Math.sin(t),y+r*(1.39+1.087*Math.cos(t)),z,.016,.053,.021,PI/2-t,0,0,'metal');
+   }
+   for(const a of [-1,1])orb(gold,x,y+r*(1.39+a*1.06),z,.036,.042,.036);
  }
  function shelf(a,z,rows){
    const x=a*3.12;

@@ -92,6 +92,21 @@ function historicArchitecture(T,scene,solids,daylight){
    trim(frame,x,y+(top-y)*.65,z+.093,w,.041,.039);
    box(frame,x,y-.064,z+.081,w+.263,.118,.21);
    trim(sand,x,y-.138,z+.074,w+.135,.036,.123);
+   // Recessed mullions, projecting keystones and carved sill corbels.
+   for(const a of both){
+     trim(sand,x+a*(r-.017),mid,z+.102,.014,top-y,.019);
+     if(w>.65&&y>.4){
+       trim(frame,x+a*r*.81,y-.188,z+.105,.094,.132,.124);
+       fineOrb(sand,x+a*r*.81,y-.175,z+.164,.04,.04,.02);
+     }
+   }
+   if(round){
+     trim(frame,x,top+r+.004,z+.103,.143,.186,.115);
+     trim(gold,x,top+r-.01,z+.168,.065,.065,.024,pi/4);
+   }else if(w>.65){
+     trim(sand,x,top+.067,z+.086,w+.217,.041,.179);
+     trim(frame,x,top+.102,z+.106,w+.26,.042,.206);
+   }
  }
  function figure(x,y,z,s,color,angel=false){
    post(color,x,y+.05*s,z,.28*s,.1*s);
@@ -134,7 +149,13 @@ function historicArchitecture(T,scene,solids,daylight){
        box(bronze,u,y,z+.146,w*.39,h*.26,.061);
        trim(brass,u,y,z+.182,w*.295,h*.196,.031);
        trim('#473733',u,y,z+.211,w*.255,h*.164,.034);
-       fineOrb(gold,u,y,z+.25,.074,.078,.044);
+       fineOrb(gold,u,y,z+.25,.045,.046,.044);
+       for(let i=0;i<8;i++){
+         const a=i*pi/4;
+         fineOrb(brass,u+.077*Math.sin(a),y+.08*Math.cos(a),z+.243,.016,.039,.017,-a);
+       }
+       for(const a of both)for(const b of both)
+         trim(gold,u+a*w*.103,y+b*h*.059,z+.237,.032,.032,.022,pi/4);
      }
      box(gold,x+a*.066,1.027,z+.236,.038,.349,.064);
      box(cream,x+a*(r+.127),h*.5,z+.115,.175,h,.236);
@@ -142,6 +163,11 @@ function historicArchitecture(T,scene,solids,daylight){
      box(bronze,lx,ly,z+.247,.131,.055,.371);
      box(lit,lx,ly+.143,z+.395,.123,.256,.12);
      for(const k of [0,.287])box(bronze,lx,ly+k,z+.395,.185,.047,.185);
+     for(const b of both){
+       trim(bronze,lx+b*.066,ly+.143,z+.459,.016,.259,.017);
+       trim(bronze,lx+b*.04,ly+.343,z+.398,.124,.023,.166,-b*.707);
+     }
+     fineOrb(gold,lx,ly+.398,z+.395,.031,.049,.031);
    }
    fan(x,h,z+.145,r,glass,gold);
    const plaque=metroKit(T,root,daylight).board(name,0,0,0,w*1.22,.275,0,'#273735','#f6dfa1');

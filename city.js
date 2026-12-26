@@ -38,6 +38,19 @@ function createCityArt({scene, renderer, camera, batch, rng}) {
         c.fillRect(x+2,y+1,60,1);
       }
     }
+    // A separate seed keeps other street placements independent of the wear.
+    const wear=rng(70018);
+    for(let j=0;j<480;j++){
+      const x=wear()*size,y=Math.round(wear()*16)*32;
+      c.fillStyle=wear()<.5?'#530000':'#950000';
+      c.fillRect(x,y-1.6*wear(),1+wear()*5,1+wear()*3);
+    }
+    for(let j=0;j<14;j++){
+      let x=wear()*size,y=Math.floor(wear()*16)*32;
+      c.strokeStyle='#690000';c.lineWidth=.83;c.beginPath();c.moveTo(x,y);
+      for(let i=0;i<8;i++){x+=(wear()-.49)*9;y+=4;c.lineTo(x,y)}
+      c.stroke();
+    }
     const pixels = c.getImageData(0,0,size,size);
     const data = pixels.data;
     for(let y=0;y<size;y++) {
@@ -296,7 +309,7 @@ function createCityArt({scene, renderer, camera, batch, rng}) {
     c.fillStyle='#cfa669';
     c.fillRect(5,480,246,2);
     c.fillRect(5,514,246,2);
-    c.font='20px Georgia,serif';
+    c.font='600 24px Cormorant,Georgia,serif';
     c.textAlign='center';
     c.fillText(label,128,505);
     gl.fillStyle='#100a04';

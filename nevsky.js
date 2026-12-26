@@ -30,6 +30,17 @@ function storyDoor(T,scene,n,K,solids,daylight){
    for(const h of [.679,.754,1.939,2.31])B(brass,a*.37,h,.309,.61,.023,.02);
    B(brass,a*.142,1.226,.321,.037,.362,.07);
    B(brass,a*.78,2.821,.3,.025,.401,.02);
+   // Brass kickplates, lock escutcheons and bevelled lower door panels.
+   B(brass,a*.37,.114,.275,.636,.122,.023);
+   B(ink,a*.37,.422,.269,.499,.346,.026);
+   B('#714532',a*.37,.422,.286,.445,.298,.017);
+   B(brass,a*.14,1.023,.304,.093,.131,.018);
+   C(ink,a*.14,1.023,.319,.019,.019,.019,0,Math.PI/2);
+   for(const y of [.316,1.217,2.17])C(brass,a*.721,y,.291,.022,.119,.022);
+   for(const b of [-1,1]){
+     B(brass,a*.37+b*.283,1.49,.307,.021,1.622,.013);
+     B(dark,a*.37+b*.163,2.122,.313,.021,.353,.025,b*.643);
+   }
  }
  B(brass,0,2.927,.204,w,.617,.092);
  sign(style.sign,0,id==='marel'?2.983:2.925,.259,w-.064,id==='marel'?.446:.556,0,dark,trim,id==='marel'?'':style.address||'Петербург');
