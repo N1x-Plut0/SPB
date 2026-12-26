@@ -113,7 +113,7 @@ function test(){
     }
   }
   S=fresh();S.f.opening=false;S.wx='clear';paused=false;closeDlg();
-  const destinations=[...doors,...METRO,...NPC.filter(n=>n.k==='shop'),npc('griffin'),npc('sphinx'),npc('chizhik')];
+  const destinations=[...doors,...METRO,...NPC.filter(n=>n.k==='shop'),npc('griffin'),npc('sphinx'),npc('chizhik'),...surface.stops];
   for(const stop of destinations){
     const [x,y]=stop.door||[stop.x,stop.y];
     S.t=660;S.san=100;S.damp=0;S.wp={x,y};
@@ -124,7 +124,43 @@ function test(){
     }
     assert.ok(Math.hypot(S.px-x,S.py-y)<1.65*T,stop.n||stop.id);
     if(doors.includes(stop))assert.ok(curBest?.label.includes(stop.n),'Wrong entrance '+stop.n);
+    if(surface.stops.includes(stop))assert.equal(curBest?.label,stop.n);
   }
+  // Include corners and both ends of the car, which sweep a wider area in a turn.
+  for(let tick=0;tick<surface.period*20;tick++){
+    moveTraffic(tick/20);
+    for(const [index,car] of surface.cars.entries()){
+      const {pos,yaw}=car.pose,h=car.route.half,sn=Math.sin(yaw),cs=Math.cos(yaw);
+      for(const other of surface.cars.slice(index+1)){
+        assert.ok(pos.distanceTo(other.pose.pos)>Math.hypot(h,1.05)+Math.hypot(other.route.half,1.05),'Vehicle overlap');
+      }
+      for(let j=-8;j<=8;j++){
+        const x=pos.x+j*h/8*sn,z=pos.z+j*h/8*cs;
+        assert.ok(solids.fits(x,z,1.04),'Roadside obstacle '+x+' '+z);
+        for(const b of [-.96,0,.96])assert.ok(walkXY(Math.floor((x+b*cs)/U),Math.floor((z-b*sn)/U)),'Building at '+x+' '+z);
+      }
+    }
+  }
+  let journeys=0;
+  for(const from of surface.stops)for(const to of from.route.stops){
+    if(from===to)continue;
+    S.px=from.x;S.py=from.y;S.coins=1;S.t=1439;
+    const day=S.day;
+    serviceMenu(from);pick(dlgC.findIndex(c=>c.t.startsWith(to.name)));
+    assert.equal(S.coins,0);assert.equal(subway.ride.to,to);
+    subwayFrame(.031);
+    assert.ok(cam.position.distanceTo(subway.car.pose.pos)<2.6);
+    subway.age=subway.ride.duration-.04;subwayFrame(.01);
+    assert.ok(subway.car.pose.pos.distanceTo(to.route.point(to.d))<.2);
+    subwayFrame(.05);assert.equal(subway,null);assert.equal(S.px,to.x);assert.equal(S.py,to.y);
+    assert.equal(S.day,day+1);assert.ok(bodyFits(S.px,S.py));journeys++;
+  }
+  assert.equal(journeys,50);
+  const line=surface.routes[0];
+  serviceMenu(line.stops[0]);pick(0);assert.equal(subway,null);closeDlg();
+  S.coins=1;serviceMenu(line.stops[0]);pick(3);alight(true);
+  assert.equal(S.py,line.stops[1].y);
+  console.log('Street transport passed:',journeys,'journeys, full traffic cycle and early exit');
   checkRooms();
   console.log('Walk simulation passed:',FOLK.length,'pedestrians,',destinations.length,'destinations');
 }

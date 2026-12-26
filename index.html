@@ -152,7 +152,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
       <p class="credit">Карта © участники OpenStreetMap, ODbL</p>
     </div>
   </div>
-  <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><div class="atlas"><canvas id="mapc"></canvas><div id="places"></div></div><p class="keys" style="margin-top:8px">Выбери место, и герой пойдёт к нему. Нажми на карту для своей отметки. Закрыть — M или Esc.</p></div></div>
+  <div class="ov" id="mapov" hidden><div class="card"><h2 style="font-size:30px">Карта города</h2><div class="atlas"><canvas id="mapc"></canvas><div id="places"></div></div><p class="keys" style="margin-top:8px">Выбери место, и герой пойдёт к нему. Красная линия — трамвай, голубая — троллейбус. Выбери остановку в списке, чтобы дойти до неё. Закрыть — M или Esc.</p></div></div>
   <div class="ov" id="jourov" hidden><div class="card" id="jour"></div></div>
   <div class="ov" id="pauseov" hidden><div class="card" id="pausec"></div></div>
   <div class="ov" id="endov" hidden><div class="card" id="endc"></div></div>
@@ -186,6 +186,8 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 <script src="marel.js"></script>
 <script src="rooms.js"></script>
 <script src="nevsky.js"></script>
+<script src="transit.js"></script>
+<script src="rolling-stock.js"></script>
 <script src="interiors.js"></script>
 <script src="sculptures.js"></script>
 <script>
@@ -619,7 +621,7 @@ addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
   return;
  }
  if(subway&&!dlgOpen){
-  if(k==='escape'){leaveMetro();return}
+  if(k==='escape'){if(subway.ride)alight(true);else leaveMetro();return}
   if(['KeyE','KeyF','Enter'].includes(e.code)){if(!e.repeat)actQ=true;e.preventDefault();return}
   keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();return
  }
@@ -648,6 +650,20 @@ function canOpenJournalOrMap(){return !subway&&$('#title').hidden&&$('#pauseov')
 function toggleMap(){if(!canOpenJournalOrMap())return;const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=false;return}$('#jourov').hidden=true;o.hidden=false;paused=true;showPlaces();drawMap()}
 function showPlaces(){
  const places=$('#places');places.replaceChildren();
+ for(const route of surface.routes){
+   const button=document.createElement('button');
+   button.type='button';button.style.borderLeft='5px solid '+route.color;
+   button.innerHTML='<strong>'+route.name+'</strong><span>Выбрать остановку · '+route.stops.length+'</span>';
+   places.appendChild(button);
+   const list=document.createElement('div');list.hidden=true;list.className='serviceStops';
+   button.onclick=()=>{list.hidden=!list.hidden};
+   for(const stop of route.stops){
+     const b=document.createElement('button');b.type='button';b.textContent=stop.name;
+     b.onclick=()=>{S.wp={x:stop.x,y:stop.y,name:stop.n};toggleMap();AUTO.on=false;toggleAuto()};
+     list.appendChild(b);
+   }
+   places.appendChild(list);
+ }
  for(const n of [...doors,...NPC.filter(n=>n.k==='shop')]){
   const s=SHOPS[n.id]||STORY_PLACES[n.id],button=document.createElement('button');
   button.type='button';
@@ -661,6 +677,7 @@ function showPlaces(){
 }
 function drawMap(){const c=$('#mapc'),k=5;c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.drawImage(stat,0,0,W*k,H*k);
  if(!has('card')){x.fillStyle='rgba(8,12,18,.86)';x.beginPath();for(let y=0;y<H/4;y++)for(let X=0;X<W/4;X++)if(!disc[y*(W/4)+X])x.rect(X*4*k,y*4*k,4*k,4*k);x.fill()}
+ drawService(x,(a,b)=>[a*k,b*k]);
  x.font='14px Golos';x.textAlign='center';
  const mark=(px,py,cl,t)=>{x.fillStyle=cl;x.beginPath();x.arc(px/T*k,py/T*k,5,0,7);x.fill();if(t){x.fillStyle='#ece4cf';x.fillText(t,px/T*k,py/T*k-10)}};
  NPC.forEach(n=>{const d=disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)];if(has('card')||d)mark(n.x,n.y,n.k==='shop'?'#c98d78':'#8fb4cf',n.k==='shop'?'':n.n.split(' ')[0])});
@@ -783,6 +800,7 @@ function shopPrompt(room){
 }
 function indoorAction(){
  if(!subway||dlgOpen||paused)return;
+ if(subway.ride)return alight();
  if(!subway.shop)return chooseStation();
  if(subway.action==='exit')return subway.shop.id==='roof'?chronicle.act('down'):leaveMetro();
  if(subway.action==='sit')return waitMenu(subway.shop.n);
@@ -835,8 +853,9 @@ function chooseStation(){
  }})),{t:'Остаться на платформе'},{t:'Выйти в город',f:leaveMetro}]);
 }
 $('#railAction').onclick=indoorAction;
-$('#railExit').onclick=()=>{if(!dlgOpen)leaveMetro()};
+$('#railExit').onclick=()=>{if(!dlgOpen){if(subway?.ride)alight(true);else leaveMetro()}};
 function subwayFrame(dt){
+ if(subway.ride)return rideFrame(dt);
  const p=subway;
  const ready=!paused&&!dlgOpen&&!p.trip;
  const key=k=>keys[k]?1:0;
@@ -929,6 +948,7 @@ function drawMini(){const Wd=miniC.width,Hd=miniC.height,s=2.6;const tiles=Wd/s;
  mc.save();mc.clearRect(0,0,Wd,Hd);mc.beginPath();mc.arc(Wd/2,Hd/2,Wd/2-2,0,7);mc.clip();mc.fillStyle='#0b1118';mc.fillRect(0,0,Wd,Hd);
  mc.drawImage(stat,sx*T,sy*T,tiles*T,tiles*T,0,0,Wd,Hd);mc.fillStyle='rgba(8,12,18,.25)';mc.fillRect(0,0,Wd,Hd);
  const to=(x,y)=>[(x/T-sx)*s,(y/T-sy)*s];
+ drawService(mc,(x,y)=>to(x*T,y*T),true);
  if(has('nose'))COINS.forEach(c=>{if(c.got)return;const[a,b]=to(c.x,c.y);if(a>0&&b>0&&a<Wd&&b<Hd){mc.fillStyle='#ffd65a';mc.fillRect(a-1.5,b-1.5,3,3)}});
  METRO.forEach(m=>{if(!S.seen[m.id])return;const[a,b]=to(m.x,m.y);mc.fillStyle='#c0392b';mc.beginPath();mc.arc(a,b,6,0,7);mc.fill();mc.fillStyle='#fff';mc.font='bold 9px Golos';mc.textAlign='center';mc.fillText('М',a,b+3)});
  NPC.forEach(n=>{if(n.k!=='shop'||!S.seen['shop_'+n.id])return;const[a,b]=to(n.x,n.y);mc.fillStyle='#c98d78';mc.beginPath();mc.arc(a,b,3.5,0,7);mc.fill()});
@@ -1026,7 +1046,7 @@ function routeTick(dt){ROUTE.t-=dt;const g0=goalNow;if(!g0){ROUTE.path=null;retu
  if(ROUTE.t<=0||key!==ROUTE.key){ROUTE.t=.6;ROUTE.key=key;ROUTE.path=findPath(Math.floor(g0.p[0]/T),Math.floor(g0.p[1]/T));ROUTE.i=0;ROUTE.dirty=true}
  const P=ROUTE.path;if(!P)return;while(ROUTE.i<P.length-1){const c=P[ROUTE.i],next=P[ROUTE.i+1];if(Math.hypot((c%W+.5)*T-S.px,((c/W|0)+.5)*T-S.py)<T*.9&&clearLine(S.px,S.py,(next%W+.5)*T,((next/W|0)+.5)*T)){ROUTE.i++;ROUTE.dirty=true}else break}}
 function autoSteer(){const P=ROUTE.path,g0=goalNow;if(!g0)return null;
- const door=doors.some(n=>n.x===g0.p[0]&&n.y===g0.p[1]);
+ const door=doors.some(n=>n.x===g0.p[0]&&n.y===g0.p[1])||surface.stops.some(n=>n.x===g0.p[0]&&n.y===g0.p[1]);
  if(Math.hypot(g0.p[0]-S.px,g0.p[1]-S.py)<(door?.63:1.5)*T){toast('Пришли: '+g0.t+'.');return null}
  if(!P){toast(raised()?'Мосты разведены — туда сейчас не пройти.':'Туда не пройти.');return null}
  if(!P.length){
@@ -1158,6 +1178,7 @@ function update(dt){
  if(CHZ.on){CHZ.p+=CHZ.v*dt;if(CHZ.p>1){CHZ.p=1;CHZ.v=-Math.abs(CHZ.v)}if(CHZ.p<0){CHZ.p=0;CHZ.v=Math.abs(CHZ.v)}const el=$('#chzI');if(el)el.style.left=(CHZ.p*100)+'%'}
  if(fade>0)fade=Math.max(0,fade-dt*.8);if(shake>0)shake=Math.max(0,shake-dt);
  if(paused||dlgOpen){curBest=null;return}
+ moveTraffic(serviceTime+dt);
  S.t+=dt*2*SET.ts;nagging(dt);if(S.t>=1440){S.t-=1440;S.day++;toast('День '+S.day+'. Город всё тот же.')}
  const hN=Math.floor(S.t/60);if(hN!==lastH){lastH=hN;hourEvents(hN)}
  const h=S.t/60;
@@ -1193,6 +1214,7 @@ function update(dt){
    const rr=R;
    if(n.k!=='shop'&&n.k!=='bird'&&n.when(h)&&Math.abs(n.x-S.px)<rr&&Math.abs(n.y-S.py)<rr)push(n.x,n.y,rr);
   }}
+ if(inVehicle(S.px,S.py))[S.px,S.py]=yieldToCar(S.px,S.py,4);
  P.moving=Math.hypot(S.px-startX,S.py-startY)>dt*3;
  const tx=Math.floor(S.px/T),ty=Math.floor(S.py/T);
  if(g[I(tx,ty)]===EDGE){S.attempts++;teleportHome(EXITS[(S.attempts-1)%EXITS.length]);S.t=(S.t+60)%1440;lastH=Math.floor(S.t/60);S.san-=5;if(S.attempts===1)addLore('exit','Черта города','Город не отпускает: за его чертой — туман, а за туманом снова Сенатская площадь.')}
@@ -1225,7 +1247,7 @@ function update(dt){
   if(rd<.8&&RIDER.cool<=0){if(Object.keys(S.arts).length===7){paused=true;RIDER.cool=60;say('Медный всадник','<em>Конь встаёт на дыбы прямо над тобой — и замирает. Всадник протягивает медную руку. Он знает, что у тебя семь тайн.</em>',[{t:'Отдать тайны Всаднику',f:()=>ending('rider')},{t:'Нет. Бежать',f:()=>{paused=false;toast('Всадник медлит. Беги!')}}])}
    else{S.caught++;S.san=Math.max(10,S.san-30);RIDER.on=false;teleportHome('«И во всю ночь безумец бедный… за ним повсюду Всадник Медный с тяжёлым топотом скакал». Ты приходишь в себя утром у Гром-камня.',7*60);addLore('rider','Медный всадник','С полуночи до пяти Всадник сходит с камня и гонится за тем, кто не спит. От него спасают разведённые мосты: на другой остров он не перескочит.')}}}
  // прохожие
- for(const p of FOLK){if(night&&!p.night)continue;folkMove(p,dt)}
+ for(const p of FOLK){if(night&&!p.night)continue;folkMove(p,dt);if(inVehicle(p.x,p.y)){[p.x,p.y]=yieldToCar(p.x,p.y,3.15);p.gx=null}}
  // взаимодействие
  let best=null,bd=1.9*T;const cand=[];
  NPC.forEach(n=>{
@@ -1238,6 +1260,7 @@ function update(dt){
    TALK[n.id]();
   }});
  });
+ for(const stop of surface.stops)cand.push({x:stop.x,y:stop.y,r:T*1.48,label:stop.n,f:()=>serviceMenu(stop)});
  for(const n of doors)cand.push({x:n.x,y:n.y,r:2*T,label:'Войти · '+n.n,f:()=>enterShop(n)});
  if(S.f.lamp&&!has('ship'))NLAMP.forEach((l,i)=>{if(!S.lamps[i])cand.push({x:l.x,y:l.y,label:'зажечь фонарь',f:()=>{S.lamps[i]=1;tone(880,.3,'triangle',.06);toast(`Фонарь зажжён: ${S.lamps.filter(Boolean).length}/6`)}})});
  if(raised()&&S.items.key>0)BR.forEach(b=>{if(b.d&&!b.forced)cand.push({x:b.cx*T,y:b.cy*T,r:Math.max(b.tiles.length/2,4)*T/1.4,label:'свести '+b.n+' ключом',f:()=>{S.items.key--;b.forced=true;toast(b.n+' сведён до утра.')}})});
@@ -1255,6 +1278,129 @@ function update(dt){
 /* ---------- 3D ---------- */
 const U=2,K=U/T;
 const solids=cityClearance();
+const surface=surfaceNetwork(THREE,U);
+for(const stop of surface.stops){
+ stop.x=(stop.sx+.5)*T;stop.y=(stop.sz+.5)*T;
+ stop.n=stop.route.name+' · '+stop.name;
+}
+let serviceTime=0;
+function moveTraffic(time){
+ serviceTime=time%surface.period;
+ for(const c of surface.cars){
+   c.pose=c.route.at(serviceTime+c.offset);
+   c.position(c.pose);
+ }
+}
+function inVehicle(x,y,r=.36){
+ for(const c of surface.cars){
+   const p=c.pose;if(!p)continue;
+   const dx=x*K-p.pos.x,dz=y*K-p.pos.z;
+   if(Math.abs(dx)>4.5||Math.abs(dz)>4.5)continue;
+   const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+   if(Math.abs(dx*cs-dz*sn)<1.034+r&&Math.abs(dx*sn+dz*cs)<c.route.half+r)return c;
+ }
+}
+function yieldToCar(x,y,r){
+ const c=inVehicle(x,y);
+ if(!c)return [x,y];
+ const {pos,yaw}=c.pose,sn=Math.sin(yaw),cs=Math.cos(yaw);
+ const side=(x*K-pos.x)*cs-(y*K-pos.z)*sn;
+ const sign=side>=0?1:-1;
+ for(const a of [sign,-sign])for(const extra of [0,.5,-.5,1,-1]){
+   const off=a*1.52-side;
+   const u=x+(cs*off+sn*extra)/K,v=y+(-sn*off+cs*extra)/K;
+   if(!inVehicle(u,v)&&clearLine(x,y,u,v,r))return [u,v];
+ }
+ return [x,y];
+}
+function drawService(ctx,to,small=false){
+ ctx.save();
+ for(const route of surface.routes){
+   ctx.lineWidth=small?1.3:3.6;ctx.strokeStyle=route.ink;ctx.globalAlpha=.83;ctx.beginPath();
+   route.samples.forEach((p,i)=>{
+     if(i%4)return;
+     const [x,y]=to(p.x/U,p.z/U);
+     if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   });
+   ctx.stroke();ctx.globalAlpha=1;
+   for(const stop of route.stops){
+     const [x,y]=to(stop.x/T,stop.y/T);
+     ctx.fillStyle=route.color;ctx.strokeStyle='#fff3ce';ctx.lineWidth=small?.8:1.6;
+     ctx.beginPath();ctx.arc(x,y,small?2.33:6,0,7);ctx.fill();ctx.stroke();
+   }
+ }
+ ctx.restore();
+}
+function serviceMenu(stop){
+ if(AUTO.on)toggleAuto();
+ const route=stop.route;
+ const options=route.stops.filter(s=>s!==stop).map(to=>surface.journey(stop,to)).sort((a,b)=>a.legs-b.legs);
+ const title=route.name+' · '+stop.name;
+ say(title,'Билет стоит одну копейку. В кармане '+S.coins+'. '+(route.tram?'Движение в обе стороны.':'Кольцевой маршрут.')+' Выбери остановку.',[
+   ...options.map(j=>({t:j.to.name+' · '+j.minutes+' мин',f:()=>{
+     if(!payCoin(1))return say(title,'Не хватает копейки. Поищи монетки на мостовой.');
+     if(document.pointerLockElement)document.exitPointerLock();
+     P.vx=P.vy=P.jy=P.jv=CAM.py_=CAM.pp_=0;
+     for(const k in keys)keys[k]=false;
+     curBest=null;actQ=jumpQ=false;
+     const car=surface.cars.find(c=>c.route===route);
+     const launch=j.start*route.leg+.11*route.leg;
+     subway={ride:j,car,age:0,launch,look:0,dir:j.to.i<stop.i&&route.tram?-1:1,dispose(){}};
+     moveTraffic(launch-car.offset);
+     $('#app').classList.add('underground');
+     $('#platform').hidden=false;$('#prompt').style.display='none';
+     $('#lineNo').style.backgroundColor=route.color;$('#lineNo').textContent=route.number;
+     $('#railExit').disabled=$('#railAction').disabled=false;
+     $('#railAction').textContent='Доехать сразу · E';
+     $('#railExit').textContent='Выйти на следующей';
+     $('#stopName').textContent=title;
+     $('#railHint').textContent='До остановки «'+j.to.name+'»';
+     tone(route.tram?856:540,.22,'sine',.052);
+   }})),{t:'Уйти'}]);
+}
+function alight(early=false){
+ const {ride:j,age,car,launch}=subway;
+ const count=early?Math.min(j.legs,1+Math.floor(age/j.route.leg)):j.legs;
+ const dest=j.route.visit(j.start+count);
+ moveTraffic(launch-car.offset+count*j.route.leg);
+ S.t+=count*3+1;
+ if(S.t>=1440){S.day++;S.t-=1440}
+ lastH=Math.floor(S.t/60);S.px=dest.x;S.py=dest.y;
+ S.seen['surface_'+j.route.number+'_'+dest.i]=1;
+ if(S.wp&&Math.hypot(S.wp.x-S.px,S.wp.y-S.py)<T*2)S.wp=null;
+ const target=j.route.point(dest.d);
+ CAM.yaw=Math.atan2(target.x-S.px*K,target.z-S.py*K);
+ ROUTE.t=0;goalT=0;goalNow=curGoal();
+ $('#railExit').textContent='Выход в город';
+ leaveMetro();toast(dest.name+' · '+fmt(S.t));
+}
+function rideFrame(dt){
+ const p=subway,j=p.ride;
+ if(!paused&&!dlgOpen){
+   if(actQ||reduceMotion.matches)return alight();
+   p.age+=dt*1.54;
+   if(p.age>=j.duration)return alight();
+   p.look=clamp(p.look+(CAM.py_||0)+dt*1.75*((keys.KeyQ||keys.ArrowLeft?1:0)-(keys.KeyR||keys.ArrowRight?1:0)),-2.5,2.5);
+   CAM.py_=CAM.pp_=0;
+   moveTraffic(p.launch+p.age-p.car.offset);
+   const i=Math.min(j.legs,Math.floor(p.age/j.route.leg)+1);
+   $('#stopName').textContent=j.route.name+' → '+j.to.name;
+   $('#railHint').textContent='Следующая · '+j.route.visit(j.start+i).name+'   ·   '+i+' / '+j.legs+'   ·   Q / R — осмотреться';
+ }
+ render(performance.now());
+}
+function rideView(p){
+ const {pos,yaw}=p.car.pose,forward=yaw+(p.dir===1?0:Math.PI);
+ const axis=forward+p.look;
+ cam.position.set(pos.x+.83*Math.sin(forward),1.688,pos.z+.83*Math.cos(forward));
+ cam.lookAt(cam.position.x+Math.sin(axis),1.658,cam.position.z+Math.cos(axis));
+ playerM.visible=goalM.visible=ringM.visible=rain.visible=snow.visible=false;
+ if(routeM)routeM.visible=false;
+ $('#cross').style.display='none';
+ oc.setTransform(DPR,0,0,DPR,0,0);oc.clearRect(0,0,VW,VH);
+ R3.render(scene,cam);
+}
+
 const cv=$('#cv'),ovc=$('#ov'),oc=ovc.getContext('2d');
 let VW=0,VH=0,DPR=1;
 const CAM={yaw:Math.PI,pitch:.235,dist:5.45,fpp:0};
@@ -1455,7 +1601,19 @@ function buildWorld(groundCanvas){
  // Keep a continuous central lane through parks, bridges and narrow streets.
  function lampPost(x,y,r,questLamp){
   const a=Math.floor(x/T),b=Math.floor(y/T);
-  const u=(a+(x/T-a<.5?.16:.84))*U,v=(b+(y/T-b<.5?.16:.84))*U;
+  let u=(a+(x/T-a<.5?.16:.84))*U,v=(b+(y/T-b<.5?.16:.84))*U;
+  if(surface.nearLane(u,v,2.36)){
+    // Use pavement outside the vehicle envelope, preserving tile centres.
+    outer:for(const d of [0,1,2,3])for(const [dx,dy] of DIRS){
+      const i=I(a+d*dx,b+d*dy);
+      if(!REACH[i])continue;
+      for(const ex of [.16,.84])for(const ez of [.16,.84]){
+        const q=(a+d*dx+ex)*U,t=(b+d*dy+ez)*U;
+        if(surface.nearLane(q,t,2.36)||!solids.fits(q,t,.27))continue;
+        u=q;v=t;break outer;
+      }
+    }
+  }
   const collider=solids.add(u-r,v-r,u+r,v+r,3.28,0,!questLamp);
   if(questLamp){collider.hidden=true;questLamp.collider=collider}
   return [u/K,v/K];
@@ -1486,6 +1644,7 @@ function buildWorld(groundCanvas){
   if(box.max.y<.5)continue;
   solids.add(box.min.x,box.min.z,box.max.x,box.max.z,box.max.y,box.min.y);
  }
+ buildSurfaceStops(THREE,scene,surface,solids);moveTraffic(0);
  reflectionExclusions.push(goalM,routeM,ringM);
  // осадки
  {const n=1600,a=new Float32Array(n*6);for(let i=0;i<n;i++){const x=(Math.random()-.5)*70,y=Math.random()*30,z=(Math.random()-.5)*70;a.set([x,y,z,x-.05,y+.7,z],i*6)}const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(a,3));rain=new THREE.LineSegments(gg,new THREE.LineBasicMaterial({color:0xc8d6e2,transparent:true,opacity:.45}));rain.frustumCulled=false;scene.add(rain);
@@ -1769,7 +1928,8 @@ let lpT=0;const tmpV=new THREE.Vector3();let camDrag=false;const bgC=new THREE.C
 function placeWalker(m,x,y,t,key){const wx=x*K,wz=y*K;const pp=prevPos.get(key);let moving=false;if(pp){const dx=wx-pp[0],dz=wz-pp[1];if(dx*dx+dz*dz>1e-6){const ta=Math.atan2(dx,dz);let d=ta-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,(placeWalker.dt||.016)*9);moving=true}}prevPos.set(key,[wx,wz]);m.position.set(wx,moving?Math.abs(Math.sin(t*9+x))*.06:0,wz);return moving}
 function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||t));render.lt=t;placeWalker.dt=dt;const h=front?19.65:S.t/60;
  const bridge=NPCM.griffin.position;
- const px=front?bridge.x-2.36:S.px*K,pz=front?bridge.z-.35:S.py*K;
+ const ridePos=subway?.ride&&subway.car.pose.pos;
+ const px=front?bridge.x-2.36:ridePos?ridePos.x:S.px*K,pz=front?bridge.z-.35:ridePos?ridePos.z:S.py*K;
  // день и ночь
  const white=clamp((Math.abs(h-12)-7)/3,0,1);
  let dark=h>=22||h<4.5?.85:h<8?.85-(h-4.5)/3.5*.77:h<17?.08:h<22?.08+(h-17)/5*.77:.85;
@@ -1817,7 +1977,7 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  const far2=(appliedQuality==='low'?45:appliedQuality==='mid'?60:80)**2;
  FOLK.forEach((p,k)=>{
   const m=FOLKM[k],u=m.userData,dx=p.x*K-px,dz=p.y*K-pz;
-  m.visible=!(night&&!p.night)&&dx*dx+dz*dz<far2;
+  m.visible=!(night&&!p.night)&&dx*dx+dz*dz<far2&&!inVehicle(p.x,p.y,.25);
   if(!m.visible)return;
   m.position.set(p.x*K,0,p.y*K);
   const talking=dlgOpen&&streetSpeaker===p,turn=talking||p.wait>0;
@@ -1866,6 +2026,7 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
   R3.render(scene,cam);
   return;
  }
+ if(ridePos)return rideView(subway);
  updateRain(dt);
  // камера
  {const k=Math.min(1,dt*12),a=(CAM.py_||0)*k,b=(CAM.pp_||0)*k;CAM.yaw+=a;CAM.py_-=a;CAM.pp_-=b;if(SET.view==='fp')CAM.fpp=clamp(CAM.fpp+b,-1.35,1.35);else CAM.pitch=clamp(CAM.pitch+b,.12,1.35);
@@ -1998,7 +2159,7 @@ function startNew(id){
   :'WASD — идти. Зажми мышь и тяни, чтобы повернуться. E — говорить.';
  enterShop(sites.marel);
  say('Marel Hotel · Невский, 102',
-  '<em>'+heroById(S.hero).story+'</em> У стойки отеля лежит гостевая книга. Из неё выпали четыре страницы. Подойди к стойке и нажми E или выйди в город через дверь за спиной. На улице M открывает карту, J — журнал.<br>Теперь все поезда идут только в Петербург. На обороте билета проступили слова «Семь тайн, и город тебя услышит. Начни с грифонов на Банковском мосту. Возьми копейку».<br><span class="keys">'+controls+'</span>',
+  '<em>'+heroById(S.hero).story+'</em> У стойки отеля лежит гостевая книга. Из неё выпали четыре страницы. Подойди к стойке и нажми E или выйди в город через дверь за спиной. У отеля останавливается троллейбус № 10. На улице M открывает карту, J — журнал.<br>Теперь все поезда идут только в Петербург. На обороте билета проступили слова «Семь тайн, и город тебя услышит. Начни с грифонов на Банковском мосту. Возьми копейку».<br><span class="keys">'+controls+'</span>',
   [{t:'Осмотреть отель',f:finishOpening},{t:'Выйти к грифонам',f:leaveMetro}]);
 }
 const picker=$('#heroPicker'),heroForm=$('#heroForm');

@@ -196,6 +196,8 @@ header button+button {border-left:1px solid var(--line); border-radius:0}
 #places button:hover,#places button:focus-visible {background:#fff1d6;border-color:#865736}
 #places strong {display:block;font:500 17px/1.4 var(--book)}
 #places span {color:#6a4735}
+.serviceStops:not([hidden]) {display:grid;gap:2px;padding-left:9px}
+#places .serviceStops button {font-size:12px;padding:6px 9px}
 #bAuto,header button,#help,#bUI {font-family:Golos,system-ui,sans-serif}
 @media(max-width:760px){
   #mapov .atlas {grid-template-columns:1fr}
