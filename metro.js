@@ -29,7 +29,7 @@ const STATION_STYLE={
  'Владимирская':[1,'pylon','efd9af','815844','c6974a','chandelier','wall','wheat'],
  'Горный институт':[4,'pylon','e2ded7','763a32','b48647','wing','glass','crystal']
 };
-function metroKit(T,root){
+function metroKit(T,root,daylight=null,indoor=false){
   const sets=new Map(),cube=new T.BoxGeometry(),round=new T.CylinderGeometry(1,1,1,24);
   const circle=new T.TorusGeometry(1,.044,6,36);
   const dummy=new T.Object3D(),ink=new T.Color();
@@ -47,16 +47,19 @@ function metroKit(T,root){
       const m=stone?rockCladding(T,finish):finish==='lit'?new T.MeshBasicMaterial():
         new T.MeshPhongMaterial(finish==='metal'?{specular:0x998676,shininess:78}:
           finish==='wood'?{specular:0x392317,shininess:26}:{specular:0x211f1d,shininess:24});
+      if(daylight&&['s','litPane','pane'].includes(finish))
+        daylight.coat(m,finish==='s'?'stone':finish==='pane'?'glass':'lit');
       m.name=finish;
       if(finish==='wood'){
-        m.customProgramCacheKey=()=>'bench-wood';
+        m.extensions={derivatives:true};m.customProgramCacheKey=()=>'bench-wood';
         m.onBeforeCompile=shader=>{
           shader.vertexShader='varying vec3 plank;\n'+shader.vertexShader.replace('#include <begin_vertex>',
             '#include <begin_vertex>\nplank=(instanceMatrix*vec4(position,1.)).xyz;');
           shader.fragmentShader='varying vec3 plank;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
             #include <color_fragment>
-            float arc=plank.x*671.+plank.y*472.+sin(plank.z*4.)*1.8+sin(plank.z*11.+plank.x*16.)*.56;
-            diffuseColor.rgb*=.961+.073*cos(arc)+.035*sin(arc*2.61);
+            float arc=plank.z*147.+plank.y*185.+sin(plank.x*6.+plank.z*9.)*1.72+sin(plank.z*33.+plank.x*2.)*1.38;
+            float fadeGrain=1.-smoothstep(.6,3.1,fwidth(arc));
+            diffuseColor.rgb*=.965+fadeGrain*(.074*cos(arc)+.035*sin(arc*2.61));
           `);
         };
       }
@@ -73,7 +76,12 @@ function metroKit(T,root){
     ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);
     if(bar){ctx.fillStyle=bar;ctx.fillRect(0,0,40,c.height)}
     ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.font='600 '+Math.floor(c.height*(sub?.43:.61))+'px Golos, Arial, sans-serif';
+    if(daylight||indoor){
+      ctx.strokeStyle=fg;ctx.lineWidth=2;ctx.globalAlpha=.65;
+      ctx.strokeRect(8,6,1008,c.height-12);ctx.globalAlpha=1;
+      if('letterSpacing' in ctx)ctx.letterSpacing='2px';
+      ctx.font='650 '+Math.floor(c.height*(sub?.515:.705))+'px Cormorant, Georgia, serif';
+    }else ctx.font='600 '+Math.floor(c.height*(sub?.43:.61))+'px Golos, Arial, sans-serif';
     ctx.fillText(text,512,sub?c.height*.34:c.height*.515,929);
     if(sub){
       ctx.font='500 '+Math.floor(c.height*.234)+'px Golos, Arial, sans-serif';

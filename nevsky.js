@@ -1,6 +1,6 @@
 // The plaques face the walkable approach, including the two palace facades.
-function storyDoor(T,scene,n,K,solids){
- const root=new T.Group(),{box:B,cyl:C,ring:R,board:sign,glow:L,finish}=metroKit(T,root);
+function storyDoor(T,scene,n,K,solids,daylight){
+ const root=new T.Group(),{box:B,cyl:C,ring:R,board:sign,glow:L,finish}=metroKit(T,root,daylight);
  const {dx,dy,width:w,id}=n,style=STORY_PLACES[id],singer=id==='singer';
  const brass='#d5ac65',ink='#272129',trim='#f5e3c2',dark=style.color;
  const px=n.wall?n.wall[0]*2:n.x*K-1.49*dx+dy*n.shift,pz=n.wall?n.wall[1]*2:n.y*K-1.49*dy-dx*n.shift;
@@ -11,7 +11,7 @@ function storyDoor(T,scene,n,K,solids){
  const glass=singer?'#84a8a0':id==='flat'?'#b19369':'#ffdb9c';
  for(const a of [-1,1]){
    const x=a*(w*.25+.397),sx=w/2-.94;
-   L(glass,x,1.367,.183,sx,1.957,.043);
+   B(glass,x,1.367,.183,sx,1.957,.043,0,0,0,'litPane');
    for(let j=-3;j<=3;j++){
      B(dark,x+sx*j/7,1.38,.219,.028,2.02,.053);
      if(id==='library'||id==='editions'||singer)for(let i=0;i<3;i++){
@@ -26,13 +26,13 @@ function storyDoor(T,scene,n,K,solids){
      for(const y of [.15,.252,2.41,2.53])B(brass,a*u,y,.252,.267,.069,.216);
    }
    B('#714532',a*.37,1.232,.232,.712,2.44,.061,0,0,0,'wood');
-   B('#364041',a*.372,1.531,.274,.572,1.486,.042);
+   B('#364041',a*.372,1.531,.274,.572,1.486,.042,0,0,0,'pane');
    for(const h of [.679,.754,1.939,2.31])B(brass,a*.37,h,.309,.61,.023,.02);
    B(brass,a*.142,1.226,.321,.037,.362,.07);
    B(brass,a*.78,2.821,.3,.025,.401,.02);
  }
  B(brass,0,2.927,.204,w,.617,.092);
- sign(style.sign,0,2.925,.259,w-.064,.556,0,dark,trim,style.address||'Петербург');
+ sign(style.sign,0,id==='marel'?2.983:2.925,.259,w-.064,id==='marel'?.446:.556,0,dark,trim,id==='marel'?'':style.address||'Петербург');
  for(let i=-1;i<=1;i++)B(i===0?brass:dark,0,3.317+i*.062,.184,w+.096,.06,.426);
  // Shallow curved bays continue above the shopfronts. Keep projections over
  // the pavement above head height and account for them in the camera sweep.
@@ -46,7 +46,7 @@ function storyDoor(T,scene,n,K,solids){
      const x=side*w*.298;
      for(let j=-2;j<=2;j++){
        const t=j*.237,u=x+.949*Math.sin(t),p=.956*Math.cos(t)-.594;
-       B(j===-1?'#d6ad79':'#344d54',u,4.529,p,.236,1.63,.044,0,0,t);
+       B(j===-1?'#d6ad79':'#344d54',u,4.529,p,.236,1.63,.044,0,0,t,j===-1?'litPane':'pane');
        B(clad,u+.099*Math.cos(t),4.529,p-.099*Math.sin(t)+.026,.038,1.685,.078,0,0,t);
        for(const y of [3.719,4.91,5.311])B(brass,u,y,p+.036,.248,.041,.058,0,0,t);
      }
@@ -69,7 +69,7 @@ function storyDoor(T,scene,n,K,solids){
  if(hotel){
    // Maroon fan canopy with gold edging and a projecting enamel sign.
    for(let k=-7;k<=7;k++){
-     const t=k*.094,x=1.43*Math.sin(t),y=1.382+1.259*Math.cos(t);
+     const t=k*.094,x=1.43*Math.sin(t),y=1.305+1.259*Math.cos(t);
      B(k%2?'#6d2639':'#883547',x,y,.688,.143,.057,.917,-t);
      B(brass,x,y,1.145,.143,.042,.054,-t);
      B(dark,x,y-.094,1.126,.142,.149,.041);
@@ -110,8 +110,8 @@ function storyDoor(T,scene,n,K,solids){
  }
  finish();
 }
-function dressNevsky(T,scene,{W,H,g,BUILD,INS,shopCells,NEV,U}){
- const {box:B,cyl:C,glow:L,board:sign,finish}=metroKit(T,scene);
+function dressNevsky(T,scene,{W,H,g,BUILD,INS,shopCells,NEV,U},daylight){
+ const {box:B,board:sign,finish}=metroKit(T,scene,daylight);
  const cream='#f3dfba',iron='#262f36',gold='#c19656';
  const colors=['#788f80','#a16d54','#a88b55','#7c7780','#436664','#88514a'];
  const [x0,z0]=NEV(0),[x1,z1]=NEV(1);
@@ -136,7 +136,7 @@ function dressNevsky(T,scene,{W,H,g,BUILD,INS,shopCells,NEV,U}){
        }
        trim(iron,0,1.408,.094,w*.724,1.736,.09);
        for(const a of [-1,1]){
-         L(i%4?'#edbd82':'#94a3a8',x+a*w*.157,1.419,b-side*.15,w*.272,1.57,.028);
+         B('#94a3a8',x+a*w*.157,1.419,b-side*.15,w*.272,1.57,.028,0,0,0,i%4?'litPane':'pane');
          trim(iron,a*w*.15,1.839,.178,w*.313,.044,.032);
          trim('#374451',a*w*.116,3.363,.088,w*.203,.754,.047);
        }

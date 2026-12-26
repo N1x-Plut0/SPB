@@ -1,6 +1,6 @@
 // Local metres, +Z towards the viewer. Assemble repetitive stonework in batches
 // per building, sharing geometry and materials across the whole district.
-function historicArchitecture(T,scene,solids){
+function historicArchitecture(T,scene,solids,daylight){
  const pi=Math.PI,tau=pi*2,both=[-1,1],cream='#f5e5c7',pearl='#fff4db',sand='#c4ab85',
    gold='#e0ad4e',brass='#aa7434',verd='#42635c',bronze='#38463f',ink='#202f39',
    zinc='#56666d',rose='#954f43',ash='#94857b',glass='#374f5e',lit='#ffdfa0';
@@ -14,8 +14,10 @@ function historicArchitecture(T,scene,solids){
  const alloy=new T.MeshPhongMaterial({specular:0xb99860,shininess:44,emissive:0x241300});
  const patina=new T.MeshPhongMaterial({specular:0x4b514b,shininess:32});
  const panes=new T.MeshPhongMaterial({specular:0xa1b0c1,shininess:68});
- const glow=new T.MeshPhongMaterial({emissive:0xf3b05e,emissiveIntensity:0});
+ const glow=new T.MeshPhongMaterial();
  const domeMat=new T.MeshPhongMaterial({vertexColors:true,specular:0xb2a075,shininess:45});
+ daylight.coat(stone,'stone');daylight.coat(panes,'glass');daylight.coat(glow,'lit');
+ daylight.coat(patina,'copper');daylight.coat(alloy,'gold');daylight.coat(domeMat,'gold');
  const buildings=[],cache=new Map();
  let root,sets,detail;
  function begin(name,x,z,angle=0){
@@ -142,7 +144,7 @@ function historicArchitecture(T,scene,solids){
      for(const k of [0,.287])box(bronze,lx,ly+k,z+.395,.185,.047,.185);
    }
    fan(x,h,z+.145,r,glass,gold);
-   const plaque=metroKit(T,root).board(name,0,0,0,w*1.22,.275,0,'#273735','#f6dfa1');
+   const plaque=metroKit(T,root,daylight).board(name,0,0,0,w*1.22,.275,0,'#273735','#f6dfa1');
    plaque.position.set(x,h+.013,z+.244).applyMatrix4(A.matrix);plaque.rotation.y=A.rotation.y;
  }
  // Distinct roof silhouettes. The enamel pattern follows the curved surface.
@@ -507,8 +509,7 @@ function historicArchitecture(T,scene,solids){
    begin(id,x,z);monument(id==='alexander');finish();
    solids.add(x-1.13,z-1.13,x+1.13,z+1.13,id==='alexander'?19:11);
  }
- function update(x,z,night,quality){
-   glow.emissiveIntensity=.065+night*1.64;
+ function update(x,z,quality){
    for(const {root,detail} of buildings){
      const dist=(root.position.x-x)**2+(root.position.z-z)**2;
      root.visible=dist<175**2;

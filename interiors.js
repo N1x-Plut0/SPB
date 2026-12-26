@@ -3,7 +3,10 @@ function buildShopInterior(T,n,store,hour){
  const id=n.id,cathedral=id==='isaak',flat=id==='flat',roof=id==='roof';
  const shop=!ADDRESSES[id]&&!flat&&!roof&&!cathedral,books=id==='books',flowers=id==='flowers';
  const world=new T.Scene(),cam=new T.PerspectiveCamera(66,1,.035,155);
- const {box:B,cyl:C,glow:L,board:sign,finish}=metroKit(T,world);
+ const {box:boxPart,cyl:C,glow:L,board:sign,finish}=metroKit(T,world,null,true);
+ // The enclosing shell lets in daylight. Furniture casts shadows independently.
+ const B=(c,x,y,z,a,b,h,rz=0,rx=0,ry=0,finish='s')=>
+   boxPart(c,x,y,z,a,b,h,rz,rx,ry,finish==='s'&&y<3.21&&h<6&&a<6.4?'furniture':finish);
  const gold='#bf8d43',cream='#f3e3c3',wood='#70432d',walnut='#412b25',ink='#253038',accent=store.color;
  const PI=Math.PI,w=cathedral?8:roof?5:3.55,d=cathedral?11:roof?7:4.45;
  const solids=[],spots=[],ellipses=[],darken=[],glass=[],owned=new Set();
@@ -17,7 +20,9 @@ function buildShopInterior(T,n,store,hour){
  const post=(c,x,y,z,r,h)=>C(c,x,y,z,r,h,r,0,0,0,c===gold?'metal':'s');
  const plank=(x,y,z,a,b,h)=>B(wood,x,y,z,a,b,h,0,0,0,'wood');
  function pane(x,y,z,width,height){
-   const m=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({side:T.DoubleSide}));
+   const m=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({
+     side:T.DoubleSide,transparent:true,opacity:.14,depthWrite:false
+   }));
    m.position.set(x,y,z);world.add(m);glass.push(m);
  }
  const light=new T.HemisphereLight(0xffefcf,0xb38470,.87);
@@ -72,40 +77,73 @@ function buildShopInterior(T,n,store,hour){
    for(const dy of [.038,h-.05,h-.076])B(gold,x,y+dy,z,side?.249:.081,.009,side?.081:.249);
  }
  function storefront(){
+   // Actual openings and a shallow exterior street give parallax on approach.
+   B(cream,0,3.32,d,2*w,.76,.12);
    for(const s of [-1,1]){
      const x=s*2.02;
+     B(cream,x,.342,d,2.32,.684,.12);
+     B(cream,3.357*s,1.489,d,.394,2.978,.12);
+     B(cream,.787*s,1.487,d,.164,2.974,.12);
+     B(walnut,.627*s,1.681,d-.08,.185,1.58,.095);
      pane(x,1.81,d-.067,2.31,2.28);
      for(let j=-2;j<=2;j++)B(walnut,x+j*.56,1.8,d-.1,.044,2.34,.056);
      for(const y of [.68,2.27,2.94])B(wood,x,y,d-.114,2.37,.062,.053);
      plank(x,.67,d-.18,2.43,.082,.37);
      for(let k=0;k<9;k++)B(accent,x+s*(.75+k*.045),1.88,d-.21+.04*Math.sin(4*k),.064,2.25,.12);
    }
-   B(wood,0,1.34,d-.08,1.44,2.68,.095);pane(0,1.68,d-.134,1.08,1.57);
+   B(wood,0,.45,d-.08,1.44,.90,.095);
+   B(wood,0,2.717,d-.08,1.44,.52,.095);
+   pane(0,1.68,d-.134,1.08,1.57);
+   const outside=(color,x,y,z,a,b,h,kind='street')=>B(color,x,y,z,a,b,h,0,0,0,kind);
+   outside('#847f7f',0,-.14,14,110,.264,20);
+   outside('#5f5d62',0,-.012,11,110,.019,6);
+   for(const z of [7.85,14.15])outside('#b2a399',0,.019,z,100,.054,.238);
+   for(let i=-4;i<=4;i++){
+     const X=10*i,Z=16+Math.abs(i%3)*.39,H=8+Math.abs((i+2)%3)*.89;
+     outside(['#b09678','#7b9691','#bd8a6d','#b5a27a'][(i+4)%4],X,H/2,Z+2,10,H,4);
+     for(const y of [.28,2.7,H-.29,H])outside('#e2d6bf',X,y,Z,10,.186,.39);
+     outside('#425062',X,H+.34,Z+1,10,.62,2);
+     for(let j=-2;j<=2;j++){
+       const u=X+1.94*j;
+       for(const y of [1.53,4.05,6.55]){
+         outside('#e7d8bd',u,y,Z-.055,1.17,1.92,.142);
+         outside('#34465a',u,y,Z-.164,.959,1.674,.084,
+           (i*7+j+Math.floor(y))%3===0?'opposite':'street');
+         outside(cream,u,y,Z-.22,.053,1.74,.043);
+         outside(cream,u,y+.343,Z-.22,1.02,.048,.045);
+         outside(cream,u,y-.932,Z-.2,1.32,.108,.32);
+       }
+     }
+   }
+   for(const x of [-5,3.5]){
+     outside(ink,x,1.56,7.19,.094,3.12,.094);
+     outside(ink,x,3.1,7.19,.338,.107,.338);
+     outside(cream,x,3.36,7.19,.254,.439,.254,'opposite');
+     outside(ink,x,3.61,7.19,.372,.088,.372);
+   }
    for(const x of [-.69,0,.69])B(gold,x,1.59,d-.158,.032,2.12,.039);
    orb(gold,-.48,1.03,d-.18,.053,.053,.062);
    sign('ВЫХОД',0,2.86,d-.14,1.16,.255,PI,ink,cream);
  }
  function room(){
    B('#47342d',0,-.086,0,w*2,.142,d*2);
-   for(let j=0;j<42;j++)for(let i=0;i<4;i++)
-     B(pick(['#985d37','#85502e','#a8734f','#905836']),-w+(i+.5)*w/2,-.028,-d+(j+.5)*d/21,w/2-.005,.056,d/21-.004,0,0,0,'wood');
    B('#ece1c6',0,3.74,0,2*w,.12,d*2);
    for(const s of [-1,1]){
-     B('#d6bd98',s*w,1.85,0,.12,3.7,d*2);B('#dac399',0,1.85,s*d,w*2,3.7,.12);
+     B('#d6bd98',s*w,1.85,0,.12,3.7,d*2);
+     if(s<0)B('#dac399',0,1.85,s*d,w*2,3.7,.12);
      for(const y of [.1,1.02,3.42,3.56]){
        B(y>3?cream:walnut,s*(w-.084),y,0,.097,.102,d*2);
-       B(y>3?cream:walnut,0,y,s*(d-.084),2*w,.102,.097);
+       if(s<0||y>3)B(y>3?cream:walnut,0,y,s*(d-.084),2*w,.102,.097);
      }
      for(let i=-7;i<=7;i++){
        B(accent,s*(w-.066),.535,i*.59,.048,.873,.576);
-       for(let j=0;j<3;j++)B('#c6a57e',s*(w-.064),2.23,i*.59+j*.19,.027,2.31,.016);
+
      }
    }
    storefront();
    for(const x of [-2.15,0,2.15])shade(x,2.91,-.69,.79);
    shade(0,2.93,2.04,.78);
-   for(let i=0;i<3;i++)B([accent,'#c49255',accent][i],0,.003+i*.003,1.29,2.05-i*.1,.004,3.89-i*.1);
-   for(let i=-4;i<=4;i++)B('#d4ae71',0,.014,1.29+i*.37,.22,.006,.22,0,0,PI/4);
+
  }
  let owner;
  function furnishShop(){
@@ -117,7 +155,7 @@ function buildShopInterior(T,n,store,hour){
      B(walnut,.53*i,.49,-1.351,.474,.64,.042);
      B(accent,.53*i,.49,-1.313,.43,.601,.041);
    }
-   sign(store.sign.toUpperCase(),0,2.84,-d+.13,3.73,.71,0,accent,cream,store.hours+'    •    ПЕТЕРБУРГ',gold);
+   sign(store.sign,0,2.899,-d+.13,2.35,.638,0,accent,cream,store.hours+'    •    ПЕТЕРБУРГ',gold);
    for(const x of [-2.25,2.25]){
      B(walnut,x,1.41,-4.07,2.18,2.82,.47);
      for(let j=0;j<5;j++){
@@ -182,6 +220,7 @@ function buildShopInterior(T,n,store,hour){
  }
  if(ADDRESSES[id])furnishAddress(T,id,interiorExtras());else if(shop)furnishShop();else buildStoryPlace(T,id,interiorExtras());
  spot('exit',roof?'В коммуналку':'Выйти',0,d-.19,.87);
+ const daylight=roof||cathedral?null:decorateSalon(T,id,interiorExtras(),owned);
  finish();
  const temp=new T.Object3D();
  if(ellipses.length){
@@ -190,6 +229,28 @@ function buildShopInterior(T,n,store,hour){
      temp.position.set(x,y,z);temp.scale.set(a,b,h);temp.rotation.set(rx,0,rz);temp.updateMatrix();
      mesh.setMatrixAt(i,temp.matrix);mesh.setColorAt(i,new T.Color(c));
    });world.add(mesh);
+ }
+ const sideLights=[],opposite=[];
+ if(!roof){
+   sun.position.set(cathedral?14:-3.9,cathedral?9:8,cathedral?3:10);
+   sun.color.set('#e0edff');sun.castShadow=true;
+   const r=cathedral?15:6;
+   Object.assign(sun.shadow.camera,{left:-r,right:r,bottom:-r,top:r,near:.1,far:42});
+   sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);
+   sun.shadow.bias=-.00023;sun.shadow.normalBias=.013;
+   world.traverse(o=>{
+     if(!o.isMesh||!o.material.isMeshPhongMaterial)return;
+     if(o.material.name==='opposite')opposite.push(o.material);
+     o.receiveShadow=true;
+     o.castShadow=['wood','furniture','metal','marble'].includes(o.material.name)||
+       (o.isInstancedMesh&&o.geometry.type==='SphereGeometry');
+   });
+   for(const a of [-1,1]){
+     const l=new T.PointLight(0xffc489,1,cathedral?12:4.7,2);
+     l.position.set(a*(cathedral?5.9:2.16),cathedral?4:2.52,cathedral?1:-.687);
+     world.add(l);sideLights.push(l);
+   }
+   light.color.set('#e5e3e4');light.groundColor.set('#ad8872');
  }
  const shadowGeo=new T.CircleGeometry(1,32),shadowMat=new T.MeshBasicMaterial({color:0x23140f,transparent:true,opacity:.19,depthWrite:false});
  for(const [x,z,a,b] of darken){
@@ -205,7 +266,7 @@ function buildShopInterior(T,n,store,hour){
    skyMesh.renderOrder=-1;
    world.add(skyMesh);
  }
- view.setTime=(h,f={})=>{
+ view.setTime=(h,f={},weather='clear')=>{
    if(roof)world.userData.lamps.forEach((m,j)=>{m.material.color.set(f.voice>=3||[1,0,2].indexOf(j)<(f.lights||0)?0xffe392:0x455065)});
    const night=h>=22||h<5;
    if(roof&&night!==skyNight){
@@ -222,6 +283,17 @@ function buildShopInterior(T,n,store,hour){
    }
    sky.set(night?'#e5b9b1':'#afcddd');
    if(roof){world.fog.color.copy(sky);light.intensity=night?.79:1.17;sun.intensity=night?.38:.73}
+   if(!roof){
+     const clear=weather==='clear';
+     const daylightFactor=Math.min(1,Math.max(0,(Math.cos((h-13)*PI/12)+.38)*1.47))*(clear?1:.41);
+     for(const m of opposite)m.emissive.set('#ffbb72').multiplyScalar((1-daylightFactor)*(clear?.77:.93));
+     if(!clear)sky.set(night?'#6c7898':'#b3bec9');
+     if(daylight){daylight.value=daylightFactor;daylight.story?.(f)}
+     sun.intensity=(cathedral?.51:.56)*daylightFactor+.038;
+     light.intensity=.47+.17*daylightFactor+(clear?0:.083);
+     lamp.intensity=(cathedral?.71:1.09)-.35*daylightFactor;
+     for(const l of sideLights)l.intensity=1.34-.78*daylightFactor;
+   }
    for(const m of glass)m.material.color.set(night?'#7d8daa':'#e1daca');
  };
  view.setTime(hour);
@@ -246,8 +318,12 @@ function buildShopInterior(T,n,store,hour){
      u.expression(view.age,dt,a*.1,true,still);
    }
  };
- view.draw=renderer=>renderer.render(world,cam);
+ view.draw=(renderer,quality)=>{
+   sun.castShadow=!roof&&quality!=='low';
+   renderer.render(world,cam);
+ };
  view.dispose=()=>{
+   if(sun.shadow.map)sun.shadow.map.dispose();
    if(owner){world.remove(owner);owner.traverse(o=>{if(o.material)owned.add(o.material)})}
    world.traverse(o=>{if(!o.isMesh)return;owned.add(o.geometry);owned.add(o.material);if(o.material.map)owned.add(o.material.map);if(o.isInstancedMesh&&o.dispose)o.dispose()});
    owned.add(shadowGeo);owned.add(shadowMat);owned.forEach(o=>o.dispose());

@@ -11,7 +11,7 @@ const css = read('city.css').replace(/vendor\/[\w-]+\.woff2/g,
   file => 'data:font/woff2;base64,' + read(file, 'base64'));
 const html = read('index.html')
   .replace('<link rel="stylesheet" href="city.css">', () =>
-    '<style>' + css + license('literata') + license('golos-text') + '</style>')
+    '<style>' + css + license('cormorant') + license('literata') + license('golos-text') + '</style>')
   .replace(/<script src="((?:vendor\/)?[\w.-]+\.js)"><\/script>/g, (_, file) => {
     const source = (file === 'vendor/three.min.js' ? license('THREE') : '') + read(file);
     return '<script>\n' + source.replace(/<\/script/gi, '<\\/script') + '\n</script>';
@@ -31,4 +31,8 @@ for (const entry of ['function metroRocks(', 'function buildPlatform(', 'functio
 }
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, html);
+if(process.argv.includes('--views')){
+  fs.writeFileSync(path.join(path.dirname(output),'Petlya-Views.html'),
+    html.replace("if(location.hash==='#views')openViews();","openViews();"));
+}
 console.log(output, Buffer.byteLength(html), 'bytes');

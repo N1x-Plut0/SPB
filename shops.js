@@ -51,9 +51,10 @@ function createShops({THREE,scene,batch}) {
     const c=cv.getContext('2d');
     c.fillStyle=color;c.fillRect(0,0,cv.width,cv.height);
     c.strokeStyle=gold;c.lineWidth=4;c.strokeRect(8,8,1008,cv.height-16);
-    c.font='600 '+Math.round(cv.height*.57)+'px Literata, Georgia, serif';
+    c.font='600 '+Math.round(cv.height*.67)+'px Cormorant, Georgia, serif';
     c.textAlign='center';c.textBaseline='middle';c.fillStyle=cream;
-    c.fillText(label,512,cv.height*.45,925);
+    if('letterSpacing' in c)c.letterSpacing='1.6px';
+    c.fillText(label,512,cv.height*.49,925);
     const map=new THREE.CanvasTexture(cv);
     map.anisotropy=4;
     const board=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map}));

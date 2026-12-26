@@ -97,6 +97,27 @@ function test(){
     console.log('Stories, all interiors, migration and loot OK');
   }
   buildWorld(ctx);
+  // Touring rooms must leave the actual game, camera mode and saves alone.
+  const original=S,mode=SET.view,before=new Map(memory);
+  $('#title').hidden=false;
+  openViews();
+  for(let i=0;i<scenes.length;i++){
+    vPlace.selectedIndex=i;chooseView();
+    for(let j=0;j<4;j++){
+      vHour.selectedIndex=j;exposeView();
+      const room=viewing.room;
+      if(room){
+        room.animate(.01,[0,0],0,0,0,true);
+        assert.ok(room.fits(room.x,room.z),scenes[i][0]);
+      }else{
+        const time=daylight.update(S.t/60,S.wx,S.px*K,S.py*K,sun,hemi,bgC);
+        assert.ok(time.go>=0&&time.go<=1&&sun.position.toArray().every(Number.isFinite));
+      }
+    }
+  }
+  closeViews();$('#title').hidden=true;
+  assert.equal(S,original);assert.equal(SET.view,mode);assert.deepEqual(memory,before);
+  console.log('City views passed:',scenes.length,'locations in four lighting modes');
   const places=scene.children.filter(m=>m.name.startsWith('architecture:'));
   const trim=scene.children.filter(m=>m.name==='Street trim');
   assert.equal(trim.length,4);
@@ -104,14 +125,14 @@ function test(){
     const model=places.find(m=>m.name==='architecture:'+name);
     assert.ok(model,name);
     const {x,z}=model.position;
-    architecture.update(x,z,.08,'high');
+    architecture.update(x,z,'high');
     assert.ok(model.visible&&model.getObjectByName('ornaments').visible);
     model.traverse(o=>{
       if(!o.isMesh)return;
       assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),name);
       if(o.isInstancedMesh)assert.ok(o.instanceMatrix.array.every(Number.isFinite),name);
     });
-    architecture.update(x+55,z,.42,'low');
+    architecture.update(x+55,z,'low');
     assert.ok(model.visible&&!model.getObjectByName('ornaments').visible);
   }
   for(const n of doors)for(const q of ['low','mid','high']){
@@ -192,4 +213,4 @@ function test(){
 }
 const body=test.toString();
 const source=scripts.join('\n')+'\n'+app.slice(0,startup)+body.slice(body.indexOf('{'))+'\n}';
-new Function('THREE','ctx','assert',source)(THREE,noop,assert);
+new Function('THREE','ctx','assert','memory',source)(THREE,noop,assert,memory);

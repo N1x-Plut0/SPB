@@ -1,7 +1,8 @@
 // Nearby relief uses a fixed pool. The canvas facades stay visible across the
 // city, and projecting trim is rebuilt only when crossing a district cell.
-function facadeRelief(T,scene,hash){
+function facadeRelief(T,scene,hash,daylight){
  const groups=new Map(),size=9,material=new T.MeshPhongMaterial({specular:0x221f19,shininess:24});
+ daylight.coat(material,'stone');
  const model=new T.Object3D(),tint=new T.Color();
  function pool(g,limit){
    const m=new T.InstancedMesh(g,material,limit);

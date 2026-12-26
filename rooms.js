@@ -14,8 +14,8 @@ function furnishAddress(T,id,kit){
    B(c,x,y+.026,z,.57,.052,.4);B(cream,x,y+.056,z,.55,.012,.39);
    for(const a of [-1,1])for(let j=0;j<7;j++)B('#8c714a',x+a*.136,y+.064,z-.14+.043*j,.204,.003,.006);
  }
- function frame(x,y,z,width,h){
-   B(ink,x,y,z,width,.95*h,.09);
+ function frame(x,y,z,width,h,empty=false){
+   if(!empty)B(ink,x,y,z,width,.95*h,.09);
    for(const a of [-1,1])for(let i=0;i<3;i++){
      const c=[gold,'#f2cc7c','#966236'][i];
      B(c,x+a*(width*.5-i*.04),y,z+.06,.044,h,.12);
@@ -39,7 +39,7 @@ function furnishAddress(T,id,kit){
    }
  }
  const met=ADDRESSES[id];
- sign(met.sign,0,3.01,-d+.16,4.61,.63,0,accent,cream,met.address);
+ sign(met.sign,0,3.005,-d+.16,hotel?3.63:4.61,.595,0,accent,cream,met.address);
  if(hotel){
    for(let i=-3;i<=3;i++)for(let j=0;j<3;j++){
      const x=i*.45,y=1.26+j*.47;
@@ -78,17 +78,14 @@ function furnishAddress(T,id,kit){
      frame(a*2.18,1.62,-4.2,1.35,1.97);
    }
    frame(0,1.6,-4.18,2.11,2.03);
-   orb('#985245',0,1.32,-4.1,.54,.62,.092);
-   orb('#35242c',0,1.99,-4.08,.346,.414,.094);orb('#d0926c',.035,1.937,-4.006,.224,.292,.045);
-   for(const a of [-1,1])orb(ink,.05+a*.089,1.962,-3.961,.032,.012,.008);
-   orb('#ecce9f',0,1.611,-4,.37,.106,.043);
    table(0,-3.26,1.07,.84);
-   post(gold,0,1.2,-3.22,.071,.71);
-   C(gold,0,1.51,-3.22,.351,.135,.351,0,PI/2);
-   C(cream,0,1.51,-3.139,.308,.033,.308,0,PI/2);
-   for(let j=0;j<12;j++)orb(ink,.26*Math.sin(j*PI/6),1.51+.26*Math.cos(j*PI/6),-3.117,.015,.015,.01);
-   B(ink,0,1.62,-3.106,.018,.24,.012);B(ink,.067,1.46,-3.106,.017,.18,.012,.94);
-   table(x,z,1.12,.94);frame(x,1.63,z-.25,.95,1.29);paper(x,.94,z+.14,accent);
+   const u=.324;
+   post(gold,u,1.2,-3.22,.071,.71);
+   C(gold,u,1.51,-3.22,.351,.135,.351,0,PI/2);
+   C(cream,u,1.51,-3.139,.308,.033,.308,0,PI/2);
+   for(let j=0;j<12;j++)orb(ink,u+.26*Math.sin(j*PI/6),1.51+.26*Math.cos(j*PI/6),-3.117,.015,.015,.01);
+   B(ink,u,1.62,-3.106,.018,.24,.012);B(ink,u+.067,1.46,-3.106,.017,.18,.012,.94);
+   table(x,z,1.12,.94);frame(x,1.63,z-.25,.95,1.29,true);paper(x,.94,z+.14,accent);
  }else{
    for(const a of [-1,1])for(const t of [-2.44,1.69])shelf(a,t,kids?3:6);
    table(x,z,1.19,.94);paper(x,.94,z+.14,accent);
