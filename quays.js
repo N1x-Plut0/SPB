@@ -35,13 +35,13 @@ function buildQuays(THREE, scene, {g,W,H,U,WATER,DRAW,BRIDGE,EDGE}) {
     }
     o.i.push(n,n+3,n+1,n+1,n+3,n+2);
     // The drawbridge carries its own rails. Keep the ends open to the road.
-    if(!water||t===DRAW)continue;
+    if(!water)continue;
     for(const [i,dx,dz] of [[0,0,-1],[1,1,0],[2,0,1],[3,-1,0]]){
       const other=at(x+dx,z+dz);
       if(wet(other))continue;
       let reach=1;
       while(reach<6&&wet(at(x-dx*reach,z-dz*reach)))reach++;
-      lines.push([pts[i],pts[(i+1)%4],other,reach]);
+      lines.push([pts[i],pts[(i+1)%4],t===DRAW?DRAW:other,reach]);
     }
   }
   // One instanced assembly per material. Position along each edge in metres.
@@ -70,6 +70,12 @@ function buildQuays(THREE, scene, {g,W,H,U,WATER,DRAW,BRIDGE,EDGE}) {
       if(!groups.has(key))groups.set(key,{geo,material,items:[]});
       mat.set(c*w,0,-s*d,midX+c*a-s*b, 0,h,0,y, s*w,0,c*d,midZ+s*a+c*b, 0,0,0,1);
       groups.get(key).items.push([mat.clone(),color]);
+    }
+    if(kind===DRAW){
+      // Retaining wall below the hinge. A lifted deck exposes this edge.
+      add(0,-.65,-.08,length+.028,1.30,.18,'#665b58');
+      add(0,-.09,-.07,length+.03,.17,.204,'#92847d');
+      continue;
     }
     if(kind===BRIDGE){
       add(0,-.116,0,length+.04,.232,.12,'#4b4846');

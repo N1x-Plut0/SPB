@@ -77,7 +77,7 @@ function buildStreetCar(T,route){
    pane(0,1.645,a*h,1.757,1.003,.016);
    B(trim,0,1.656,a*h,.042,1.032,.061);
    B(iron,0,2.19,a*h,1.788,.233,.093);
-   const label=tram?(a===1?'КУЗНЕЧНЫЙ':'ЛИТЕЙНЫЙ МОСТ'):'НЕВСКИЙ';
+   const label=tram?(a===1?loc('КУЗНЕЧНЫЙ'):loc('ЛИТЕЙНЫЙ МОСТ')):loc('НЕВСКИЙ');
    sign(route.number+'   '+label,0,2.197,a*(h+.053),1.695,.195,a===1?0:Math.PI,'#102530','#ffdc92');
    for(const side of [-1,1]){
      const x=side*.627;

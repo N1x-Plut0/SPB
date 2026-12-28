@@ -19,6 +19,11 @@ body,#tbtn button {font-family:Onest,system-ui,sans-serif}
   --glass:linear-gradient(115deg,#101522ed,#171e2cd6);
 }
 #stage {flex:1}
+.cinematic :is(header,.hud,#touch,#bUI,#cross,#ov,#help) {visibility:hidden}
+#film {position:absolute;inset:0;z-index:30;background:linear-gradient(#070d17 6%,transparent 6.1% 60%,#070d1799 88%,#070d17 94%)}
+#curtain {position:absolute;inset:0;background:#070d17}
+#caption {position:absolute;bottom:10%;width:90%;left:5%;text-align:center;text-wrap:balance;font:italic 500 clamp(19px,2.35vw,38px)/1.4 var(--book);color:#fff4d7;text-shadow:0 2px 9px #000}
+#skipFilm {position:absolute;right:2vw;top:1.2vh;color:#fff5db;border:0;background:#070d17b0;font:500 14px Onest,sans-serif;cursor:pointer;padding:7px 12px}
 header {
   position:absolute; top:16px; right:18px; z-index:4;
   background:var(--glass); padding:0 4px; border:1px solid var(--line);
@@ -60,9 +65,15 @@ header button+button {border-left:1px solid var(--line); border-radius:0}
 }
 .ornament::after {transform:rotate(180deg)}
 #title h2 {
-  font:400 clamp(60px,8.4vw,126px)/1.22 var(--display);
+  font:400 clamp(30px,4.65vw,65px)/1.18 var(--display);text-wrap:balance;
   letter-spacing:.015em; color:#ffedc6; margin:8px 0;
 }
+#language {position:absolute;right:clamp(14px,3vw,48px);top:16px;padding:8px 15px;border:1px solid #efcf9077;
+ border-radius:3px;background:#0e1624c9;color:#ffe6b3;font:500 16px/1.4 var(--book);cursor:pointer}
+#language:hover,#language:focus-visible {color:white;border-color:#ffe6b3}
+#language {position:absolute;right:clamp(14px,3vw,48px);top:16px;padding:8px 15px;border:1px solid #efcf9077;
+ border-radius:3px;background:#0e1624c9;color:#ffe6b3;font:500 16px/1.4 var(--book);cursor:pointer}
+#language:hover,#language:focus-visible {color:white;border-color:#ffe6b3}
 #title .subtitle {font:italic 400 clamp(17px,1.54vw,24px)/1.44 var(--book);text-wrap:balance; color:#fff1d4}
 #title .row {margin:clamp(24px,6vh,64px) auto 0; flex-direction:column; width:min(238px,90%); gap:12px}
 #title .btn {min-height:50px; font:550 19px/1.25 var(--book);letter-spacing:.01em; border-radius:2px; transition:background .2s}
@@ -223,7 +234,7 @@ button,select,input {font-family:Onest,system-ui,sans-serif}
 @media(max-width:850px){
   #title {padding:0 4vw}
   #title .card {width:44vw}
-  #title h2 {font-size:9.2vw}
+  #title h2 {font-size:5.1vw}
   header button {padding:6px 9px; font-size:13px}
   #tl {width:220px}
   #toast {top:36%;max-width:72%}
@@ -232,7 +243,7 @@ button,select,input {font-family:Onest,system-ui,sans-serif}
   #title {background-position:65% center;align-items:flex-end;justify-content:center;padding:0 0 9vh}
   #title::before {background:linear-gradient(0deg,#0b1020fc 4%,#101426d9 31%,transparent 79%)}
   #title .card {width:90vw}
-  #title h2 {font-size:min(19vw,90px)}
+  #title h2 {font-size:min(10vw,58px)}
   #title .credit {left:0;width:100%;text-align:center}
   #title .row {margin-top:22px}
   header {top:0;left:0;right:0;justify-content:space-around}
@@ -254,7 +265,7 @@ button,select,input {font-family:Onest,system-ui,sans-serif}
   #tbtn button {width:52px;height:52px}
 }
 @media(max-height:500px){
-  #title h2 {font-size:56px}
+  #title h2 {font-size:min(7vw,36px)}
   #title .ornament,#title .subtitle {display:none}
   #title .row {margin:12px auto}
   #title .btn {min-height:40px}
@@ -268,8 +279,6 @@ button,select,input {font-family:Onest,system-ui,sans-serif}
 
 /* In-engine architectural views */
 .front #arts,.viewing #title,.viewing #ov,.viewing #cross,.viewing #help {display:none!important}
-#bViews {border:0;background:transparent;color:#f4d09b;font:500 17px/1.5 Onest,sans-serif;cursor:pointer;padding:5px 0}
-#bViews:hover {color:white;text-decoration:underline;text-underline-offset:6px}
 #views:not([hidden]) {
   position:absolute;z-index:5;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
   display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 9px;
@@ -283,7 +292,7 @@ button,select,input {font-family:Onest,system-ui,sans-serif}
 #views .exposure {display:flex;align-items:center;color:#ffda9e}
 #views .exposure button {font:400 27px Onest,sans-serif;min-width:35px}
 #views #vBack {color:var(--gold);padding-inline:12px;border-left:1px solid var(--line)}
-@media(max-height:400px){#title .row{gap:5px}#bViews{font-size:19px}}
+@media(max-height:400px){#title .row{gap:5px}}
 
 /* Notes tucked between the pages of the four reading rooms. */
 #dlg.paper {

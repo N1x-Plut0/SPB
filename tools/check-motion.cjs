@@ -29,6 +29,7 @@ global.addEventListener=global.requestAnimationFrame=noop;
 global.matchMedia=()=>({matches:false});
 global.devicePixelRatio=1;
 const memory=new Map();
+if(process.argv.includes('--en'))memory.set('neva-language','en');
 Object.defineProperty(global,'localStorage',{value:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}});
 THREE.WebGLRenderer=function(){
   return new Proxy({shadowMap:{},capabilities:{getMaxAnisotropy:()=>4}},
@@ -42,9 +43,14 @@ function test(){
      const ids=rollKeepsakes();assert.equal(ids.length,7);assert.equal(new Set(ids).size,7);
      ids.forEach(i=>rng.add(i));
     }
-    assert.equal(rng.size,30);
-    startNew('varya');assert.equal(subway.shop.id,'marel');pick(0);
-    assert.equal(KEEPSAKES.length,30);
+    assert.equal(rng.size,60);
+    const previous=rollKeepsakes(),next=rollKeepsakes(previous);
+    assert.ok(next.every(n=>!previous.includes(n)));
+    startNew('lev');const firstSet=S.relics.slice(),firstReel=reelNumber(S);
+    pick(0);startNew('varya');assert.equal(subway.shop.id,'marel');pick(0);
+    assert.ok(S.relics.every(i=>!firstSet.includes(i)));
+    assert.notEqual(reelNumber(S),firstReel);
+    assert.equal(KEEPSAKES.length,60);
     const legacy={...S};delete legacy.relics;localStorage.setItem(SAVE,JSON.stringify(legacy));
     assert.ok(load());const plan=S.relics.join();assert.equal(load(),true);assert.equal(S.relics.join(),plan);
     const cache=new Map();
@@ -119,6 +125,13 @@ function test(){
       if(chronicle.offer(id).length){pick(0);if(id==='cafe')pick(0)}
     }
     assert.equal(S.f.iris,2);assert.equal(S.f.ticket,2);
+    enter('cinema');act('projector');pick(0);assert.ok(!S.f.screening);
+    enter('exchange');act('phone');pick(0);assert.equal(S.f.screening,'called');
+    const reel=reels.indexOf(reelNumber(S));
+    assert.ok(load());assert.equal(reels.indexOf(reelNumber(S)),reel);
+    enter('cinema');act('projector');pick((reel+1)%3);pick(0);assert.equal(S.f.screening,'called');
+    act('projector');pick(reel);pick(1);pick(0);assert.equal(S.f.screening,'answer');
+    const paid=S.items.key;act('projector');pick(0);assert.equal(S.items.key,paid);
     enter('isaak');act('candle');pick(0);act('listen');assert.equal(S.f.voice,1);
     enter('flat');act('tea');pick(0);act('radio');pick(1);assert.equal(S.f.voice,2);pick(0);act('up');
     check();act('lamp0');pick(0);act('rest');pick(0);assert.ok(whiteHour(H2()));
@@ -128,6 +141,30 @@ function test(){
     for(const k of AK){giveArt(k);let before=JSON.stringify(S);giveArt(k);assert.equal(before,JSON.stringify(S))}
     assert.equal(curGoal().k,'end');save();load();assert.equal(S.f.lida,'free');
     assert.equal(S.relics.join(),plan);toggleJour();toggleJour();toggleMap();toggleMap();
+    assert.equal(METRO[0].id,'m_Петроградская');
+    const saved=localStorage.getItem(SAVE);
+    const changed=JSON.parse(saved);
+    changed.language=english?'ru':'en';
+    changed.lore=[english?{n:'Старая АТС',f:'Варя · день 3'}:{n:'Old Exchange',f:'Varya · day 3'}];
+    localStorage.setItem(SAVE,JSON.stringify(changed));
+    assert.ok(load());assert.equal(S.hero,'varya');assert.equal(S.relics.join(),plan);
+    assert.equal(S.lore[0].n,english?'Old Exchange':'Старая АТС');
+    assert.equal(S.lore[0].f,english?'Varya · day 3':'Варя · день 3');
+    localStorage.setItem(SAVE,saved);assert.ok(load());
+    if(english){
+      assert.equal(WITNESSES.editions.answers[WITNESSES.editions.correct],'LETOH');
+      assert.equal(savedText('Варя · день 3'),'Varya · day 3');
+      for(const l of S.lore)assert.doesNotMatch(l.n+' '+l.f,/[а-яё]/i);
+    }
+    for(const key of ['leave','stay','rider']){
+      const count=scene.children.length,original=JSON.stringify(S);
+      ending(key);
+      for(const t of [0,3.2,7.2,14.8])filmFrame(3000+t*1000);
+      assert.ok(cam.position.toArray().every(Number.isFinite));
+      finishFilm();assert.equal(scene.children.length,count);
+      assert.equal(JSON.stringify(S),original);$('#bBack').onclick();
+    }
+    console.log('Finales and language OK',gameLanguage);
     console.log('Stories, all interiors, migration and loot OK');
   }
   buildWorld(ctx);

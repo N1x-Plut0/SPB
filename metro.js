@@ -4,30 +4,30 @@
 const PETRO_LINES=['','#cf3741','#1674b7','#219862','#e47a28','#8150a2'];
 const STATION_STYLE={
  // line, structure, stone, base, ornamental metal, lamp series, entrance, motif
- 'Петроградская':[2,'screen','d3c1a2','7a523b','ad8241','strip','wall','relief'],
- 'Горьковская':[2,'pylon','c7bfb1','635952','b19c77','strip','disc','pen'],
- 'Спортивная':[5,'double','f1ddbe','893933','c88f46','torch','sub','rings'],
- 'Чкаловская':[5,'vault','87a2a7','465366','adb6bd','wing','glass','wing'],
- 'Садовая':[5,'vault','bc786c','6a3834','ad8f53','ring','sub','ring'],
- 'Сенная площадь':[2,'pylon','bdb7aa','5b514d','cab086','strip','glass','arch'],
- 'Достоевская':[4,'column','be9c79','583831','a97938','lantern','wall','pen'],
- 'Лиговский проспект':[4,'vault','b58468','623c34','bb9158','strip','wall','arch'],
- 'Площадь Александра Невского':[3,'screen','e6d3af','8b5647','bd9451','strip','glass','shield'],
- 'Площадь Восстания':[1,'pylon','f0dfc8','873c33','d49b4b','chandelier','rotunda','star'],
- 'Гостиный двор':[3,'screen','d3cebb','5c6157','b7a275','strip','wall','arch'],
- 'Невский проспект':[2,'pylon','dedbd1','624439','b4955a','strip','sub','arch'],
- 'Обводный канал':[5,'pylon','a28577','494345','b0805d','wing','wall','truss'],
- 'Спасская':[4,'pylon','c69d71','6f3d34','ca9848','ring','glass','arch'],
- 'Адмиралтейская':[5,'pier','98b2b7','25333b','d4a452','chandelier','wall','anchor'],
- 'Технологический институт':[1,'column','e7e4db','46403c','b69052','chandelier','wall','relief'],
- 'Площадь Ленина':[1,'pylon','bd4940','622f2d','d0a057','strip','wall','star'],
- 'Звенигородская':[5,'pier','8f9f86','345846','d0ac62','chandelier','wall','shield'],
- 'Пушкинская':[1,'pylon','efe7d4','8e4235','c9a153','lantern','wall','pen'],
- 'Василеостровская':[3,'screen','c2bdb0','544b40','af8963','strip','glass','wave'],
- 'Чернышевская':[1,'pylon','c3c8c5','646260','ada597','strip','glass','relief'],
- 'Маяковская':[3,'screen','af3733','512c31','ece1d1','strip','wall','pen'],
- 'Владимирская':[1,'pylon','efd9af','815844','c6974a','chandelier','wall','wheat'],
- 'Горный институт':[4,'pylon','e2ded7','763a32','b48647','wing','glass','crystal']
+ [loc('Петроградская')]:[2,'screen','d3c1a2','7a523b','ad8241','strip','wall','relief'],
+ [loc('Горьковская')]:[2,'pylon','c7bfb1','635952','b19c77','strip','disc','pen'],
+ [loc('Спортивная')]:[5,'double','f1ddbe','893933','c88f46','torch','sub','rings'],
+ [loc('Чкаловская')]:[5,'vault','87a2a7','465366','adb6bd','wing','glass','wing'],
+ [loc('Садовая')]:[5,'vault','bc786c','6a3834','ad8f53','ring','sub','ring'],
+ [loc('Сенная площадь')]:[2,'pylon','bdb7aa','5b514d','cab086','strip','glass','arch'],
+ [loc('Достоевская')]:[4,'column','be9c79','583831','a97938','lantern','wall','pen'],
+ [loc('Лиговский проспект')]:[4,'vault','b58468','623c34','bb9158','strip','wall','arch'],
+ [loc('Площадь Александра Невского')]:[3,'screen','e6d3af','8b5647','bd9451','strip','glass','shield'],
+ [loc('Площадь Восстания')]:[1,'pylon','f0dfc8','873c33','d49b4b','chandelier','rotunda','star'],
+ [loc('Гостиный двор')]:[3,'screen','d3cebb','5c6157','b7a275','strip','wall','arch'],
+ [loc('Невский проспект')]:[2,'pylon','dedbd1','624439','b4955a','strip','sub','arch'],
+ [loc('Обводный канал')]:[5,'pylon','a28577','494345','b0805d','wing','wall','truss'],
+ [loc('Спасская')]:[4,'pylon','c69d71','6f3d34','ca9848','ring','glass','arch'],
+ [loc('Адмиралтейская')]:[5,'pier','98b2b7','25333b','d4a452','chandelier','wall','anchor'],
+ [loc('Технологический институт')]:[1,'column','e7e4db','46403c','b69052','chandelier','wall','relief'],
+ [loc('Площадь Ленина')]:[1,'pylon','bd4940','622f2d','d0a057','strip','wall','star'],
+ [loc('Звенигородская')]:[5,'pier','8f9f86','345846','d0ac62','chandelier','wall','shield'],
+ [loc('Пушкинская')]:[1,'pylon','efe7d4','8e4235','c9a153','lantern','wall','pen'],
+ [loc('Василеостровская')]:[3,'screen','c2bdb0','544b40','af8963','strip','glass','wave'],
+ [loc('Чернышевская')]:[1,'pylon','c3c8c5','646260','ada597','strip','glass','relief'],
+ [loc('Маяковская')]:[3,'screen','af3733','512c31','ece1d1','strip','wall','pen'],
+ [loc('Владимирская')]:[1,'pylon','efd9af','815844','c6974a','chandelier','wall','wheat'],
+ [loc('Горный институт')]:[4,'pylon','e2ded7','763a32','b48647','wing','glass','crystal']
 };
 // Fit real glyph widths without stretching letters on narrow plaques.
 function signLine(ctx,text,mid,size,width,face,weight,colour,centre=512){
@@ -95,7 +95,7 @@ function metroKit(T,root,daylight=null,indoor=false){
       ctx.strokeStyle=fg;ctx.lineWidth=2;ctx.globalAlpha=.72;
       ctx.strokeRect(bar?44:8,6,bar?972:1008,H-12);ctx.globalAlpha=1;
     }
-    const face=classic&&text!=='ВЫХОД'&&!text.includes('↑')?'Lora':'Onest';
+    const face=classic&&text!==loc('ВЫХОД')&&!text.includes('↑')?'Lora':'Onest';
     signLine(ctx,text,H*(sub?.338:.5),H*(sub?.45:.615),bar?906:947,face,600,fg,bar?530:512);
     if(sub)signLine(ctx,sub,H*.759,H*.245,902,'Onest',540,fg,bar?530:512);
     const tex=new T.CanvasTexture(c);tex.anisotropy=8;
@@ -165,7 +165,7 @@ function metroEntrance(T,scene,station,map){
   const sign=new T.Group();sign.position.set(w*.32,3.963,.592);
   box(black,w*.32,3.632,.514,.073,1.081,.076);
   root.add(sign);
-  const logo=board('М',0,0,0,.839,.82,0,'#19539c','#ffffff');
+  const logo=board(loc('М'),0,0,0,.839,.82,0,'#19539c','#ffffff');
   sign.add(logo);
   finish();root.userData.sign=sign;return root;
 }
@@ -183,9 +183,9 @@ function buildPlatform(T,station){
   const light=new T.PointLight(0xffecc3,.87,11);world.add(light);
   const edge=screen?4.66:7.38;
   const columns=[];
-  const admiral=station.n==='Адмиралтейская',guards=station.n==='Звенигородская';
-  const wall=station.n==='Маяковская'?'smalt':
-    ['Садовая','Спасская','Спортивная'].includes(station.n)?'granite':'marble';
+  const admiral=station.n===loc('Адмиралтейская'),guards=station.n===loc('Звенигородская');
+  const wall=station.n===loc('Маяковская')?'smalt':
+    [loc('Садовая'),loc('Спасская'),loc('Спортивная')].includes(station.n)?'granite':'marble';
   const stoneTrim=admiral?'#e5cfaa':guards?'#e4e4d9':stone;
   function finishFor(c){
     if(c===gold||c===rim)return 'metal';
@@ -318,8 +318,8 @@ function buildPlatform(T,station){
       const y=open?3.59:3.018;
       for(const s of [-1,1])C(iron,s*1.74,y+1.286,z,.014,2.67,.014);
       B(iron,0,y,z,4.403,.666,.14);
-      sign(num+'   '+station.n,0,y,z+.076,4.35,.615,0,'#142235','#ffffff','ПЛАТФОРМА     •     К ПОЕЗДАМ    →',color);
-      sign('↑   Выход в город',0,y,z-.076,4.35,.615,pi,'#172839','#ffe794',station.n,color);
+      sign(num+'   '+station.n,0,y,z+.076,4.35,.615,0,'#142235','#ffffff',loc('ПЛАТФОРМА     •     К ПОЕЗДАМ    →'),color);
+      sign(loc('↑   Выход в город'),0,y,z-.076,4.35,.615,pi,'#172839','#ffe794',station.n,color);
     }
   }
   B(stoneTrim,0,3.296,-26.03,edge*2,8.54,.33);
@@ -366,7 +366,7 @@ function buildPlatform(T,station){
   for(const s of [-1,1])B(stone,s*(edge+3.2)/2,3.28,26,edge-3.2,7.7,.37);
   B(stone,0,6.21,26,6.4,3.09,.32);
   B(iron,0,3.97,25.85,5.2,.58,.19);
-  sign('↑   Выход в город',0,3.97,25.73,5.19,.56,pi,'#132333','#ffde87');
+  sign(loc('↑   Выход в город'),0,3.97,25.73,5.19,.56,pi,'#132333','#ffde87');
   for(let j=0;j<43;j++){
     const y=j*.152,z=26+j*.325;
     for(const x of [-1.76,0,1.76]){
