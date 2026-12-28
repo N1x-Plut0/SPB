@@ -43,7 +43,23 @@ function decorateSalon(T,id,kit,owned){
    }
  }
  function rug(c,W,H){
-   c.fillStyle=flat?'#6a372b':accent;c.fillRect(0,0,W,H);
+   c.fillStyle=flat?'#6a372b':id==='books'?'#893d32':accent;c.fillRect(0,0,W,H);
+   if(kids){
+     c.fillStyle='#254b74';c.fillRect(0,0,W,H);
+     for(let j=0;j<17;j++){
+       c.fillStyle=['#90bbc7','#59869e','#2f5e84','#326474'][j%4];
+       c.beginPath();c.moveTo(0,H);c.lineTo(0,j*65);
+       for(let i=0;i<4;i++)c.quadraticCurveTo(i*128+64,j*65+67,i*128+128,j*65);
+       c.lineTo(W,H);c.fill();
+     }
+     for(let j=0;j<5;j++){
+       const x=[115,343,203,395,162][j],y=97+j*199;
+       c.fillStyle='#fbe6ab';c.beginPath();c.moveTo(x-76,y);c.lineTo(x+76,y);
+       c.lineTo(x+40,y+31);c.lineTo(x-40,y+31);c.fill();
+       c.fillStyle=j===4?'#f69d81':'#fff1ce';c.beginPath();c.moveTo(x-43,y-8);c.lineTo(x+28,y-97);c.lineTo(x+29,y-8);c.fill();
+     }
+     c.strokeStyle='#f4b85d';c.lineWidth=9;c.strokeRect(12,12,W-24,H-24);return;
+   }
    const brass='#d5ad70',dark='#30222b';
    for(const k of [6,10,24,58,66,72]){
      c.lineWidth=k===24?19:3;c.strokeStyle=k===24?dark:brass;
@@ -72,7 +88,41 @@ function decorateSalon(T,id,kit,owned){
    for(let j=0;j<H;j+=2){c.fillStyle='rgba(25,12,21,.17)';c.fillRect(0,j,W,1)}
  }
  function wall(c,W,H){
+   if(id==='editions'||id==='cafe'){
+     c.fillStyle='#aa8b73';c.fillRect(0,0,W,H);
+     const bricks=['#8a4838','#9a5948','#ab6449','#874b40','#99533a'];
+     for(let i=0;i<12;i++)for(let j=-1;j<5;j++){
+       const u=(j+(i%2)*.5)*W/5,v=i*H/12;
+       c.fillStyle=bricks[Math.floor(random()*bricks.length)];c.fillRect(u+2,v+2,W/5-3,H/12-3);
+       for(let k=0;k<56;k++){
+         c.fillStyle=k%2?'#f1d5b01a':'#3b15171d';c.fillRect(u+random()*87,v+random()*38,random()*14,2);
+       }
+     }
+     return;
+   }
+   if(kids){
+     const skies=c.createLinearGradient(0,0,0,H);
+     skies.addColorStop(0,'#223d68');skies.addColorStop(.66,'#6b9cb7');skies.addColorStop(1,'#ffc18c');
+     c.fillStyle=skies;c.fillRect(0,0,W,H);
+     for(let i=0;i<71;i++){
+       const x=random()*W,y=random()*H*.678,r=1+random()*4;
+       c.fillStyle='#fae4b9';c.fillRect(x-r,y-r*.29,r*2,r*.58);c.fillRect(x-r*.29,y-r,r*.58,r*2);
+     }
+     for(let i=0;i<14;i++){
+       const x=i*W/14,h=random()*111+32;
+       c.fillStyle='#2b4a64';c.fillRect(x,H-h,38,h);
+       c.fillStyle='#f5c66a';
+       for(let j=0;j<8;j++)if(random()>.43)c.fillRect(x+6+17*(j%2),H-h+12+16*Math.floor(j/2),7,10);
+     }
+     return;
+   }
+   if(id==='books'){
+     c.fillStyle='#38564d';c.fillRect(0,0,W,H);
+     for(let j=0;j<8;j++){c.fillStyle='#253d38';c.fillRect(j*64,0,3,H)}
+     return;
+   }
    c.fillStyle=museum?'#768f8c':hotel?'#c8b697':kids?'#cddccf':flat?'#b1ab89':bakery?'#d4bfa4':'#b5b59f';
+   c.fillStyle=({singer:'#38756e',flowers:'#799478',chai:'#587564',pysh:'#ddc591',bulka:'#fae0b2'})[id]||c.fillStyle;
    c.fillRect(0,0,W,H);
    c.strokeStyle=museum?'#516e6e66':'#513c2d37';c.lineWidth=1.5;
    for(let i=-1;i<=7;i++)for(let j=0;j<6;j++){
@@ -88,12 +138,27 @@ function decorateSalon(T,id,kit,owned){
    for(const [t,color]of [[0,'#23170d8a'],[.17,'#23170d00'],[.78,'#23170d00'],[1,'#23170d6a']])grad.addColorStop(t,color);
    c.fillStyle=grad;c.fillRect(0,0,W,H);
  }
- const oak=cloth(1024,1024,parquet);
+ function tileFloor(c,W,H){
+   const [light,dark]=({singer:['#dcceae','#3d615b'],flowers:['#e4d6bc','#739987'],
+     cafe:['#ccae8f','#5a433a'],pysh:['#e7d4b6','#914339'],bulka:['#e6cd9e','#98684a']})[id];
+   c.fillStyle='#665752';c.fillRect(0,0,W,H);
+   for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+     c.fillStyle=id==='singer'||(i+j)%2?light:dark;c.fillRect(128*i+1,128*j+1,126,126);
+     if(id==='singer'){
+       c.save();c.translate(i*128+64,j*128+64);c.rotate(PI/4);
+       c.strokeStyle=dark;c.lineWidth=9;c.strokeRect(-40,-40,80,80);
+       c.fillStyle=dark;c.fillRect(-20,-20,40,40);c.restore();
+     }
+   }
+   for(let k=0;k<20000;k++){c.fillStyle='#42160717';c.fillRect(random()*W,random()*H,3,3)}
+ }
+ const tiled=['singer','flowers','cafe','pysh','bulka'].includes(id);
+ const oak=cloth(1024,1024,tiled?tileFloor:parquet);
  oak.wrapS=oak.wrapT=T.RepeatWrapping;oak.repeat.set(2,2.5);
  const floor=panel(oak,0,0,0,w*2,d*2,0,true,0x352b22);
  floor.bumpMap=oak;floor.bumpScale=.008;
  const floors=[floor];
- if(!museum&&!bakery)floors.push(panel(cloth(512,1024,rug),0,.011,1.29,2.05,3.89,0,true,0x030303));
+ if(!museum&&!bakery&&!tiled&&id!=='editions')floors.push(panel(cloth(512,1024,rug),0,.011,1.29,2.05,3.89,0,true,0x030303));
  for(const m of floors){
    m.customProgramCacheKey=()=>'indoor-bounce';
    m.onBeforeCompile=s=>{
@@ -115,7 +180,7 @@ function decorateSalon(T,id,kit,owned){
    };
  }
  const paper=cloth(512,512,wall);paper.wrapS=T.RepeatWrapping;paper.repeat.x=3;
- const wallPanels=hotel||museum||flat||kids;
+ const wallPanels=hotel||museum||flat||id==='singer';
  panel(paper,0,2.245,-d+.064,2*w,2.37);
  for(const a of [-1,1]){
    const x=a*(w-.068);
@@ -154,7 +219,7 @@ function decorateSalon(T,id,kit,owned){
    }
  }
  // Plaster medallions, moulded pendants, brass sockets and opal diffusers.
- for(const [x,z] of [[-2.15,-.69],[0,-.69],[2.15,-.69],[0,2.04]]){
+ if(!MARGINS[id])for(const [x,z] of [[-2.15,-.69],[0,-.69],[2.15,-.69],[0,2.04]]){
    for(const [r,y,c] of [[.42,3.659,cream],[.37,3.635,gold],[.35,3.622,cream],[.126,3.606,walnut]])
      post(c,x,y,z,r,.029);
    if(museum||hotel)for(let j=0;j<10;j++){
@@ -226,7 +291,7 @@ function decorateSalon(T,id,kit,owned){
          oval(281,295,14,27,-.31,'#d7b584');oval(311,278,33,12,-.51,'#df9e79');
          for(let j=0;j<4;j++)oval(340,252+j*5,22-j*2,2.8,-.43+j*.13,'#eeb78d');
        }
-       c.fillStyle='#eed09b';c.font='italic 600 31px Cormorant,serif';c.fillText('Анна',387,474);
+       c.fillStyle='#eed09b';c.font='italic 600 31px Lora,serif';c.fillText('Анна',387,474);
        for(let j=0;j<25000;j++){
          c.fillStyle=j%2?'#100a0f17':'#f1c69415';c.fillRect(random()*512,random()*512,2,random()*8);
        }
@@ -235,7 +300,7 @@ function decorateSalon(T,id,kit,owned){
    const anna=sitting(false),chair=sitting(true),portrait=panel(anna,0,1.6,-4.125,1.91,1.84);
    day.story=flags=>{portrait.map=flags.hermitage?chair:anna};
  }
- if(hotel||bakery||flat||kids){
+ if(hotel||bakery||flat){
    for(const a of [-1,1]){
      const x=a*(w-.137),z=0;
      B(walnut,x,2.23,z,.067,1.32,.975);
@@ -274,6 +339,7 @@ function decorateSalon(T,id,kit,owned){
  if(kids||id==='singer'||id==='editions'){
    for(const a of [-1,1]){
      const x=a*2.28;
+     kit.block(x,-4.105,1.77,.433);
      B(walnut,x,1.34,-4.24,1.77,2.62,.134);
      for(let j=0;j<5;j++){
        const y=.232+j*.455;
@@ -388,14 +454,14 @@ function decorateSalon(T,id,kit,owned){
    const menu=cloth(384,512,c=>{
      c.fillStyle='#203331';c.fillRect(0,0,384,512);
      c.strokeStyle='#e3b37b';c.lineWidth=3;c.strokeRect(12,12,360,488);
-     c.textAlign='center';c.fillStyle='#fae1b5';c.font='italic 600 61px Cormorant,serif';
+     c.textAlign='center';c.fillStyle='#fae1b5';c.font='italic 600 61px Lora,serif';
      c.fillText('Сегодня',192,96);
-     c.font='500 37px Cormorant,serif';
+     c.font='500 37px Lora,serif';
      const items={bulka:['Ватрушки','Калачи','Хлеб с тмином'],pysh:['Пышки','Сахарная пудра','Кофе с молоком'],
        chai:['Чай с чабрецом','Баранки','Мёд'],cafe:['Капучино','Круассаны','Какао']}[id];
      items.forEach((label,k)=>c.fillText(label,192,193+81*k,328));
      for(const h of [131,413])c.fillRect(86,h,212,2);
-     c.font='italic 500 33px Cormorant,serif';c.fillText('Добро пожаловать',192,467);
+     c.font='italic 500 33px Lora,serif';c.fillText('Добро пожаловать',192,467);
    });
    for(const a of [-1,1]){
      B(walnut,a*3.436,2.1,1.61,.075,1.242,.964);
@@ -426,5 +492,6 @@ function decorateSalon(T,id,kit,owned){
      for(const y of [.52,1.342,2.1])B('#35443c',-3.168,y,z,.082,.068,1.109);
    }
  }
+ if(MARGINS[id])readingCorner(T,id,kit,{cloth,panel,lamp,random});
  return day;
 }

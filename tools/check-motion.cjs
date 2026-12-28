@@ -50,6 +50,15 @@ function test(){
     const cache=new Map();
     function check(){
       const v=subway,id=v.shop.id;
+      if(id==='hermitage'){
+        assert.ok(v.fits(2.96,1.5),'open gap between columns');
+        assert.ok(!v.fits(2.96,0),'column base');
+      }
+      if(id==='cafe'){
+        assert.ok(v.fits(1.85,.42),'space beside chair');
+        assert.ok(!v.fits(2.68,.577)&&!v.fits(2.68,1.5),'chair and table');
+      }
+      if(id==='singer')assert.ok(!v.fits(2.18,-3.85),'rear shelf');
       assert.ok(v.fits(v.x,v.z),id+' initial');
       subwayFrame(.03);
       let q=[[Math.round(v.x*5),Math.round(v.z*5)]],seen=new Set(),found={};
@@ -76,6 +85,31 @@ function test(){
       enterShop(n);assert.equal(subway.shop.id,id);if(!cache.has(id))check();
     }
     check();act('register');assert.ok(dlgOpen);closeDlg();
+    for(const id of Object.keys(MARGINS)){
+      enter(id);
+      const count=S.lore.length,day=S.day;
+      act('margin');pick(2);assert.equal(S.f['reader_'+id],undefined);
+      act('margin');pick(1);pick(0);assert.equal(S.lore.length,count+1);
+      assert.ok(load());assert.equal(S.f['reader_'+id].choice,1);
+      act('margin');pick(0);assert.equal(S.lore.length,count+1);
+      S.day=day+1;
+      act('margin');pick(0);act('margin');pick(0);
+      assert.equal(S.lore.length,count+2);S.day=day;
+    }
+    console.log('Readers: all four desks reachable, letters saved and replies recorded once');
+    enter('books');S.san=65;act('pet');pick(0);act('pet');pick(0);assert.equal(S.san,69);
+    leaveMetro();
+    assert.equal(PTYPES.length,STREET_STORIES.length);
+    for(let type=0;type<PTYPES.length;type++){
+      const p={type,ph:0};
+      if(BYLINES[type]){
+        speakToNeighbour(p);
+        assert.ok(S.seen['reader_'+BYLINES[type].id+'_met']);pick(0);
+      }
+      speakToNeighbour(p);pick(type%2);assert.equal(S.f['walk_'+type].choice,type%2);
+      pick(0);speakToNeighbour(p);assert.equal(dlgC.length,1);pick(0);
+    }
+    console.log('Street stories and four reader encounters passed');
     for(const [id,q] of Object.entries(WITNESSES)){
       enter(id);act('clue.'+id);pick(0);act('solve.'+id);pick((q.correct+1)%3);assert.ok(!S.f[id]);pick(0);act('solve.'+id);pick(q.correct);assert.ok(S.f[id]);
     }
@@ -118,6 +152,11 @@ function test(){
   closeViews();$('#title').hidden=true;
   assert.equal(S,original);assert.equal(SET.view,mode);assert.deepEqual(memory,before);
   console.log('City views passed:',scenes.length,'locations in four lighting modes');
+  const corners=cityClearance();
+  const pole=corners.add(1,1,2,2,3,0,true);
+  assert.ok(corners.fits(.72,.72,.36)&&!corners.fits(.8,.8,.36));
+  pole.hidden=true;
+  assert.ok(corners.fits(1.5,1.5,.36),'hidden object must not block movement');
   const places=scene.children.filter(m=>m.name.startsWith('architecture:'));
   const trim=scene.children.filter(m=>m.name==='Street trim');
   assert.equal(trim.length,4);

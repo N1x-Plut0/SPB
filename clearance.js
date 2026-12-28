@@ -21,7 +21,11 @@ function cityClearance(){
     for(let j=cell(z-r);j<=cell(z+r);j++)for(let i=cell(x-r);i<=cell(x+r);i++){
       const boxes=bins.get(key(i,j));
       if(!boxes)continue;
-      for(const b of boxes)if(b.solid&&x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r)return false;
+      for(const b of boxes){
+        if(!b.solid||b.hidden)continue;
+        const dx=Math.max(b.x0-x,0,x-b.x1),dz=Math.max(b.z0-z,0,z-b.z1);
+        if(dx*dx+dz*dz<r*r)return false;
+      }
     }
     return true;
   }

@@ -1,21 +1,21 @@
 /* Петербург в сумерках */
-@font-face{font-family:Cormorant;src:url('vendor/cormorant-latin-normal.woff2') format('woff2');font-weight:300 700;font-style:normal;font-display:swap}
-@font-face{font-family:Cormorant;src:url('vendor/cormorant-cyrillic-normal.woff2') format('woff2');font-weight:300 700;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
-@font-face{font-family:Cormorant;src:url('vendor/cormorant-latin-italic.woff2') format('woff2');font-weight:300 700;font-style:italic;font-display:swap}
-@font-face{font-family:Cormorant;src:url('vendor/cormorant-cyrillic-italic.woff2') format('woff2');font-weight:300 700;font-style:italic;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
-@font-face{font-family:Literata;src:url('vendor/literata-latin.woff2') format('woff2');font-weight:200 900;font-display:swap}
-@font-face{font-family:Literata;src:url('vendor/literata-cyrillic.woff2') format('woff2');font-weight:200 900;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
-@font-face{font-family:Golos;src:url('vendor/golos-text-latin.woff2') format('woff2');font-weight:400 900;font-display:swap}
-@font-face{font-family:Golos;src:url('vendor/golos-text-cyrillic.woff2') format('woff2');font-weight:400 900;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
-body,#tbtn button {font-family:Golos,system-ui,sans-serif}
+@font-face{font-family:Prata;src:url('vendor/prata-latin-normal.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Prata;src:url('vendor/prata-cyrillic-normal.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:Lora;src:url('vendor/lora-latin-normal.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:Lora;src:url('vendor/lora-cyrillic-normal.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:Lora;src:url('vendor/lora-latin-italic.woff2') format('woff2');font-weight:400 700;font-style:italic;font-display:swap}
+@font-face{font-family:Lora;src:url('vendor/lora-cyrillic-italic.woff2') format('woff2');font-weight:400 700;font-style:italic;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:Onest;src:url('vendor/onest-latin-normal.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:Onest;src:url('vendor/onest-cyrillic-normal.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
+body,#tbtn button {font-family:Onest,system-ui,sans-serif}
 :root {
   --gold:#edc07a;
   --ink:#fff2d8;
   --mute:#d3c9b9;
   --panel:#171e2b;
   --line:#9b805955;
-  --display:Cormorant,Georgia,serif;
-  --book:Literata,Georgia,serif;
+  --display:Prata,Georgia,serif;
+  --book:Lora,Georgia,serif;
   --glass:linear-gradient(115deg,#101522ed,#171e2cd6);
 }
 #stage {flex:1}
@@ -60,12 +60,12 @@ header button+button {border-left:1px solid var(--line); border-radius:0}
 }
 .ornament::after {transform:rotate(180deg)}
 #title h2 {
-  font:480 clamp(56px,7.75vw,128px)/1.05 var(--display);
-  letter-spacing:.087em;padding-left:.087em; text-transform:uppercase; color:#ffedc6; margin:8px 0;
+  font:400 clamp(60px,8.4vw,126px)/1.22 var(--display);
+  letter-spacing:.015em; color:#ffedc6; margin:8px 0;
 }
-#title .subtitle {font:italic 500 clamp(21px,1.85vw,32px)/1.23 var(--display);text-wrap:balance; color:#fff1d4}
+#title .subtitle {font:italic 400 clamp(17px,1.54vw,24px)/1.44 var(--book);text-wrap:balance; color:#fff1d4}
 #title .row {margin:clamp(24px,6vh,64px) auto 0; flex-direction:column; width:min(238px,90%); gap:12px}
-#title .btn {min-height:50px; font:600 25px/1.1 var(--display);letter-spacing:.022em; border-radius:2px; transition:background .2s}
+#title .btn {min-height:50px; font:550 19px/1.25 var(--book);letter-spacing:.01em; border-radius:2px; transition:background .2s}
 #title .btn:not(.gold),#title:has(#bCont:not([hidden])) #bNew {background:#101723ba; color:var(--ink); border:1px solid #e3b97095;box-shadow:none}
 #title #bCont,#title .gold {
   order:-1; background:#f1c785; color:#241922; box-shadow:inset 0 0 0 3px #eac084,inset 0 0 0 4px #81532d8a;
@@ -112,15 +112,17 @@ header button+button {border-left:1px solid var(--line); border-radius:0}
 }
 #dlg {padding:18px 24px; max-height:calc(100% - 40px); overflow:auto; z-index:5}
 #clock {font:500 19px/1.25 var(--book);font-variant-numeric:tabular-nums}
-.card h2,.card h3,#dwho {font-family:var(--display);line-height:1.15;font-weight:600;letter-spacing:.014em}
+.card h2,.card h3,#dwho {font-family:var(--display);line-height:1.29;font-weight:400;letter-spacing:.005em}
 #dwho {font-size:30px}
 .card h2 {font-size:clamp(27px,3vw,38px)}
 .card h3 {font-size:23px}
-body {font-kerning:normal;font-optical-sizing:auto}
-.btn,#dch button {font-family:Golos,system-ui,sans-serif}
+body {font-kerning:normal;font-optical-sizing:auto;font-synthesis:none}
+button,select,input {font-family:Onest,system-ui,sans-serif}
+#dtext em {font-weight:450;color:#e1d9cb}
+.btn,#dch button {font-family:Onest,system-ui,sans-serif}
 #dch button {text-align:left;padding-block:9px}
 #dtext {text-wrap:pretty}
-#dtext {font:360 17px/1.67 var(--book);margin:12px 0 16px}
+#dtext {font:450 18px/1.57 var(--book);margin:12px 0 16px}
 #dch button {font-size:15px;line-height:1.4}
 #app:has(#dlg:not([hidden])) :is(header,.hud,#touch,#bUI) {visibility:hidden}
 #heroPicker {
@@ -131,7 +133,7 @@ body {font-kerning:normal;font-optical-sizing:auto}
 }
 #heroPicker::backdrop {background:#060a18bf;backdrop-filter:blur(6px)}
 #heroForm {padding:clamp(18px,3vw,38px)}
-#heroHeading {margin:0 0 24px;color:#ffdfaa;font:530 clamp(30px,3.6vw,49px)/1.12 var(--display)}
+#heroHeading {margin:0 0 24px;color:#ffdfaa;font:400 clamp(28px,3.1vw,44px)/1.25 var(--display)}
 #heroList {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.5vw,20px)}
 .heroChoice {position:relative;cursor:pointer}
 .heroChoice input {position:absolute;opacity:0;width:1px;height:1px}
@@ -141,7 +143,7 @@ body {font-kerning:normal;font-optical-sizing:auto}
 }
 .heroModel {display:block;width:100%;height:auto;aspect-ratio:1;background:radial-gradient(ellipse at 50% 36%,#8a807a,#3a4354 58%,#20273a)}
 .heroActions .btn:disabled {opacity:.54;cursor:default}
-.heroCard strong {display:block;font:600 clamp(21px,2vw,29px)/1.2 var(--display);margin:8px 0 2px}
+.heroCard strong {display:block;font:600 clamp(18px,1.8vw,25px)/1.28 var(--book);margin:8px 0 2px}
 .heroCard small {color:#c8bfaf;font-size:clamp(12px,1vw,14px)}
 .heroChoice:hover .heroCard {border-color:#cfb07b}
 .heroChoice input:focus-visible+.heroCard {outline:2px solid #fff1d9;outline-offset:3px}
@@ -181,10 +183,10 @@ body {font-kerning:normal;font-optical-sizing:auto}
   #heroNote {font-size:12px;margin:5px auto 0}
   .heroActions .btn {min-height:34px;padding:5px 14px}
 }
-#dlg .keys {display:block;font:14px/1.5 Golos,sans-serif;margin-top:12px}
+#dlg .keys {display:block;font:14px/1.5 Onest,sans-serif;margin-top:12px}
 @media(max-width:710px),(max-height:510px){
   #dlg {padding:14px 16px;bottom:10px;max-height:72dvh}
-  #dtext {font-size:14px;line-height:1.5;margin:8px 0 13px}
+  #dtext {font-size:16px;line-height:1.48;margin:8px 0 13px}
   #dwho {font-size:24px}
   #dch button {font-size:14px;padding:6px 10px}
 }
@@ -203,13 +205,13 @@ body {font-kerning:normal;font-optical-sizing:auto}
 #mapov .atlas {display:grid;grid-template-columns:minmax(0,1fr) 187px;gap:16px;align-items:center}
 #mapov #mapc {width:auto;max-height:calc(100dvh - 231px);aspect-ratio:5/4}
 #places {display:grid;gap:5px;max-height:min(57vh,520px);overflow-y:auto;padding-right:5px;scrollbar-color:#986339 #d9bf90}
-#places button {background:#faf1da55;border:1px solid #996b4259;padding:8px 12px;cursor:pointer;color:#462c24;text-align:left;font:13px/1.42 Golos,sans-serif}
+#places button {background:#faf1da55;border:1px solid #996b4259;padding:8px 12px;cursor:pointer;color:#462c24;text-align:left;font:13px/1.42 Onest,sans-serif}
 #places button:hover,#places button:focus-visible {background:#fff1d6;border-color:#865736}
-#places strong {display:block;font:650 21px/1.18 var(--display)}
+#places strong {display:block;font:600 18px/1.35 var(--book)}
 #places span {color:#6a4735}
 .serviceStops:not([hidden]) {display:grid;gap:2px;padding-left:9px}
 #places .serviceStops button {font-size:12px;padding:6px 9px}
-#bAuto,header button,#help,#bUI {font-family:Golos,system-ui,sans-serif}
+#bAuto,header button,#help,#bUI {font-family:Onest,system-ui,sans-serif}
 @media(max-width:760px){
   #mapov .atlas {grid-template-columns:1fr}
   #places {grid-template-columns:repeat(2,1fr);max-height:29vh}
@@ -221,7 +223,7 @@ body {font-kerning:normal;font-optical-sizing:auto}
 @media(max-width:850px){
   #title {padding:0 4vw}
   #title .card {width:44vw}
-  #title h2 {font-size:10vw}
+  #title h2 {font-size:9.2vw}
   header button {padding:6px 9px; font-size:13px}
   #tl {width:220px}
   #toast {top:36%;max-width:72%}
@@ -266,7 +268,7 @@ body {font-kerning:normal;font-optical-sizing:auto}
 
 /* In-engine architectural views */
 .front #arts,.viewing #title,.viewing #ov,.viewing #cross,.viewing #help {display:none!important}
-#bViews {border:0;background:transparent;color:#f4d09b;font:italic 550 23px/1.3 var(--display);cursor:pointer;padding:5px 0}
+#bViews {border:0;background:transparent;color:#f4d09b;font:500 17px/1.5 Onest,sans-serif;cursor:pointer;padding:5px 0}
 #bViews:hover {color:white;text-decoration:underline;text-underline-offset:6px}
 #views:not([hidden]) {
   position:absolute;z-index:5;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
@@ -274,11 +276,28 @@ body {font-kerning:normal;font-optical-sizing:auto}
   width:max-content;max-width:96vw;flex-wrap:wrap;color:var(--ink);
   background:#101724e8;border:1px solid #ddba8066;box-shadow:0 4px 16px #07091640;
 }
-#views button,#views select {background:transparent;border:0;color:inherit;padding:5px;font:14px Golos,system-ui,sans-serif;cursor:pointer;min-height:36px}
-#views option {background:#141b27}
+#views button,#views select {background:transparent;border:0;color:inherit;padding:5px;font:500 16px/1.35 Onest,system-ui,sans-serif;cursor:pointer;min-height:36px}
+#views option {background:#141b27;color:#fff3dc;font:500 16px Onest,sans-serif}
 #views button:hover,#views select:hover {color:#fff}
-#views #vPlace {max-width:65vw;text-align:center;font:600 23px var(--display)}
+#views #vPlace {max-width:65vw;text-align:center;font:550 clamp(16px,1.5vw,20px)/1.4 var(--book)}
 #views .exposure {display:flex;align-items:center;color:#ffda9e}
-#views .exposure button {font:25px Georgia,serif;min-width:35px}
+#views .exposure button {font:400 27px Onest,sans-serif;min-width:35px}
 #views #vBack {color:var(--gold);padding-inline:12px;border-left:1px solid var(--line)}
 @media(max-height:400px){#title .row{gap:5px}#bViews{font-size:19px}}
+
+/* Notes tucked between the pages of the four reading rooms. */
+#dlg.paper {
+  width:min(615px,calc(100% - 26px));padding:clamp(18px,3vw,34px);
+  background:linear-gradient(104deg,#e1c797,#fff0cf 8%,#f7e8c7 79%,#eedab4);
+  box-shadow:0 12px 48px #160e09a3,inset 0 0 0 6px #ffffff1f,inset 0 0 0 7px #92634373;
+  color:#32241f;border:1px solid #ad8151;border-radius:3px;
+}
+#dlg.paper #dwho {color:#512821;font:400 clamp(22px,2.4vw,30px)/1.32 var(--display)}
+#dlg.paper .paperMark {
+  display:block;margin:0 0 .9rem;padding:0 0 .55rem;
+  border-bottom:1px solid #936d45a3;color:#703f2a;
+  font:600 13px/1.48 Onest,sans-serif;letter-spacing:.085em;text-transform:uppercase;
+}
+#dlg.paper em {color:#6a4836}
+#dlg.paper button {color:#274037;border:1px solid #776b4c66;background:#fff7df66;font-weight:550}
+#dlg.paper button:hover,#dlg.paper button:focus-visible {background:#2b4941;color:#ffedce}

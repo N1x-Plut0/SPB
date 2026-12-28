@@ -29,6 +29,22 @@ const STATION_STYLE={
  'Владимирская':[1,'pylon','efd9af','815844','c6974a','chandelier','wall','wheat'],
  'Горный институт':[4,'pylon','e2ded7','763a32','b48647','wing','glass','crystal']
 };
+// Fit real glyph widths without stretching letters on narrow plaques.
+function signLine(ctx,text,mid,size,width,face,weight,colour,centre=512){
+  ctx.save();
+  ctx.fillStyle=colour||'#fff1cb';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  if('fontKerning' in ctx)ctx.fontKerning='normal';
+  const useSize=px=>{
+    ctx.font=weight+' '+px+'px '+face+(face==='Onest'?',Arial,sans-serif':',Georgia,serif');
+    if('letterSpacing' in ctx)ctx.letterSpacing=(px*(face==='Onest'?.013:.02))+'px';
+  };
+  useSize(size);
+  const px=size*Math.min(1,width/Math.max(1,ctx.measureText(text).width));useSize(px);
+  const box=ctx.measureText(text);
+  const rise=Number.isFinite(box.actualBoundingBoxAscent)?(box.actualBoundingBoxAscent-box.actualBoundingBoxDescent)*.5:px*.33;
+  ctx.fillText(text,centre,mid+rise);
+  ctx.restore();
+}
 function metroKit(T,root,daylight=null,indoor=false){
   const sets=new Map(),cube=new T.BoxGeometry(),round=new T.CylinderGeometry(1,1,1,24);
   const circle=new T.TorusGeometry(1,.044,6,36);
@@ -71,23 +87,18 @@ function metroKit(T,root,daylight=null,indoor=false){
   }
   function board(text,x,y,z,w,h,angle=0,bg='#102033',fg='#fff5d7',sub='',bar=''){
     const c=document.createElement('canvas');
-    c.width=1024;c.height=Math.max(84,Math.round(1024*h/w));
-    const ctx=c.getContext('2d');
-    ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);
-    if(bar){ctx.fillStyle=bar;ctx.fillRect(0,0,40,c.height)}
-    ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';
-    if(daylight||indoor){
-      ctx.strokeStyle=fg;ctx.lineWidth=2;ctx.globalAlpha=.65;
-      ctx.strokeRect(8,6,1008,c.height-12);ctx.globalAlpha=1;
-      if('letterSpacing' in ctx)ctx.letterSpacing='2px';
-      ctx.font='650 '+Math.floor(c.height*(sub?.515:.705))+'px Cormorant, Georgia, serif';
-    }else ctx.font='600 '+Math.floor(c.height*(sub?.43:.61))+'px Golos, Arial, sans-serif';
-    ctx.fillText(text,512,sub?c.height*.34:c.height*.515,929);
-    if(sub){
-      ctx.font='500 '+Math.floor(c.height*.234)+'px Golos, Arial, sans-serif';
-      ctx.fillText(sub,512,c.height*.77,920);
+    c.width=1024;c.height=Math.max(1,Math.round(1024*h/w));
+    const ctx=c.getContext('2d'),H=c.height,classic=!!daylight||indoor;
+    ctx.fillStyle=bg;ctx.fillRect(0,0,1024,H);
+    if(bar){ctx.fillStyle=bar;ctx.fillRect(0,0,36,H)}
+    if(classic){
+      ctx.strokeStyle=fg;ctx.lineWidth=2;ctx.globalAlpha=.72;
+      ctx.strokeRect(bar?44:8,6,bar?972:1008,H-12);ctx.globalAlpha=1;
     }
-    const tex=new T.CanvasTexture(c);tex.anisotropy=4;
+    const face=classic&&text!=='ВЫХОД'&&!text.includes('↑')?'Lora':'Onest';
+    signLine(ctx,text,H*(sub?.338:.5),H*(sub?.45:.615),bar?906:947,face,600,fg,bar?530:512);
+    if(sub)signLine(ctx,sub,H*.759,H*.245,902,'Onest',540,fg,bar?530:512);
+    const tex=new T.CanvasTexture(c);tex.anisotropy=8;
     const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
     m.position.set(x,y,z);m.rotation.y=angle;root.add(m);return m;
   }
@@ -483,7 +494,7 @@ function buildPlatform(T,station){
       const dx=dt*3.9*(move[0]*Math.cos(a)+move[1]*Math.sin(a));
       const dz=dt*3.9*(move[0]*Math.sin(a)-move[1]*Math.cos(a));
       const safe=(x,z)=>Math.abs(x)<edge-(screen?.52:.39)&&Math.abs(z)<25.1
-        &&!columns.some(([u,v,w,h])=>Math.abs(x-u)<w+.29&&Math.abs(z-v)<h+.29)
+          &&!columns.some(([u,v,w,h])=>Math.max(0,Math.abs(x-u)-w)**2+Math.max(0,Math.abs(z-v)-h)**2<.29**2)
         &&!passengers.some(({position:p})=>(x-p.x)**2+(z-p.z)**2<.56**2);
       const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.15));
       for(let i=0;i<steps;i++){

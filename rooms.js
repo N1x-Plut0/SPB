@@ -32,7 +32,7 @@ function furnishAddress(T,id,kit){
  }
  function shelf(a,z,rows){
    const x=a*3.12;
-   block(x,z,.54,2.86);
+   block(x,z,.54,2.96);
    for(const k of [-1,1])plank(x,(rows*.5)*.48,z+k*1.44,.49,rows*.48+.14,.081);
    for(let j=0;j<=rows;j++){
      const y=.1+j*.48;
@@ -43,6 +43,7 @@ function furnishAddress(T,id,kit){
  const met=ADDRESSES[id];
  sign(met.sign,0,3.005,-d+.16,hotel?3.63:4.61,.595,0,accent,cream,met.address);
  if(hotel){
+   block(0,-4.19,3.14,.39);
    for(let i=-3;i<=3;i++)for(let j=0;j<3;j++){
      const x=i*.45,y=1.26+j*.47;
      B(walnut,x,y,-4.25,.428,.46,.24);B(wood,x,y,-4.12,.36,.39,.05);
@@ -72,14 +73,16 @@ function furnishAddress(T,id,kit){
  const x=-1.97,z=-.48;
  if(museum){
    for(const a of [-1,1]){
-     block(a*2.96,0,.95,6.6);
      for(const t of [-3,0,3]){
+       kit.discBlock(a*2.96,t,.344);
        C('#c4a775',a*2.96,1.87,t,.223,3.2,.223,0,0,0,'marble');
        for(const y of [.21,.38,3.22,3.39])post(gold,a*2.96,y,t,.344,.136);
      }
      frame(a*2.18,1.62,-4.2,1.35,1.97);
+     block(a*2.18,-4.17,1.4,.2);
    }
    frame(0,1.6,-4.18,2.11,2.03);
+   block(0,-4.15,2.16,.2);
    table(0,-3.26,1.07,.84);
    const u=.324;
    post(gold,u,1.2,-3.22,.071,.71);
@@ -94,14 +97,13 @@ function furnishAddress(T,id,kit){
    table(0,-3.18,3.61,.97);vase(1.36,.97,-3.18);
    for(let j=0;j<4;j++)B(pick([ink,gold,accent]),-1.28,1.003+j*.063,-3.2,.54,.059,.44,0,0,.11*j);
    if(kids){
-     for(let j=-2;j<=2;j++)L(j===1?'#517fc9':'#ffcb63',x+.194*j,1.31,z-.229,.142,.215,.12);
      B(accent,x,1.31,z-.32,1.07,.66,.065);
      for(let i=-2;i<=2;i++)for(let j=0;j<4;j++){
        B(wood,i*.369,1.11+.287*j,-3.26,.355,.276,.51);
        B(gold,i*.369,1.11+.287*j,-2.987,.144,.085,.035);
      }
      for(let j=0;j<4;j++)orb(['#de8755','#8ca954','#dfb84c','#6393ab'][j],2,.244,-1.4+j*.95,.39,.242,.394);
-     block(2,.025,.8,3.8);
+     for(let j=0;j<4;j++)kit.discBlock(2,-1.4+j*.95,.394);
    }else if(singer){
      globe(x,1.045,z-.12,.347);
      B(ink,0,1.044,-3.16,1.13,.125,.55);B(ink,.32,1.394,-3.21,.252,.626,.249);
