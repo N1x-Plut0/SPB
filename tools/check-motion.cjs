@@ -232,6 +232,15 @@ function test(){
     }
   }
   assert.ok(trim[0].count>0);
+  const heights=new Map();
+  for(let i=0;i<W*H;i++)if(g[i]===BUILD){
+    const k=bIdx[i],h=bH[k],v=bMesh[k];
+    const floors=v===6?1:v===7?2:5;
+    assert.ok(h/floors>3&&h/floors<4,'storey height');
+    if(DIRS.every(([dx,dy])=>g[i+dy*W+dx]!==BUILD))assert.equal(floors,1);
+    heights.set(floors,(heights.get(floors)||0)+1);
+  }
+  console.log('Street modules by floor count',Object.fromEntries(heights));
   console.log('Landmarks and street detail passed:',places.length,'models');
   let seed=94582;
   Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -254,11 +263,17 @@ function test(){
     const [x,y]=stop.door||[stop.x,stop.y];
     S.t=660;S.san=100;S.damp=0;S.wp={x,y};
     goalNow=curGoal();AUTO.on=true;ROUTE.t=0;P.vx=P.vy=0;
-    for(let i=0;i<2000&&AUTO.on;i++){
+    for(let i=0;i<6500&&AUTO.on;i++){
       update(.05);
+      // A chance encounter on Nevsky pauses time until the player answers.
+      if(dlgOpen&&S.f.noseGot&&!has('nose')){
+        assert.ok(dlgC[0].t.includes(relic('nose')[0]));
+        pick(0);
+        assert.ok(has('nose'));
+      }
       assert.ok(bodyFits(S.px,S.py),'hero penetrated obstacle');
     }
-    assert.ok(Math.hypot(S.px-x,S.py-y)<1.65*T,stop.n||stop.id);
+    assert.ok(Math.hypot(S.px-x,S.py-y)<1.65*T,[stop.n||stop.id,S.px/T,S.py/T,x/T,y/T,AUTO.on,ROUTE.i,ROUTE.path?.length,curBest?.label].join(' '));
     if(doors.includes(stop))assert.ok(curBest?.label.includes(stop.n),'Wrong entrance '+stop.n);
     if(surface.stops.includes(stop))assert.equal(curBest?.label,stop.n);
   }

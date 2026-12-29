@@ -28,8 +28,8 @@ function locateStore(n,tx,ty,{W,H,g,BUILD,REACH,INS,T,street,reserved}) {
         if(best&&best.cost<=cost)continue;
         const edge=(b,d)=>INS[b*4+(dx?(d*dx<0?3:2):(d*dy<0?0:1))];
         const left=edge(cells[0],-1),right=edge(cells[cells.length-1],1);
-        const shift=left-right+span[0]+span[span.length-1];
-        best={cost,x:(x+.5)*T,y:(y+.5)*T,dx,dy,angle:Math.atan2(dx,dy),width:2*(span.length-left-right),shift,cells};
+        const width=Math.min(5.9,2*(span.length-left-right));
+        best={cost,x:(x+.5)*T,y:(y+.5)*T,dx,dy,angle:Math.atan2(dx,dy),width,cells};
       }
     }
   if(!best)throw Error(loc('Не найден фасад для ')+n.id);

@@ -64,9 +64,9 @@ function surfaceNetwork(T,unit){
    return {route,from,to,start,end,legs,duration:legs*route.leg,minutes:legs*3+1};
  }
  function nearLane(x,z,margin=1.37){
-   if(x<289||x>339||z<110||z>241)return false;
+   if(x<144*unit||x>170*unit||z<55*unit||z>121*unit)return false;
    if(Math.abs(x-149.18*unit)<margin&&z>58.5*unit-3.5&&z<117.5*unit+3.5)return true;
-   return z>190&&z<226&&bus.samples.some(p=>(p.x-x)**2+(p.z-z)**2<margin**2);
+   return z>95*unit&&z<113*unit&&bus.samples.some(p=>(p.x-x)**2+(p.z-z)**2<margin**2);
  }
- return {routes,stops,cars,period,journey,nearLane,clearance:Math.sqrt(clearance)};
+ return {unit,routes,stops,cars,period,journey,nearLane,clearance:Math.sqrt(clearance)};
 }

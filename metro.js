@@ -111,7 +111,7 @@ function metroEntrance(T,scene,station,map){
   const origin=[Math.floor(station.x/TILE),Math.floor(station.y/TILE)];
   let best=null;
   for(let x=origin[0]-3;x<=origin[0]+3;x++)for(let z=origin[1]-3;z<=origin[1]+3;z++){
-    if(x<2||z<2||z>H-3||x>W-3||!REACH[z*W+x]||shopCells.has(z*W+x))continue;
+    if(x<2||z<2||z>H-3||x>W-3||!REACH[z*W+x]||shopCells.has(z*W+x)||map.occupied.has(z*W+x))continue;
     for(const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]){
       const front=k=>(z-dz+dx*k)*W+x-dx-dz*k;
       if(g[front(0)]!==BUILD||shopCells.has(front(0)))continue;
@@ -123,8 +123,10 @@ function metroEntrance(T,scene,station,map){
   const {dx,dz,wide,x,z}=best||{dx:0,dz:1,x:origin[0],z:origin[1],wide:false};
   // Reserve the whole entrance so transfers on the same square never share a door.
   for(let k=wide?-1:0;k<=(wide?1:0);k++)shopCells.add((z-dz+dx*k)*W+x-dx-dz*k);
+  map.occupied.add(z*W+x);
   const root=new T.Group();scene.add(root);
-  root.position.set((x+.5-dx*.44)*U,0,(z+.5-dz*.44)*U);
+  const offset=best?map.wallOffset-.57:U*.43;
+  root.position.set((x+.5)*U-dx*offset,0,(z+.5)*U-dz*offset);
   root.rotation.y=Math.atan2(dx,dz);
   station.door=[(x+.5)*TILE,(z+.5)*TILE];
   [station.x,station.y]=station.door;

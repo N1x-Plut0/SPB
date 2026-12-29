@@ -5,6 +5,10 @@ const gameLanguage=(()=>{
 })();
 const english=gameLanguage==='en';
 const ENGLISH_TEXT={
+  "Где я": "My location",
+  "Весь город": "Whole city",
+  "Закрыть · M": "Close · M",
+  "Выбери место в списке, чтобы пойти туда. Нажми на карту, чтобы поставить отметку.": "Choose a place in the list to walk there. Tap the map to set a waypoint.",
   "Старая АТС": "Old Exchange",
   "Корпус 6 · закрыт": "Block 6 · closed",
   "Кинотеатр «Отлив»": "Ebb Cinema",

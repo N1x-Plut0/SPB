@@ -1,0 +1,135 @@
+// Street and building outlines from the same OSM / Overture survey as the 2D edition.
+function cityAtlas(canvas,frame,W,H,paint,pin){
+ let cx=W/2,cy=H/2,zoom=1,view,drag,queued=false,plan,loading=false,hits=[];
+ const limit=(n,a,b)=>Math.min(b,Math.max(a,n));
+ function trace(rows,lines=false){
+   const path=new Path2D();
+   for(const row of rows)for(const r of lines?[row]:row){
+     path.moveTo(r[0]/32,r[1]/32);
+     for(let i=2;i<r.length;i+=2)path.lineTo(r[i]/32,r[i+1]/32);
+     if(!lines)path.closePath();
+   }
+   return path;
+ }
+ async function survey(){
+   if(loading||plan||typeof Path2D==='undefined')return;
+   loading=true;
+   try{
+     const data=document.querySelector('#city-plan').textContent;
+     const {b,c}=data?JSON.parse(data):await (await fetch('2d/bld.json?v=neva61')).json();
+     plan={blocks:trace(b.map(row=>row.slice(6))),water:trace(c.water),bed:trace(c.bed),
+       gardens:trace(c.park.concat(c.grass)),plaza:trace(c.plaza),lanes:c.road.map(l=>trace(l,true)),
+       bridges:c.bridge.map(l=>trace(l,true)),streets:c.st,rivers:c.wl};
+     request();
+   }catch{ /* The playable grid is also available when the survey cannot load. */ }
+   finally{loading=false}
+ }
+ function request(){
+   if(queued)return;
+   queued=true;requestAnimationFrame(()=>{queued=false;if(frame.clientWidth)draw()});
+ }
+ function base(ctx,k){
+   const f=(p,color)=>{ctx.fillStyle=color;ctx.fill(p,'evenodd')};
+   const stroke=(p,color,w)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke(p)};
+   ctx.fillStyle='#ebdfc8';ctx.fillRect(0,0,W,H);
+   f(plan.bed,'#dfcfb6');f(plan.gardens,'#adc19a');f(plan.plaza,'#faf1db');
+   ctx.lineCap=ctx.lineJoin='round';
+   plan.lanes.forEach((l,i)=>stroke(l,'#fff9e9',Math.max(.65/k,[.78,.66,.54,.41,.35,.16][i])));
+   f(plan.water,'#78a0ae');
+   plan.bridges.forEach((l,i)=>stroke(l,'#fff3d8',.31+i*.32));
+   f(plan.blocks,'#ccb59b');
+   if(k>7)stroke(plan.blocks,'#ad9275',.53/k);
+ }
+ function draw(){
+   const w=frame.clientWidth,h=frame.clientHeight;
+   if(!w||!h)return;
+   survey();
+   const ratio=Math.min(devicePixelRatio||1,2.5);
+   const k=Math.min(w/W,h/H)*zoom;
+   const bound=(c,s,l)=>s/k>=l?l/2:limit(c,s/(2*k),l-s/(2*k));
+   cx=bound(cx,w,W);cy=bound(cy,h,H);
+   const ox=w/2-cx*k,oy=h/2-cy*k;
+   const to=(x,y)=>[ox+x*k,oy+y*k];
+   view={w,h,k,ox,oy};
+   if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+     canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+   }
+   const ctx=canvas.getContext('2d');
+   ctx.setTransform(ratio,0,0,ratio,0,0);
+   ctx.fillStyle='#d7c4a3';ctx.fillRect(0,0,w,h);
+   ctx.save();ctx.beginPath();ctx.rect(ox,oy,W*k,H*k);ctx.clip();
+   ctx.save();ctx.translate(ox,oy);ctx.scale(k,k);
+   if(plan)base(ctx,k);
+   ctx.restore();
+   const occupied=[],printed=new Set();hits=[];
+   function label(name,x,y,color,point,subtle){
+     if(subtle&&printed.has(name))return;
+     const size=subtle?11.5:12.5;
+     ctx.font=(subtle?'500 ':'600 ')+size+'px Onest, sans-serif';
+     ctx.textBaseline='middle';ctx.textAlign='center';
+     const half=ctx.measureText(name).width/2+5;
+     if(x<0||y<0||x>w||y>h)return;
+     for(const [a,b] of subtle?[[x,y]]:[[x,y-17],[x,y+17],[x+half+6,y],[x-half-6,y]]){
+       const left=a-half,top=b-10,right=a+half,bottom=b+10;
+       if(left<Math.max(0,ox)||top<Math.max(0,oy)||right>Math.min(w,ox+W*k)||bottom>Math.min(h,oy+H*k))continue;
+       if(occupied.some(r=>left<r.right&&right>r.left&&top<r.bottom&&bottom>r.top))continue;
+       const rect={left,right,top,bottom,point};
+       occupied.push(rect);printed.add(name);if(point)hits.push(rect);
+       ctx.lineJoin='round';ctx.lineWidth=subtle?2.6:4;ctx.strokeStyle='#fff7e4';
+       ctx.strokeText(name,a,b);ctx.fillStyle=color;ctx.fillText(name,a,b);break;
+     }
+   }
+   const points=[];
+   function mark(x,y,color,name,r=4){
+     const [a,b]=to(x,y);
+     if(a<0||b<0||a>w||b>h)return;
+     const point=[x,y,name];
+     hits.push({left:a-r-4,right:a+r+4,top:b-r-4,bottom:b+r+4,point});
+     points.push({a,b,color,r});
+     if(name)label(name,a,b,color,point,false);
+   }
+   paint(ctx,to,mark,k,!!plan);
+   if(plan){
+     for(const [n,x,y] of plan.rivers)label(loc(n),...to(x/16,y/16),'#285568',null,true);
+     if(k>=7)for(const [n,x,y] of plan.streets)label(loc(n),...to(x/16,y/16),'#675544',null,true);
+   }
+   for(const {a,b,color,r} of points.reverse()){
+     ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fillStyle=color;ctx.fill();
+     ctx.strokeStyle='#fff9e9';ctx.lineWidth=1.5;ctx.stroke();
+   }
+   ctx.restore();
+ }
+ function magnify(f,x=view.w/2,y=view.h/2){
+   const next=limit(zoom*f,1,12);
+   cx+=(x-view.w/2)*(1-zoom/next)/view.k;
+   cy+=(y-view.h/2)*(1-zoom/next)/view.k;
+   zoom=next;draw();
+ }
+ canvas.addEventListener('wheel',e=>{
+   e.preventDefault();magnify(e.deltaY<0?1.25:.8,e.offsetX,e.offsetY);
+ },{passive:false});
+ canvas.onpointerdown=e=>{
+   if(drag||e.button!==0)return;
+   canvas.setPointerCapture(e.pointerId);
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy};
+ };
+ canvas.onpointermove=e=>{
+   if(drag?.id!==e.pointerId)return;
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+   if(Math.hypot(dx,dy)>4)drag.moved=true;
+   if(drag.moved){cx=drag.cx-dx/view.k;cy=drag.cy-dy/view.k;request()}
+ };
+ canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null};
+ canvas.onpointerup=e=>{
+   if(drag?.id!==e.pointerId)return;
+   const click=!drag.moved;drag=null;
+   if(!click)return;
+   const a=e.offsetX,b=e.offsetY;
+   const hit=hits.find(r=>a>=r.left&&a<=r.right&&b>=r.top&&b<=r.bottom);
+   if(hit)return pin(...hit.point);
+   const x=(a-view.ox)/view.k,y=(b-view.oy)/view.k;
+   if(x>=0&&y>=0&&x<W&&y<H)pin(x,y);
+ };
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(request).observe(frame);
+ return {draw,magnify,focus(x=W/2,y=H/2,z=1){cx=x;cy=y;zoom=z;draw()}};
+}

@@ -135,7 +135,28 @@ function buildSurfaceStops(T,scene,net,solids){
    const d=b.clone().sub(a);
    B(c,(a.x+b.x)/2,y,(a.z+b.z)/2,r,r,d.length()+.014,0,0,Math.atan2(d.x,d.z));
  };
+ // Follow the actual centreline through bends. Keep rails above the paving.
+ function ribbon(line,half,offset,y,color){
+   const vertices=[],indices=[];
+   for(let i=0;i<=400;i++){
+     const d=line.length*i/400,p=line.point(d);
+     const tangent=line.point(d+.18).sub(line.point(d-.18)).normalize();
+     for(const a of [offset-half,offset+half])vertices.push(p.x+a*tangent.z,y,p.z-a*tangent.x);
+     const j=2*i;
+     if(i)indices.push(j-2,j,j-1,j-1,j,j+1);
+   }
+   const geom=new T.BufferGeometry();
+   geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geom.setIndex(indices);geom.computeVertexNormals();
+   const mesh=new T.Mesh(geom,new T.MeshLambertMaterial({color,side:T.DoubleSide}));
+   mesh.receiveShadow=true;scene.add(mesh);
+ }
  for(const line of net.routes){
+   const y=line.tram?.009:.004;
+   ribbon(line,2.13,0,y,'#575658');
+   for(const side of [-1,1]){
+     ribbon(line,.097,side*2.114,y+.002,'#aaa395');
+     ribbon(line,.036,side*1.917,y+.002,'#dcd2b9');
+   }
    if(line.tram){
      const a=line.point(0),b=line.point(line.length),z=(a.z+b.z)/2;
      for(const side of [-1,1]){
@@ -156,7 +177,7 @@ function buildSurfaceStops(T,scene,net,solids){
      }
    }
    for(const stop of line.stops){
-     const v=line.point(stop.d),dx=(stop.sx+.5)*2,dz=(stop.sz+.5)*2;
+     const v=line.point(stop.d),dx=(stop.sx+.5)*net.unit,dz=(stop.sz+.5)*net.unit;
      // Keep both centre lines of the pavement free for pedestrians and auto-walk.
      const x=dx+(dx<v.x?-.68:.68),z=dz+(dz<v.z?-.68:.68);
      C(iron,x,1.893,z,.048,3.786,.048);C(iron,x,.147,z,.123,.294,.123);

@@ -10,6 +10,8 @@ const license = file => '/*\n' + read('vendor/' + file + '-LICENSE') + '\n*/\n';
 const css = read('city.css').replace(/vendor\/[\w-]+\.woff2/g,
   file => 'data:font/woff2;base64,' + read(file, 'base64'));
 const html = read('index.html')
+  .replace('<script id="city-plan" type="application/json"></script>', () =>
+    '<script id="city-plan" type="application/json">' + read('2d/bld.json').replace(/</g, '\\u003c') + '</script>')
   .replace(/<link rel="stylesheet" href="city\.css(?:\?v=[\w.-]+)?">/, () =>
     '<style>' + css + license('prata') + license('lora') + license('onest') + '</style>')
   .replace(/<script src="((?:vendor\/)?[\w.-]+\.js)(?:\?v=[\w.-]+)?"><\/script>/g, (_, file) => {

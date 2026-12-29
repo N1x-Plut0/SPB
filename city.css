@@ -317,3 +317,23 @@ button,select,input {font-family:Onest,system-ui,sans-serif}
 #collection .waiting svg{color:#a09988}
 #collection .found b,.quest .prize{color:var(--gold)}
 .quest .prize{display:block;font-size:.85em}
+
+#mapov .card{width:min(1120px,97vw);max-width:none;padding:17px 22px}
+#mapov h2{margin:0 0 10px}
+#closeMap{float:right;margin:0}
+#mapov .atlas{height:clamp(225px,67dvh,760px);grid-template-columns:minmax(0,1fr) 225px;align-items:stretch;clear:both}
+#chart{position:relative;min-height:0;overflow:hidden;border:1px solid #996b4287}
+#mapov #mapc{position:absolute;inset:0;touch-action:none;width:100%;height:100%;max-height:none;filter:none;cursor:crosshair;border:none;border-radius:0}
+#mapov #mapc:active{cursor:grabbing}
+#mapov #places{max-height:none;min-height:0;align-content:start}
+.chartTools{position:absolute;left:7px;bottom:7px;display:flex;gap:3px}
+.chartTools button{cursor:pointer;background:#fff7e5;color:#54301e;border:1px solid #9a7956;font:600 13px Onest;padding:5px 8px;min-height:32px}
+.chartTools button:hover{background:#f8ddb0}
+#mapov small{font:11px Onest;color:#664a3a}
+#mapov .keys{margin-bottom:2px}
+@media(max-width:720px) and (orientation:portrait){
+ #mapov .card{padding:13px}
+ #mapov .atlas{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 19dvh;gap:8px;height:69dvh}
+ #mapov #places{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:540px){#mapov .atlas{height:66dvh;grid-template-columns:minmax(0,1fr) 169px}#mapov #places{grid-template-columns:1fr}#mapov .keys{display:none}}
