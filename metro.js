@@ -116,16 +116,18 @@ function metroEntrance(T,scene,station,map){
       const front=k=>(z-dz+dx*k)*W+x-dx-dz*k;
       if(g[front(0)]!==BUILD||shopCells.has(front(0)))continue;
       const wide=[-1,1].every(k=>g[front(k)]===BUILD&&REACH[front(k)+dz*W+dx]&&!shopCells.has(front(k)));
-      const score=Math.hypot(x-origin[0],z-origin[1])+(wide?0:1.6);
+      const score=Math.hypot(x+.5-station.target[0],z+.5-station.target[1])+(wide?0:.52);
       if(!best||score<best.score)best={score,x,z,dx,dz,wide};
     }
   }
   const {dx,dz,wide,x,z}=best||{dx:0,dz:1,x:origin[0],z:origin[1],wide:false};
-  // Keep map coordinates and discovery IDs stable. Interaction is also possible at the doors.
+  // Reserve the whole entrance so transfers on the same square never share a door.
+  for(let k=wide?-1:0;k<=(wide?1:0);k++)shopCells.add((z-dz+dx*k)*W+x-dx-dz*k);
   const root=new T.Group();scene.add(root);
   root.position.set((x+.5-dx*.44)*U,0,(z+.5-dz*.44)*U);
   root.rotation.y=Math.atan2(dx,dz);
   station.door=[(x+.5)*TILE,(z+.5)*TILE];
+  [station.x,station.y]=station.door;
   const {box,cyl,glow,board,finish}=metroKit(T,root);
   const w=wide?5.45:2.14,cream='#d9c6a4',bronze='#725132',black='#202833';
   map.solids?.facade(root.position.x,root.position.z,dx,dz,w+.2,-.64,.407,3.35);

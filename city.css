@@ -310,3 +310,10 @@ button,select,input {font-family:Onest,system-ui,sans-serif}
 #dlg.paper em {color:#6a4836}
 #dlg.paper button {color:#274037;border:1px solid #776b4c66;background:#fff7df66;font-weight:550}
 #dlg.paper button:hover,#dlg.paper button:focus-visible {background:#2b4941;color:#ffedce}
+
+#arts {pointer-events:auto;cursor:pointer}
+#arts div:not(.on){color:#c4bba9}
+#collection summary{padding:9px 0}
+#collection .waiting svg{color:#a09988}
+#collection .found b,.quest .prize{color:var(--gold)}
+.quest .prize{display:block;font-size:.85em}

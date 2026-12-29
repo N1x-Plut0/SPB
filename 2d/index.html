@@ -112,7 +112,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   <div class="ov" id="title">
     <div class="card">
-      <h2>Нева течёт по кругу</h2>
+      <h2>Нева течёт по кругу</h2><a href="../?v=neva60#ru" style="color:var(--gold)">Играть в 3D-версию ↗</a>
       <p>В Петербург приезжают по-разному: снимать мосты, чинить часы, везти посылку, навестить сестру. А попадают в петлю одинаково — через пустую кассу, тринадцатый вагон и стук копыт по крыше поезда. Каждый раз, когда уходишь за черту города, туман выводит тебя обратно на Сенатскую площадь, к Медному всаднику.</p>
       <p class="keys" style="opacity:.7">Карта города построена по данным OpenStreetMap (© участники OpenStreetMap, ODbL).</p>
       <p>В кармане — билет на «Красную стрелу», датированный 7 ноября 1824 года. Кассиры смеются: все поезда идут только в Петербург. Ты здесь не один такой — и истории застрявших странно совпадают.</p>
@@ -1841,7 +1841,7 @@ Object.assign(ART,{
  aurora:{n:'Гильза холостого выстрела «Авроры»',r:'r',d:'Всадник, догнав тебя, пугается и отступает без вреда.',st:'25 октября 1917 года в 21:40 «Аврора» дала холостой выстрел — сигнал к штурму Зимнего. Боевых снарядов на борту, говорят, не было. Конспирологи добавляют: после реставрации 1984 года корпус заменили, а настоящая «Аврора» затоплена в Финском заливе.',s:'<path d="M9 21V9l3-6 3 6v12z"/><path d="M9 13h6"/>'}});
 const ALLART=Object.keys(ART);
 const inSet=k=>!!(S&&(S.set||AK0).includes(k));
-function pickSet(){const pool=ALLART.slice(),out=[];while(out.length<7&&pool.length){const tot=pool.reduce((a,k)=>a+RAR[ART[k].r][1],0);let r=Math.random()*tot,i=0;for(;i<pool.length;i++){r-=RAR[ART[pool[i]].r][1];if(r<=0)break}out.push(pool.splice(Math.min(i,pool.length-1),1)[0])}return out}
+function pickSet(previous=[]){const excluded=new Set(previous.slice(0,Math.max(0,ALLART.length-7)));const pool=ALLART.filter(k=>!excluded.has(k)),out=[];while(out.length<7&&pool.length){const tot=pool.reduce((a,k)=>a+RAR[ART[k].r][1],0);let r=Math.random()*tot,i=0;for(;i<pool.length;i++){r-=RAR[ART[pool[i]].r][1];if(r<=0)break}out.push(pool.splice(Math.min(i,pool.length-1),1)[0])}return out}
 const ASET=()=>S.set||AK0;
 
 /* места */
@@ -2108,7 +2108,12 @@ function target(){let best=null,bd=1e9;
 let last=performance.now();
 function loop(t){NOWT=t/1000;const dt=Math.min(.05,(t-last)/1000);last=t;if(S){update(dt);render(t)}requestAnimationFrame(loop)}
 
-function startNew(hk){UG.on=false;RIDE.v=null;S=fresh(hk);S.era=Math.random()<.3?1876:0;S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
+function startNew(hk){UG.on=false;RIDE.v=null;
+ let last=S?.set;
+ try{last=JSON.parse(localStorage.getItem(SAVE))?.set||last}catch{}
+ S=fresh(hk);
+ if(Array.isArray(last))S.set=pickSet(last);
+ S.era=Math.random()<.3?1876:0;S.co['t512:'+S.hero]=1;S.co['evg:'+S.hero]=1;disc=new Uint8Array((W/4)*(H/4));lastH=Math.floor(S.t/60);BR.forEach(b=>b.forced=false);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;
  const h=hero();const rare=ASET().filter(k=>ART[k].r!=='c').map(k=>RAR[ART[k].r][0]);setTimeout(()=>say(h.n+', '+h.who,`${S.era?'<em>Город перепутал века: ты приехал'+(h.g==='f'?'а':'')+' из Петербурга 1876 года.</em><br><br>':''}${arrival()}<br><br>${h.why} ${h.pevg}<br><br><em>Этой ночью Городу снятся семь тайн${rare.length?': среди них '+rare.length+' '+(rare.includes('легендарная')?'— и одна легендарная':'редких'):''}.</em>`,[{t:'Дальше',f:()=>say('Сенатская площадь',`<em>Мелкий дождь. Где-то бьют часы.</em> Ты уже ${G('пробовал','пробовала')} уйти из этого города. Не вышло. Говорят, в городе есть и другие застрявшие — и что на Первой линии Васильевского живёт кот, который знает всё.`)}]),400)}
 function cont(){UG.on=false;RIDE.v=null;if(!load())return startNew();lastH=Math.floor(S.t/60);spawnCoins();drawArts();$('#title').hidden=true;paused=false;fade=1;toast('С возвращением. День '+S.day+'.')}
 $('#bAcc').onclick=()=>accOpen();$('#mapc').addEventListener('click',devMapClick);setTimeout(accInit,0);

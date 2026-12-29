@@ -44,12 +44,25 @@ function test(){
      ids.forEach(i=>rng.add(i));
     }
     assert.equal(rng.size,60);
+    assert.equal(RELIC_PATHS.length,60);assert.equal(new Set(RELIC_PATHS).size,60);
+    const runs=[];
+    for(let n=0;n<100;n++){
+     const next={};dealRelics(next,runs.at(-1));
+     runs.push(next);
+     const recent=runs.slice(-8).flatMap(x=>x.relics);
+     assert.equal(new Set(recent).size,recent.length);
+    }
     const previous=rollKeepsakes(),next=rollKeepsakes(previous);
     assert.ok(next.every(n=>!previous.includes(n)));
     startNew('lev');const firstSet=S.relics.slice(),firstReel=reelNumber(S);
-    pick(0);startNew('varya');assert.equal(subway.shop.id,'marel');pick(0);
+    const firstBar=$('#arts').innerHTML;pick(0);startNew('varya');assert.equal(subway.shop.id,'marel');pick(0);
     assert.ok(S.relics.every(i=>!firstSet.includes(i)));
     assert.notEqual(reelNumber(S),firstReel);
+    assert.notEqual(firstBar,$('#arts').innerHTML);
+    for(const k of AK){
+      assert.ok($('#arts').innerHTML.includes(relicIcon(k)));
+      assert.ok(inventory().includes(relic(k)[0]));
+    }
     assert.equal(KEEPSAKES.length,60);
     const legacy={...S};delete legacy.relics;localStorage.setItem(SAVE,JSON.stringify(legacy));
     assert.ok(load());const plan=S.relics.join();assert.equal(load(),true);assert.equal(S.relics.join(),plan);
