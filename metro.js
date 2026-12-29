@@ -35,8 +35,8 @@ function signLine(ctx,text,mid,size,width,face,weight,colour,centre=512){
   ctx.fillStyle=colour||'#fff1cb';ctx.textAlign='center';ctx.textBaseline='alphabetic';
   if('fontKerning' in ctx)ctx.fontKerning='normal';
   const useSize=px=>{
-    ctx.font=weight+' '+px+'px '+face+(face==='Onest'?',Arial,sans-serif':',Georgia,serif');
-    if('letterSpacing' in ctx)ctx.letterSpacing=(px*(face==='Onest'?.013:.02))+'px';
+    ctx.font=weight+' '+px+'px '+face+(face==='Golos'?',Arial,sans-serif':',Georgia,serif');
+    if('letterSpacing' in ctx)ctx.letterSpacing=(px*(face==='Golos'?.013:.02))+'px';
   };
   useSize(size);
   const px=size*Math.min(1,width/Math.max(1,ctx.measureText(text).width));useSize(px);
@@ -95,9 +95,9 @@ function metroKit(T,root,daylight=null,indoor=false){
       ctx.strokeStyle=fg;ctx.lineWidth=2;ctx.globalAlpha=.72;
       ctx.strokeRect(bar?44:8,6,bar?972:1008,H-12);ctx.globalAlpha=1;
     }
-    const face=classic&&text!==loc('ВЫХОД')&&!text.includes('↑')?'Lora':'Onest';
-    signLine(ctx,text,H*(sub?.338:.5),H*(sub?.45:.615),bar?906:947,face,600,fg,bar?530:512);
-    if(sub)signLine(ctx,sub,H*.759,H*.245,902,'Onest',540,fg,bar?530:512);
+    const face=classic&&text!==loc('ВЫХОД')&&!text.includes('↑')?'Cormorant':'Golos';
+    signLine(ctx,text,H*(sub?.338:.5),H*(sub?.45:face==='Cormorant'?.78:.615),bar?906:947,face,face==='Cormorant'?700:600,fg,bar?530:512);
+    if(sub)signLine(ctx,sub,H*.759,H*.245,902,'Golos',540,fg,bar?530:512);
     const tex=new T.CanvasTexture(c);tex.anisotropy=8;
     const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
     m.position.set(x,y,z);m.rotation.y=angle;root.add(m);return m;
@@ -116,7 +116,8 @@ function metroEntrance(T,scene,station,map){
       const front=k=>(z-dz+dx*k)*W+x-dx-dz*k;
       if(g[front(0)]!==BUILD||shopCells.has(front(0)))continue;
       const wide=[-1,1].every(k=>g[front(k)]===BUILD&&REACH[front(k)+dz*W+dx]&&!shopCells.has(front(k)));
-      const score=Math.hypot(x+.5-station.target[0],z+.5-station.target[1])+(wide?0:.52);
+      const rx=x+.5-station.target[0],rz=z+.5-station.target[1];
+      const score=.55*Math.hypot(rx,rz)+.45*Math.hypot(rx-dx*.55,rz-dz*.55)+(wide?0:.14);
       if(!best||score<best.score)best={score,x,z,dx,dz,wide};
     }
   }
@@ -131,7 +132,7 @@ function metroEntrance(T,scene,station,map){
   station.door=[(x+.5)*TILE,(z+.5)*TILE];
   [station.x,station.y]=station.door;
   const {box,cyl,glow,board,finish}=metroKit(T,root);
-  const w=wide?5.45:2.14,cream='#d9c6a4',bronze='#725132',black='#202833';
+  const w=wide?5.45:4.12,cream='#d9c6a4',bronze='#725132',black='#202833';
   map.solids?.facade(root.position.x,root.position.z,dx,dz,w+.2,-.64,.407,3.35);
   map.solids?.facade(root.position.x,root.position.z,dx,dz,w+.34,-.89,.89,4.38,3.15);
   const round=type==='rotunda'||type==='disc',stone=type==='wall'||type==='rotunda';

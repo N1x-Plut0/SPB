@@ -22,7 +22,16 @@ const streetSites={
  pysh:[59.93750,30.32250,-1,0]
 };
 // Fictional shops follow the street or embankment named in the story.
-const shopSites={books:[102,110],flowers:[106,114],bulka:[48,88],cafe:[143,117],chai:[94,11]};
+const shopSites={
+ books:[102,110],flowers:[106,114],bulka:[44,82.69],cafe:[144.97,118.19],chai:[91.94,12.74],
+ flat:[102,106],exchange:[145,76],cinema:[72,128]
+};
+// The map points to the buildings. The walk ends outside the north portico and the palace gates.
+const museumSites={isaak:[59.93428,30.30615],hermitage:[59.93986,30.31458]};
+function sitePin(id,project){
+ const coords=streetSites[id]||museumSites[id];
+ return coords?project(coords[0],coords[1]):null;
+}
 function streetAnchor(id,project,fallback){
  const ref=streetSites[id];
  return ref?project(ref[0],ref[1]):shopSites[id]||fallback;

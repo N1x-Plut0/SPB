@@ -258,6 +258,23 @@ function test(){
     }
   }
   S=fresh();S.f.opening=false;S.wx='clear';paused=false;closeDlg();
+  const entries=mapDirectory(),ids=new Set(entries.map(r=>r.id));
+  assert.equal(ids.size,entries.length);
+  assert.equal(entries.filter(r=>r.group==='metro').length,METRO.length);
+  assert.equal(entries.filter(r=>r.group==='door').length,doors.length+NPC.filter(n=>n.k==='shop').length);
+  assert.equal(entries.filter(r=>r.group==='stop').length,surface.stops.length);
+  S.px=sites.marel.x;S.py=sites.marel.y;
+  for(const r of entries){
+    const [x,y]=r.pin;
+    assert.ok(x>=0&&x<W&&y>=0&&y<H,r.name);
+    assert.ok(findPath(Math.floor(r.x/T),Math.floor(r.y/T)),r.name+' unreachable from hotel');
+    if(streetSites[r.id]){
+      assert.ok(Math.hypot(x-r.x/T,y-r.y/T)<1.25,r.id+' entrance drift');
+      assert.deepEqual(r.pin,sitePin(r.id,GEO));
+    }
+    if(r.group==='metro')assert.ok(Math.hypot(x-r.x/T,y-r.y/T)<2.5,r.id+' station drift');
+  }
+  console.log('Map destinations from Marel Hotel:',entries.length);
   const destinations=[...doors,...METRO,...NPC.filter(n=>n.k==='shop'),npc('griffin'),npc('sphinx'),npc('chizhik'),...surface.stops];
   for(const stop of destinations){
     const [x,y]=stop.door||[stop.x,stop.y];

@@ -63,35 +63,38 @@ function cityAtlas(canvas,frame,W,H,paint,pin){
    ctx.restore();
    const occupied=[],printed=new Set();hits=[];
    function label(name,x,y,color,point,subtle){
-     if(subtle&&printed.has(name))return;
-     const size=subtle?11.5:12.5;
-     ctx.font=(subtle?'500 ':'600 ')+size+'px Onest, sans-serif';
+     if(printed.has(name))return;
+     const size=subtle?12:13;
+     ctx.font=(subtle?'450 ':'600 ')+size+'px Golos, sans-serif';
      ctx.textBaseline='middle';ctx.textAlign='center';
      const half=ctx.measureText(name).width/2+5;
      if(x<0||y<0||x>w||y>h)return;
-     for(const [a,b] of subtle?[[x,y]]:[[x,y-17],[x,y+17],[x+half+6,y],[x-half-6,y]]){
+     for(const [a,b] of subtle?[[x,y]]:[[x,y-17],[x,y+17],[x+half+8,y],[x-half-8,y]]){
        const left=a-half,top=b-10,right=a+half,bottom=b+10;
        if(left<Math.max(0,ox)||top<Math.max(0,oy)||right>Math.min(w,ox+W*k)||bottom>Math.min(h,oy+H*k))continue;
        if(occupied.some(r=>left<r.right&&right>r.left&&top<r.bottom&&bottom>r.top))continue;
        const rect={left,right,top,bottom,point};
        occupied.push(rect);printed.add(name);if(point)hits.push(rect);
-       ctx.lineJoin='round';ctx.lineWidth=subtle?2.6:4;ctx.strokeStyle='#fff7e4';
+       ctx.lineJoin='round';ctx.lineWidth=subtle?2.6:4;ctx.strokeStyle='#fff9ee';
        ctx.strokeText(name,a,b);ctx.fillStyle=color;ctx.fillText(name,a,b);break;
      }
    }
    const points=[];
-   function mark(x,y,color,name,r=4){
+   function mark(x,y,color,name,r=4,row=null){
      const [a,b]=to(x,y);
      if(a<0||b<0||a>w||b>h)return;
-     const point=[x,y,name];
+     const point=[x,y,name,row];
      hits.push({left:a-r-4,right:a+r+4,top:b-r-4,bottom:b+r+4,point});
-     points.push({a,b,color,r});
-     if(name)label(name,a,b,color,point,false);
+     points.push({a,b,color,r,point,name});
+     const pad=r+1;
+     occupied.push({left:a-pad,right:a+pad,top:b-pad,bottom:b+pad});
    }
    paint(ctx,to,mark,k,!!plan);
+   // Reserve all marker footprints before placing any names, including water and street labels.
+   for(const p of points)if(p.name)label(p.name,p.a,p.b,p.color,p.point,false);
    if(plan){
      for(const [n,x,y] of plan.rivers)label(loc(n),...to(x/16,y/16),'#285568',null,true);
-     if(k>=7)for(const [n,x,y] of plan.streets)label(loc(n),...to(x/16,y/16),'#675544',null,true);
+     if(k>=9)for(const [n,x,y] of plan.streets)label(loc(n),...to(x/16,y/16),'#675544',null,true);
    }
    for(const {a,b,color,r} of points.reverse()){
      ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fillStyle=color;ctx.fill();
@@ -125,7 +128,7 @@ function cityAtlas(canvas,frame,W,H,paint,pin){
    const click=!drag.moved;drag=null;
    if(!click)return;
    const a=e.offsetX,b=e.offsetY;
-   const hit=hits.find(r=>a>=r.left&&a<=r.right&&b>=r.top&&b<=r.bottom);
+   const hit=hits.filter(r=>a>=r.left&&a<=r.right&&b>=r.top&&b<=r.bottom).sort((r,s)=>Number(!!s.point[3])-Number(!!r.point[3]))[0];
    if(hit)return pin(...hit.point);
    const x=(a-view.ox)/view.k,y=(b-view.oy)/view.k;
    if(x>=0&&y>=0&&x<W&&y<H)pin(x,y);

@@ -36,7 +36,7 @@ function facadeRelief(T,scene,hash,daylight){
    box(edge,0,h-.021,.122,w,.064,.294);
    if(!shop)box('#847465',0,.095,.031,w,.183,.076);
    if(!close)return;
-   if(type===6){
+   if(type===6&&!store){
      // A zinc canopy, dentilled fascia and timber corners on street kiosks.
      box(copper,0,3.12,.27,w+.14,.12,.64,0,.19);
      box(stone,0,2.997,.558,w+.14,.111,.066);

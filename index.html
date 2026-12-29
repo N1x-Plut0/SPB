@@ -9,10 +9,10 @@
 :root{color-scheme:dark;--bg:#0d141c;--ink:#ece4cf;--mute:#a7a596;--gold:#d9a93c;--panel:#16212c;--line:#2c3a47;--damp:#6f9fc0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Onest",system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos",system-ui,sans-serif;overflow:hidden}
 #app{display:flex;flex-direction:column;height:100dvh}
 header{display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:1px solid var(--line);background:#0a1017;flex-wrap:wrap}
-header h1{font:400 30px/1.05 Lora,Georgia,serif;margin:0;color:var(--gold)}
+header h1{font:400 30px/1.05 Literata,Georgia,serif;margin:0;color:var(--gold)}
 header p{margin:0;color:var(--mute);font-size:14px;flex:1}
 header button,.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
 header button:hover,.btn:hover{border-color:var(--gold)}
@@ -22,7 +22,7 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 .hud{position:absolute;pointer-events:none;font-size:14px;z-index:2}
 #stage::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(5,8,14,.42) 100%)}
 #tl{left:12px;top:12px;background:rgba(10,16,23,.78);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:220px}
-#clock{font:400 24px/1.1 Lora,Georgia,serif;color:var(--ink)}
+#clock{font:400 24px/1.1 Literata,Georgia,serif;color:var(--ink)}
 #wx{color:var(--mute)}
 .meter{display:flex;align-items:center;gap:8px;margin-top:5px}
 .meter span{width:72px;color:var(--mute)}
@@ -46,14 +46,14 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 .ov{position:absolute;inset:0;background:rgba(6,10,15,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .ov[hidden],#dlg[hidden]{display:none}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 24px;max-width:640px;width:100%;max-height:100%;overflow:auto}
-.card h2{font:400 40px/1.05 Lora,Georgia,serif;margin:0 0 12px;color:var(--gold)}
-.card h3{font:400 22px/1.2 Lora,Georgia,serif;margin:18px 0 6px;color:var(--gold)}
+.card h2{font:400 40px/1.05 Literata,Georgia,serif;margin:0 0 12px;color:var(--gold)}
+.card h3{font:400 22px/1.2 Literata,Georgia,serif;margin:18px 0 6px;color:var(--gold)}
 .card p{margin:0 0 10px}
 .keys{color:var(--mute);font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .btn.gold{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:700}
 #dlg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));background:rgba(17,26,35,.96);border:1px solid var(--gold);border-radius:10px;padding:14px 18px;z-index:4}
-#dwho{font:400 22px/1.1 Lora,Georgia,serif;color:var(--gold);margin-bottom:6px}
+#dwho{font:400 22px/1.1 Literata,Georgia,serif;color:var(--gold);margin-bottom:6px}
 #dtext{margin-bottom:10px}
 #dtext em{color:var(--mute)}
 #dch{display:flex;flex-direction:column;gap:6px}
@@ -73,10 +73,10 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 #stick{position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;border:1px solid rgba(236,228,207,.3);background:rgba(10,16,23,.4);pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(217,169,60,.6)}
 #tbtn{position:absolute;right:16px;bottom:24px;display:grid;grid-template-columns:repeat(3,58px);gap:10px;pointer-events:auto}
-#tbtn button{width:58px;height:58px;border-radius:50%;font:700 13px "Onest";color:var(--ink);background:rgba(10,16,23,.6);border:1px solid var(--gold);touch-action:none}
+#tbtn button{width:58px;height:58px;border-radius:50%;font:700 13px "Golos";color:var(--ink);background:rgba(10,16,23,.6);border:1px solid var(--gold);touch-action:none}
 @media (pointer:coarse){#touch{display:block}#prompt{bottom:200px}}
 @media(max-width:600px){#mini{width:112px;height:112px;top:auto;bottom:200px;left:12px;right:auto}#trk{max-width:200px}header p{display:none}#tl{min-width:0;padding:6px 8px}#arts div{width:28px;height:28px}#arts svg{width:18px;height:18px}#arts{top:auto;bottom:200px;right:8px;flex-direction:column}}
-#bAuto{grid-column:1/-1;margin-top:6px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(217,169,60,.6);background:rgba(30,26,18,.75);color:#ffcf4a;font:600 13px 'Onest',sans-serif;cursor:pointer;pointer-events:auto}#bAuto.on{background:#d9a93c;color:#1a1405}
+#bAuto{grid-column:1/-1;margin-top:6px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(217,169,60,.6);background:rgba(30,26,18,.75);color:#ffcf4a;font:600 13px 'Golos',sans-serif;cursor:pointer;pointer-events:auto}#bAuto.on{background:#d9a93c;color:#1a1405}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.5);display:none;pointer-events:none;z-index:2}
 #help{left:12px;bottom:12px;width:330px;padding:9px 12px;border-radius:10px;background:rgba(10,16,23,.72);border:1px solid var(--line);font-size:12.5px;line-height:1.55;color:var(--mute)}#help div{display:grid;grid-template-columns:86px 1fr;gap:8px}#help b{color:var(--ink);font-weight:700}
 @media(pointer:coarse){#help{display:none!important}}
@@ -90,19 +90,20 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 .quest b{display:block}
 .quest .btn{white-space:nowrap}
 #app.underground :is(.hud,#cross,#bUI,#tbtn){display:none!important}
-#platform{position:absolute;inset:0;z-index:3;pointer-events:none;color:#fffbe9;font:500 15px Onest,Arial,sans-serif}
+#platform{position:absolute;inset:0;z-index:3;pointer-events:none;color:#fffbe9;font:500 15px Golos,Arial,sans-serif}
 .railName,.railButtons{position:absolute;display:flex;align-items:center;gap:12px}
 .railName{top:16px;left:16px;background:#101e2cef;padding:12px 24px 12px 12px;border-radius:5px;box-shadow:0 3px 11px #0003}
 .railName b{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-size:24px}
 .railName strong{font-size:20px;display:block}.railName small{opacity:.78}
 .railButtons{bottom:22px;right:22px;pointer-events:auto}
-.railButtons button{border:1px solid #e9d59d99;border-radius:6px;background:#101e2cee;color:#fff8dc;font:600 15px Onest,Arial,sans-serif;padding:13px 18px;cursor:pointer}
+.railButtons button{border:1px solid #e9d59d99;border-radius:6px;background:#101e2cee;color:#fff8dc;font:600 15px Golos,Arial,sans-serif;padding:13px 18px;cursor:pointer}
 .railButtons button:first-child{background:#f6d781;color:#161d2b}
 .railButtons button:disabled{opacity:.5}
 #app.underground:has(#dlg:not([hidden])) .railButtons{display:none}
 @media(max-width:650px){.railName{top:8px;left:8px;right:8px;padding:8px}.railName strong{font-size:16px}.railName small{font-size:11px}.railButtons{right:10px;flex-direction:column;gap:6px}.railButtons button{width:100%;padding:12px}}
 </style>
-<link rel="stylesheet" href="city.css?v=neva61">
+<link rel="stylesheet" href="type.css?v=neva62">
+<link rel="stylesheet" href="city.css?v=neva62">
 </head>
 <body>
 <div id="app" class="front">
@@ -156,14 +157,14 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
     <button id="language" type="button" lang="en">English</button>
     <div class="card">
       <div class="ornament" aria-hidden="true">✦</div>
-      <h2>Нева течёт по кругу</h2>
+      <h2><span>Нева течёт</span> <em>по кругу</em></h2>
       <p class="subtitle">Город, из которого нельзя уйти</p>
       <div class="row"><button class="btn gold" id="bNew" type="button">Новая игра</button><button class="btn" id="bCont" type="button" hidden>Продолжить</button></div>
       <p class="credit">Карта © участники OpenStreetMap, ODbL</p>
     </div>
   </div>
   <div class="ov" id="mapov" hidden><div class="card"><button type="button" id="closeMap" class="btn">Закрыть · M</button><h2 style="font-size:27px">Карта города</h2><div class="atlas"><div id="chart"><canvas id="mapc"></canvas>
-<div class="chartTools"><button id="closer" type="button">+</button><button id="farther" type="button">−</button><button type="button" id="nearby">Где я</button><button type="button" id="whole">Весь город</button></div></div><div id="places"></div></div><p class="keys" style="margin-top:8px">Выбери место в списке, чтобы пойти туда. Нажми на карту, чтобы поставить отметку.</p><small>© OpenStreetMap contributors · Overture Maps</small></div></div>
+<div class="chartTools"><button id="closer" type="button">+</button><button id="farther" type="button">−</button><button type="button" id="nearby">Где я</button><button type="button" id="whole">Весь город</button></div></div><div class="directory"><input id="placeSearch" type="search" autocomplete="off"><div id="places"></div></div></div><p class="keys" style="margin-top:8px">Выбери место в списке, чтобы пойти туда. Нажми на карту, чтобы поставить отметку.</p><small>© OpenStreetMap contributors · Overture Maps</small></div></div>
   <div class="ov" id="jourov" hidden><div class="card" id="jour"></div></div>
   <div class="ov" id="pauseov" hidden><div class="card" id="pausec"></div></div>
   <div class="ov" id="endov" hidden><div class="card" id="endc"></div></div>
@@ -183,38 +184,38 @@ canvas#cv,canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:blo
 </div>
 </div>
 
-<script src="vendor/three.min.js?v=neva61"></script>
+<script src="vendor/three.min.js?v=neva62"></script>
 <script id="city-plan" type="application/json"></script>
-<script src="atlas.js?v=neva61"></script>
-<script src="language.js?v=neva61"></script>
-<script src="finale.js?v=neva61"></script>
-<script src="city.js?v=neva61"></script>
-<script src="people.js?v=neva61"></script>
-<script src="varya.js?v=neva61"></script>
-<script src="cast.js?v=neva61"></script>
-<script src="varya-rig.js?v=neva61"></script>
-<script src="shops.js?v=neva61"></script>
-<script src="quays.js?v=neva61"></script>
-<script src="clearance.js?v=neva61"></script>
-<script src="metro-stone.js?v=neva61"></script>
-<script src="metro.js?v=neva61"></script>
-<script src="chronicles.js?v=neva61"></script>
-<script src="relics.js?v=neva61"></script>
-<script src="abandoned.js?v=neva61"></script>
-<script src="marel.js?v=neva61"></script>
-<script src="geography.js?v=neva61"></script>
-<script src="neighbours.js?v=neva61"></script>
-<script src="readers.js?v=neva61"></script>
-<script src="salon.js?v=neva61"></script>
-<script src="rooms.js?v=neva61"></script>
-<script src="daylight.js?v=neva61"></script>
-<script src="architecture.js?v=neva61"></script>
-<script src="facade-relief.js?v=neva61"></script>
-<script src="nevsky.js?v=neva61"></script>
-<script src="transit.js?v=neva61"></script>
-<script src="rolling-stock.js?v=neva61"></script>
-<script src="interiors.js?v=neva61"></script>
-<script src="sculptures.js?v=neva61"></script>
+<script src="atlas.js?v=neva62"></script>
+<script src="language.js?v=neva62"></script>
+<script src="finale.js?v=neva62"></script>
+<script src="city.js?v=neva62"></script>
+<script src="people.js?v=neva62"></script>
+<script src="varya.js?v=neva62"></script>
+<script src="cast.js?v=neva62"></script>
+<script src="varya-rig.js?v=neva62"></script>
+<script src="shops.js?v=neva62"></script>
+<script src="quays.js?v=neva62"></script>
+<script src="clearance.js?v=neva62"></script>
+<script src="metro-stone.js?v=neva62"></script>
+<script src="metro.js?v=neva62"></script>
+<script src="chronicles.js?v=neva62"></script>
+<script src="relics.js?v=neva62"></script>
+<script src="abandoned.js?v=neva62"></script>
+<script src="marel.js?v=neva62"></script>
+<script src="geography.js?v=neva62"></script>
+<script src="neighbours.js?v=neva62"></script>
+<script src="readers.js?v=neva62"></script>
+<script src="salon.js?v=neva62"></script>
+<script src="rooms.js?v=neva62"></script>
+<script src="daylight.js?v=neva62"></script>
+<script src="architecture.js?v=neva62"></script>
+<script src="facade-relief.js?v=neva62"></script>
+<script src="nevsky.js?v=neva62"></script>
+<script src="transit.js?v=neva62"></script>
+<script src="rolling-stock.js?v=neva62"></script>
+<script src="interiors.js?v=neva62"></script>
+<script src="sculptures.js?v=neva62"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -244,7 +245,7 @@ function rect(x0,y0,x1,y1,fn){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(i
 {let i=0;MAP.g.replace(/([a-k])(\d*)/g,(m,c,n)=>{const k=n?+n:1;g.fill(c.charCodeAt(0)-97,i,i+k);i+=k;return''})}
 const GEO=(la,lo)=>[(lo-MAP.bbox[1])/(MAP.bbox[3]-MAP.bbox[1])*W,(MAP.bbox[2]-la)/(MAP.bbox[2]-MAP.bbox[0])*H];
 // Keep the three columns on land and outside the scaled palace footprint.
-const PT={...MAP.PTS,acol:[99.5,89.5],rost1:[85.78,71.67],rost2:[85.78,75.36]},PTI=k=>[Math.floor(PT[k][0]),Math.floor(PT[k][1])];
+const PT={...MAP.PTS,acol:[99.83,88.65],rost2:[85.78,75.36]},PTI=k=>[Math.floor(PT[k][0]),Math.floor(PT[k][1])];
 /* ---------- Площади, сады, здания ---------- */
 const area=(x0,y0,x1,y1,t)=>rect(x0,y0,x1,y1,i=>{if(g[i]!==WATER)g[i]=t});
 const LM=[
@@ -267,6 +268,12 @@ const LM=[
 ];
 LM.forEach(l=>l.r=MAP.LMR[l.id]);
 LM.forEach(l=>area(...l.r,SPEC));
+// Reinstate the block on the west bank of the Griboyedov Canal. The coarse
+// street raster originally cut this corner away from Nevsky Prospekt.
+rect(113,95,115,96,i=>{if(g[i]===STREET||g[i]===YARD)g[i]=BUILD});
+rect(147,101,147,102,i=>{if(g[i]===STREET||g[i]===YARD)g[i]=BUILD});
+// Short corner frontages lost to road rasterisation at Bolshaya Konyushennaya and the stadium.
+for(const [x,y] of [[111,92],[111,93],[62,48]])if(g[I(x,y)]===STREET)g[I(x,y)]=BUILD;
 /* ---------- Мосты через Неву ---------- */
 const BR=MAP.BR.map(b=>Object.assign({},b));
 // На сетке вход в мост лежит на западной набережной, русло — в соседней клетке.
@@ -373,7 +380,7 @@ function drawStatic(){
  }
  // подписи
  c.textAlign='center';c.textBaseline='middle';
- const lab=(t,x,y,sz,a,rot,cl)=>{c.save();c.translate(x*T,y*T);c.rotate(rot||0);c.font=`italic 500 ${sz}px Lora, Georgia, serif`;c.fillStyle=cl||`rgba(220,230,240,${a})`;c.fillText(t,0,0);c.restore()};
+ const lab=(t,x,y,sz,a,rot,cl)=>{c.save();c.translate(x*T,y*T);c.rotate(rot||0);c.font=`italic 500 ${sz}px Literata, Georgia, serif`;c.fillStyle=cl||`rgba(220,230,240,${a})`;c.fillText(t,0,0);c.restore()};
  const LB=(t,la,lo,sz,al,rot,cl)=>{const[x,y]=GEO(la,lo);lab(t,x,y,sz,al,rot,cl)};
  LB(loc('Б о л ь ш а я   Н е в а'),59.9405,30.2800,22,.45,-.45);LB(loc('Н е в а'),59.9480,30.3720,26,.45,-.2);LB(loc('М а л а я   Н е в а'),59.9500,30.2840,18,.45,.45);LB(loc('Большая Невка'),59.9600,30.3330,16,.45,-1.3);
  LB(loc('Фонтанка'),59.9250,30.3430,13,.6,-1.4);LB(loc('Мойка'),59.9325,30.3000,13,.6,.15);LB(loc('канал Грибоедова'),59.9262,30.3085,12,.6,-.35);LB(loc('Обводный канал'),59.9128,30.3300,13,.6,-.05);
@@ -421,6 +428,10 @@ function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.day){
  }
  S.language=gameLanguage;
  const migrate=!Array.isArray(s.relics)||s.relics.length!==7||new Set(s.relics).size!==7||s.relics.some(i=>!Number.isInteger(i)||!KEEPSAKES[i]);
+ if(S.wp?.place){
+   const now=mapDirectory().find(row=>row.id===S.wp.place);
+   if(now)S.wp=waypoint(now);
+ }
  if(migrate)S.relics=rollKeepsakes();disc=new Uint8Array((S.disc||'').split('').map(Number));if(disc.length!==(W/4)*(H/4))disc=new Uint8Array((W/4)*(H/4));if(migrate)save();return true}}catch(e){}return false}
 
 /* ---------- Персонажи ---------- */
@@ -451,10 +462,13 @@ const shopCells=new Set();
 NPC.forEach(n=>{
  if(PT[n.id]||n.id==='countess')n.at=PTI(n.id==='countess'?'germann':n.id);
  if(n.k==='shop'){
-  locateStore(n,...streetAnchor(n.id,GEO,n.at),{W,H,g,BUILD,REACH,INS,T,street:[STREET,SQUARE,EMB,YARD],reserved:shopCells});
+  locateStore(n,...streetAnchor(n.id,GEO,n.at),{W,H,g,BUILD,REACH,INS,T,U,street:[STREET,SQUARE,EMB,YARD],reserved:shopCells});
   n.cells.forEach(i=>shopCells.add(i));return;
  }
- const [x,y]=nearWalk(...n.at);n.x=(x+.5)*T;n.y=(y+.5)*T;
+ const [x,y]=nearWalk(...n.at);
+ // The Countess and Hermann used to be drawn on top of each other.
+ const side=n.id==='countess'?.14:n.id==='germann'?-.14:0;
+ n.x=(x+.5+side)*T;n.y=(y+.5)*T;
 });
 const npc=id=>NPC.find(n=>n.id===id);
 const sites={};
@@ -466,7 +480,7 @@ for(const [id,landmark,dy] of [['isaak','isaak',-1],['hermitage','zimn',1]]){
 }
 for(const id of ['flat','marel','library','singer','editions','exchange','cinema']){
  const n=sites[id];
- locateStore(n,...streetAnchor(id,GEO,STORY_PLACES[id].at||[101,107]),{W,H,g,BUILD,REACH,INS,T,street:[STREET,SQUARE,EMB,YARD],reserved:shopCells});
+ locateStore(n,...streetAnchor(id,GEO,STORY_PLACES[id].at||[101,107]),{W,H,g,BUILD,REACH,INS,T,U,street:[STREET,SQUARE,EMB,YARD],reserved:shopCells});
  n.cells.forEach(i=>shopCells.add(i));
 }
 Object.assign(sites.roof,{x:sites.flat.x,y:sites.flat.y});
@@ -704,6 +718,7 @@ addEventListener('keydown',e=>{audio();const k=e.key.toLowerCase();
  if($('#heroPicker').open)return;
  if(!$('#pauseov').hidden){if(k==='escape')togglePause();return}
  if(!$('#mapov').hidden||!$('#jourov').hidden){
+  if(e.target===$('#placeSearch')&&k!=='escape')return;
   if(k==='escape'){$('#mapov').hidden=true;$('#jourov').hidden=true;paused=false;return}
   if(k==='m'||k==='ь')toggleMap();
   if(k==='j'||k==='о')toggleJour();
@@ -736,33 +751,91 @@ const stick={x:0,y:0,id:null},tRun={on:false};
 
 /* ---------- Карта и журнал ---------- */
 function canOpenJournalOrMap(){return !subway&&$('#title').hidden&&$('#pauseov').hidden&&$('#endov').hidden&&!dlgOpen}
-function toggleMap(){if(!canOpenJournalOrMap())return;const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=false;return}$('#jourov').hidden=true;o.hidden=false;paused=true;showPlaces();atlas.focus()}
+function toggleMap(){if(!canOpenJournalOrMap())return;const o=$('#mapov');if(!o.hidden){o.hidden=true;paused=false;return}$('#jourov').hidden=true;o.hidden=false;paused=true;$('#placeSearch').value='';showPlaces();atlas.focus()}
+// A survey pin and a walkable entrance serve different purposes. Keep the
+// same pair for the directory, map hit tests, auto-walk and restored waypoints.
+let gazetteer;
+function approach(x,y){
+ let best=Infinity,point=null;
+ for(let j=Math.floor(y)-10;j<=Math.floor(y)+10;j++)for(let i=Math.floor(x)-10;i<=Math.floor(x)+10;i++){
+   if(!inb(i,j)||!REACH[I(i,j)]||pedestalCells.has(I(i,j))||inRock(i,j))continue;
+   const d=Math.hypot(i+.5-x,j+.5-y);
+   if(d>=best||!bodyFits((i+.5)*T,(j+.5)*T))continue;
+   best=d;point=[(i+.5)*T,(j+.5)*T];
+ }
+ return point;
+}
+function mapDirectory(){
+ if(gazetteer)return gazetteer;
+ const rows=[];
+ const add=(id,name,group,point,pin,info='',color='#674123')=>{
+   if(!point)return;
+   const [x,y]=point;
+   rows.push({id,name,group,x,y,pin:pin||[x/T,y/T],info,color});
+ };
+ for(const n of [...doors,...NPC.filter(n=>n.k==='shop')]){
+   const s=SHOPS[n.id]||STORY_PLACES[n.id];
+   const info=s.address||({isaak:english?'4 St Isaac’s Square':'Исаакиевская площадь, 4',pysh:english?'25 Bolshaya Konyushennaya':'Большая Конюшенная, 25'}[n.id])||(s.sign===n.n?'':n.n);
+   add(n.id,s.sign,'door',[n.x,n.y],sitePin(n.id,GEO),info);
+ }
+ for(const m of METRO){
+   const line=STATION_STYLE[m.n][0];
+   add(m.id,m.n,'metro',[m.x,m.y],m.target,(english?'Metro · Line ':'Метро · Линия ')+line,PETRO_LINES[line]);
+ }
+ for(const p of POI){
+   if(['isaak','zimn','bank','kalin'].includes(p.id))continue;
+   const n=npc(({sfinx:'sphinx',chizh:'chizhik',pdam:'germann',mosk:'mosk',finl:'finl'})[p.id]);
+   const pos=n?[n.x,n.y]:approach(p.x,p.y);
+   add('poi_'+p.id,p.n,'sight',pos,[p.x,p.y],'','#59365c');
+ }
+ for(const [id,name] of [['acol',english?'Alexander Column':'Александровская колонна'],['rost1',english?'North Rostral Column':'Северная Ростральная колонна'],['rost2',english?'South Rostral Column':'Южная Ростральная колонна']]){
+   add(id,name,'sight',approach(...PT[id]),MAP.PTS[id],'','#59365c');
+ }
+ BR.forEach((b,i)=>{
+   if(b.cy<2||b.cy>H-2)return;
+   const [a,c]=[b.a,b.b].sort((a,c)=>Math.hypot(a[0]-W/2,a[1]-H/2)-Math.hypot(c[0]-W/2,c[1]-H/2));
+   const pos=approach(...a)||approach(...c);
+   add('bridge_'+i,b.n,'bridge',pos,[b.cx,b.cy],b.d?(english?'Drawbridge':'Разводной мост'):'','#285665');
+ });
+ for(const route of surface.routes)for(const stop of route.stops){
+   const p=route.point(stop.d);
+   add('stop_'+route.number+'_'+stop.i,stop.name,'stop',[stop.x,stop.y],[p.x/U,p.z/U],route.name,route.color);
+ }
+ return gazetteer=rows;
+}
+function waypoint(row){return {place:row.id,name:row.name,x:row.x,y:row.y}}
+const searchBox=$('#placeSearch');
+searchBox.placeholder=english?'Place, address or metro':'Место, адрес или метро';
+searchBox.setAttribute('aria-label',searchBox.placeholder);
+searchBox.oninput=showPlaces;
+const simplifyPlace=t=>t.toLowerCase().replaceAll('ё','е').replace(/пр[. -]*т(?=\s|$)/g,'проспект').replace(/[^a-zа-я0-9]+/g,' ').trim();
 function showPlaces(){
  const places=$('#places');places.replaceChildren();
- for(const route of surface.routes){
-   const button=document.createElement('button');
-   button.type='button';button.style.borderLeft='5px solid '+route.color;
-   button.innerHTML='<strong>'+route.name+loc('</strong><span>Выбрать остановку · ')+route.stops.length+'</span>';
-   places.appendChild(button);
-   const list=document.createElement('div');list.hidden=true;list.className='serviceStops';
-   button.onclick=()=>{list.hidden=!list.hidden};
-   for(const stop of route.stops){
-     const b=document.createElement('button');b.type='button';b.textContent=stop.name;
-     b.onclick=()=>{S.wp={x:stop.x,y:stop.y,name:stop.n};toggleMap();AUTO.on=false;toggleAuto()};
-     list.appendChild(b);
+ const terms=simplifyPlace(searchBox.value||'').split(' ');
+ const groups={door:english?'Doors & shops':'Здания и магазины',sight:english?'Sights':'Достопримечательности',bridge:english?'Bridges':'Мосты',metro:english?'Metro':'Метро',stop:english?'Game routes':'Игровые маршруты'};
+ let count=0;
+ for(const [group,title] of Object.entries(groups)){
+   const list=mapDirectory().filter(r=>r.group===group&&terms.every(t=>simplifyPlace([r.name,r.info,title].join(' ')).includes(t)));
+   if(!list.length)continue;
+   const heading=document.createElement('h4');heading.textContent=title;places.appendChild(heading);
+   for(const r of list){
+     const button=document.createElement('button');button.type='button';
+     button.style.borderLeft='3px solid '+r.color;
+     const name=document.createElement('strong');name.textContent=r.name;button.appendChild(name);
+     const info=document.createElement('span');
+     const store=SHOPS[r.id]?npc(r.id):null;
+     info.textContent=[r.info,store?((store.when(S.t/60)?loc('Открыто'):loc('Закрыто'))+' · '+SHOPS[r.id].hours):''].filter(Boolean).join(' · ');
+     if(info.textContent)button.appendChild(info);
+     button.onclick=()=>{S.wp=waypoint(r);toggleMap();AUTO.on=false;toggleAuto()};
+     places.appendChild(button);count++;
    }
-   places.appendChild(list);
  }
- for(const n of [...doors,...NPC.filter(n=>n.k==='shop')]){
-  const s=SHOPS[n.id]||STORY_PLACES[n.id],button=document.createElement('button');
-  button.type='button';
-  button.innerHTML='<strong>'+s.sign+'</strong><span>'+(s.address||((n.when(S.t/60)?loc('Открыто'):loc('Закрыто'))+' · '+s.hours))+'</span>';
-  button.onclick=()=>{
-   S.wp={x:n.x,y:n.y,name:n.n};toggleMap();AUTO.on=false;
-   toggleAuto();
-  };
-  places.appendChild(button);
- }
+ if(!count)places.textContent=english?'No places found':'Ничего не найдено';
+ if(terms[0]&&count===1){
+   const row=mapDirectory().find(r=>terms.every(t=>simplifyPlace([r.name,r.info,groups[r.group]].join(' ')).includes(t)));
+   if(row)atlas.focus(...row.pin,5);
+ }else if(!terms[0]&&document.activeElement===searchBox)atlas.focus();
+ places.scrollTop=0;
 }
 function drawMap(){atlas.draw()}
 function paintAtlas(ctx,to,mark,k,real){
@@ -775,20 +848,41 @@ function paintAtlas(ctx,to,mark,k,real){
    ctx.fill();
  }
  drawService(ctx,to,k<10);
- if(k>7)for(const stop of surface.stops)mark(stop.x/T,stop.y/T,stop.route.color,'',3);
+ const directory=mapDirectory();
+ const active=directory.find(r=>r.id===S.wp?.place);
  mark(S.px/T,S.py/T,'#135b52',loc('Ты'),6);
- if(S.wp)mark(S.wp.x/T,S.wp.y/T,'#a32e32',S.wp.name||loc('Отметка'),5);
+ if(active){
+   const [u,v]=to(...active.pin),[a,b]=to(active.x/T,active.y/T);
+   if(Math.hypot(u-a,v-b)>8){
+     ctx.save();ctx.strokeStyle='#943a2c';ctx.lineWidth=1.8;ctx.setLineDash([3,3]);
+     ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(a,b);ctx.stroke();ctx.restore();
+     mark(active.x/T,active.y/T,'#943a2c',k>13?(english?'Approach':'Подход'):'',3);
+   }
+   mark(...active.pin,'#943a2c',active.name,5,active);
+ }else if(S.wp)mark(S.wp.x/T,S.wp.y/T,'#a32e32',S.wp.name||loc('Отметка'),5);
  else if(goalNow)mark(goalNow.p[0]/T,goalNow.p[1]/T,'#983429',loc('Цель'),5);
  if(has('card')&&NOSE.on)mark(NOSE.x/T,NOSE.y/T,'#80441d',loc('Нос'));
  if(RIDER.on&&has('bird'))mark(RIDER.x/T,RIDER.y/T,'#912824',loc('Всадник'));
- for(const n of doors)mark(n.x/T,n.y/T,'#6a351f',n.n,3.8);
- for(const m of METRO)if(S.seen[m.id]||has('card'))mark(m.x/T,m.y/T,'#293f6a',k>7?loc('М')+' · '+m.n:loc('М'),3);
+ for(const r of directory){
+   if(active===r)continue;
+   const metro=r.group==='metro',door=r.group==='door';
+   if(metro&&!S.seen[r.id]&&!has('card')&&k<8)continue;
+   if(!door&&!metro&&k<(r.group==='sight'?5:8))continue;
+   const label=metro?(k>10?loc('М')+' · '+r.name:loc('М')):r.group==='stop'&&k<13?'':r.name;
+   mark(...r.pin,r.color,label,door?4:3.2,r);
+ }
  for(const n of NPC){
+   if(n.k==='shop'||['sphinx','chizhik','mosk','finl'].includes(n.id))continue;
    if(has('card')||disc[Math.floor(n.y/T/4)*(W/4)+Math.floor(n.x/T/4)])
-     mark(n.x/T,n.y/T,n.k==='shop'?'#6a351f':'#45305a',k>6?n.n:'',3);
+     mark(n.x/T,n.y/T,'#45305a',k>9?n.n:'',3);
  }
 }
-const atlas=cityAtlas($('#mapc'),$('#chart'),W,H,paintAtlas,(x,y,name)=>{
+const atlas=cityAtlas($('#mapc'),$('#chart'),W,H,paintAtlas,(x,y,name,row)=>{
+ if(row){
+   S.wp=S.wp?.place===row.id?null:waypoint(row);
+   toast(S.wp?row.name:loc('Отметка снята.'));
+   goalNow=curGoal();drawMap();return;
+ }
  const [a,b]=nearWalk(Math.floor(x),Math.floor(y));
  if(S.wp&&Math.hypot(S.wp.x/T-a-.5,S.wp.y/T-b-.5)<.5){S.wp=null;toast(loc('Отметка снята.'))}
  else{S.wp={x:(a+.5)*T,y:(b+.5)*T,name};toast(loc('Отметка поставлена. Стрелка ведёт к ней.'))}
@@ -1086,7 +1180,7 @@ function drawMini(){const Wd=170,Hd=170,s=2.6,ratio=Math.min(devicePixelRatio||1
  drawService(mc,(x,y)=>to(x*T,y*T),true);
  for(const n of doors){const [x,y]=to(n.x,n.y);mc.fillStyle='#f6cf8c';mc.fillRect(x-2,y-2,4,4)}
  if(has('nose'))COINS.forEach(c=>{if(c.got)return;const[a,b]=to(c.x,c.y);if(a>0&&b>0&&a<Wd&&b<Hd){mc.fillStyle='#ffd65a';mc.fillRect(a-1.5,b-1.5,3,3)}});
- METRO.forEach(m=>{if(!S.seen[m.id])return;const[a,b]=to(m.x,m.y);mc.fillStyle='#c0392b';mc.beginPath();mc.arc(a,b,6,0,7);mc.fill();mc.fillStyle='#fff';mc.font='bold 9px Onest';mc.textAlign='center';mc.fillText(loc('М'),a,b+3)});
+ METRO.forEach(m=>{if(!S.seen[m.id])return;const[a,b]=to(m.x,m.y);mc.fillStyle='#c0392b';mc.beginPath();mc.arc(a,b,6,0,7);mc.fill();mc.fillStyle='#fff';mc.font='bold 9px Golos';mc.textAlign='center';mc.fillText(loc('М'),a,b+3)});
  NPC.forEach(n=>{if(n.k!=='shop'||!S.seen['shop_'+n.id])return;const[a,b]=to(n.x,n.y);mc.fillStyle='#c98d78';mc.beginPath();mc.arc(a,b,3.5,0,7);mc.fill()});
  if(RIDER.on&&(has('bird')||Math.hypot(RIDER.x-S.px,RIDER.y-S.py)<30*T)){const[a,b]=to(RIDER.x,RIDER.y);mc.fillStyle='#4fe0a8';mc.beginPath();mc.arc(a,b,5,0,7);mc.fill()}
  if(goalNow){let[a,b]=to(goalNow.p[0],goalNow.p[1]);const dx=a-Wd/2,dy=b-Hd/2,d=Math.hypot(dx,dy),R=Wd/2-10;if(d>R){a=Wd/2+dx/d*R;b=Hd/2+dy/d*R}mc.fillStyle='#ffcf4a';mc.strokeStyle='#1a1405';mc.lineWidth=1.5;mc.beginPath();mc.moveTo(a,b-7);mc.lineTo(a+6,b);mc.lineTo(a,b+7);mc.lineTo(a-6,b);mc.closePath();mc.fill();mc.stroke()}
@@ -1094,7 +1188,7 @@ function drawMini(){const Wd=170,Hd=170,s=2.6,ratio=Math.min(devicePixelRatio||1
  // стрелка игрока: направление камеры
  mc.save();mc.translate(Wd/2,Hd/2);mc.rotate(Math.PI-CAM.yaw);mc.fillStyle='#ece4cf';mc.strokeStyle='#0b1118';mc.lineWidth=2;mc.beginPath();mc.moveTo(0,-8);mc.lineTo(6,6);mc.lineTo(0,3);mc.lineTo(-6,6);mc.closePath();mc.stroke();mc.fill();mc.restore();
  mc.strokeStyle='rgba(217,169,60,.8)';mc.lineWidth=2;mc.beginPath();mc.arc(Wd/2,Hd/2,Wd/2-2,0,7);mc.stroke();
- mc.fillStyle='#ece4cf';mc.font='bold 11px Onest';mc.textAlign='center';mc.fillText(loc('С'),Wd/2,14)}
+ mc.fillStyle='#ece4cf';mc.font='bold 11px Golos';mc.textAlign='center';mc.fillText(loc('С'),Wd/2,14)}
 miniC.addEventListener('click',()=>{audio();toggleMap()});
 /* трекер цели */
 function updTracker(){const g=goalNow;const el=$('#trk');if(!g){el.style.display='none';return}el.style.display='grid';
@@ -1666,7 +1760,7 @@ function waterNormal(){const n=256,c=document.createElement('canvas');c.width=c.
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const dx=H(i+1,j)-H(i-1,j),dy=H(i,j+1)-H(i,j-1);let nx=-dx*2,ny=-dy*2,nz=1;const l=Math.hypot(nx,ny,nz);const k=(j*n+i)*4;im.data[k]=(nx/l*.5+.5)*255;im.data[k+1]=(ny/l*.5+.5)*255;im.data[k+2]=(nz/l*.5+.5)*255;im.data[k+3]=255}
  x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 function glowTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.2,'rgba(255,240,200,.6)');g.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
-function textTex(txt,bg,fg,w,h){const c=document.createElement('canvas');c.width=w||256;c.height=h||64;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.font=`bold ${c.height*.55}px "Onest", sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,c.width/2,c.height/2+2);return new THREE.CanvasTexture(c)}
+function textTex(txt,bg,fg,w,h){const c=document.createElement('canvas');c.width=w||256;c.height=h||64;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);signLine(x,txt,c.height*.5,c.height*.55,c.width*.92,'Golos',600,fg,c.width/2);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
 
 function resize(){DPR=Math.min(typeof DPRMAX!=='undefined'?DPRMAX:2,devicePixelRatio||1);VW=cv.clientWidth;VH=cv.clientHeight;ovc.width=VW*DPR;ovc.height=VH*DPR;if(R3){R3.setPixelRatio(DPR);R3.setSize(VW,VH,false);cam.aspect=VW/VH;cam.updateProjectionMatrix()}}
 addEventListener('resize',resize);
@@ -2296,8 +2390,21 @@ function render(tms,front=false){const t=tms/1000,dt=Math.min(.05,t-(render.lt||
  cityArt.reflect(t,wet,appliedQuality,reflectionExclusions);
  R3.render(scene,cam);if(viewing)return;renderSil();
  // надписи и эффекты поверх
- oc.setTransform(DPR,0,0,DPR,0,0);oc.clearRect(0,0,VW,VH);oc.textAlign='center';oc.font='600 17px Lora, Georgia, serif';
- const v=new THREE.Vector3();const lab=(x,y,z,txt,a)=>{v.set(x,y,z).project(cam);if(v.z>1)return;oc.fillStyle=`rgba(236,228,207,${a})`;oc.shadowColor='rgba(0,0,0,.8)';oc.shadowBlur=4;oc.fillText(txt,(v.x+1)/2*VW,(1-v.y)/2*VH);oc.shadowBlur=0};
+ oc.setTransform(DPR,0,0,DPR,0,0);oc.clearRect(0,0,VW,VH);oc.textAlign='center';oc.font='550 '+(VW<620?14:16)+'px Golos,sans-serif';
+ const v=new THREE.Vector3(),labelAreas=[];
+ const lab=(x,y,z,txt,a)=>{
+   v.set(x,y,z).project(cam);
+   if(v.z>1||v.z< -1||Math.abs(v.x)>1||Math.abs(v.y)>.88||a<.24)return;
+   const cx=(v.x+1)/2*VW,cy=(1-v.y)/2*VH,w=oc.measureText(txt).width+24;
+   if(w>VW-16)return;
+   const left=clamp(cx-w/2,8,VW-w-8);
+   if(labelAreas.some(r=>Math.abs(r.y-cy)<33&&r.x<left+w&&left<r.x+r.w))return;
+   labelAreas.push({x:left,y:cy,w});
+   oc.save();oc.globalAlpha=Math.min(1,a*1.22);
+   oc.fillStyle='rgba(12,22,31,.84)';oc.fillRect(left,cy-15,w,30);
+   oc.fillStyle='#e1b977';oc.fillRect(left,cy-15,2,30);
+   oc.fillStyle='#fff5e5';oc.textBaseline='middle';oc.fillText(txt,left+w/2,cy);oc.restore();
+ };
  for(const p of POI){const d=Math.hypot(p.x*T-S.px,p.y*T-S.py)/T;if(d<11)lab(p.x*U,9,p.y*U,p.n,Math.min(.9,(11-d)/4))}
  if(curBest&&!curBest.label.startsWith(loc('заговорить'))&&!NPC.some(n=>n.k==='shop'&&n.x===curBest.x&&n.y===curBest.y)&&curBest.label!==npc('griffin').n)lab(curBest.x*K,2,curBest.y*K,curBest.label,.95);
  if(S.san<35){const a=(35-S.san)/35*.6;const gr=oc.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.25,VW/2,VH/2,Math.max(VW,VH)*.7);gr.addColorStop(0,'rgba(60,0,10,0)');gr.addColorStop(1,`rgba(60,0,10,${a})`);oc.fillStyle=gr;oc.fillRect(0,0,VW,VH)}
@@ -2570,7 +2677,7 @@ initFolk();placeNose();resize();
 S=fresh();spawnCoins();drawArts();
 // Canvas labels are drawn once. Wait for both alphabets and the numerals.
 const fontsReady=document.fonts?Promise.allSettled([
- '400 62px Prata','550 32px Lora','italic 500 32px Lora','550 24px Onest'
+ '600 72px Cormorant','italic 500 64px Cormorant','450 19px Literata','550 24px Golos'
 ].map(font=>document.fonts.load(font,loc('Нева течёт по кругу Ёж № 102 · Marel Hotel')))):Promise.resolve();
 fontsReady.then(()=>{
  if(typeof THREE==='undefined'){$('#title .card').insertAdjacentHTML('beforeend',loc('<p style="color:#e88">Не удалось загрузить 3D-движок (vendor/three.min.js).</p>'));return}

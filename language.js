@@ -5,6 +5,8 @@ const gameLanguage=(()=>{
 })();
 const english=gameLanguage==='en';
 const ENGLISH_TEXT={
+  "Нева течёт": "The Neva Flows",
+  "по кругу": "in Circles",
   "Где я": "My location",
   "Весь город": "Whole city",
   "Закрыть · M": "Close · M",
