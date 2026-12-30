@@ -121,15 +121,29 @@ function metroEntrance(T,scene,station,map){
       if(!best||score<best.score)best={score,x,z,dx,dz,wide};
     }
   }
+  // For a station in a broad square, use a freestanding pavilion rather than
+  // shifting the entrance by several blocks to find a wall.
+  if(!best||best.score>1.35){
+    for(let x=origin[0]-2;x<=origin[0]+2;x++)for(let z=origin[1]-2;z<=origin[1]+2;z++){
+      if(!REACH[z*W+x]||map.occupied.has(z*W+x)||shopCells.has(z*W+x))continue;
+      for(const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]){
+        const px=x+.5-dx*.32+dz*.16,pz=z+.5-dz*.32-dx*.16;
+        const score=Math.hypot(px-station.target[0],pz-station.target[1]);
+        if((best&&score>=best.score)||map.nearLane(px*U,pz*U,6)||!map.solids.fits(px*U,pz*U,4))continue;
+        best={score,x,z,dx,dz,wide:false,free:true};
+      }
+    }
+  }
   const {dx,dz,wide,x,z}=best||{dx:0,dz:1,x:origin[0],z:origin[1],wide:false};
   // Reserve the whole entrance so transfers on the same square never share a door.
-  for(let k=wide?-1:0;k<=(wide?1:0);k++)shopCells.add((z-dz+dx*k)*W+x-dx-dz*k);
+  if(!best?.free)for(let k=wide?-1:0;k<=(wide?1:0);k++)shopCells.add((z-dz+dx*k)*W+x-dx-dz*k);
   map.occupied.add(z*W+x);
   const root=new T.Group();scene.add(root);
-  const offset=best?map.wallOffset-.57:U*.43;
+  const offset=best?.free?U*.32:best?map.wallOffset-.57:U*.43;
   root.position.set((x+.5)*U-dx*offset,0,(z+.5)*U-dz*offset);
+  if(best?.free){root.position.x+=dz*.16*U;root.position.z-=dx*.16*U}
   root.rotation.y=Math.atan2(dx,dz);
-  station.door=[(x+.5)*TILE,(z+.5)*TILE];
+  station.door=[(root.position.x+3.4*dx)/K,(root.position.z+3.4*dz)/K];
   [station.x,station.y]=station.door;
   const {box,cyl,glow,board,finish}=metroKit(T,root);
   const w=wide?5.45:4.12,cream='#d9c6a4',bronze='#725132',black='#202833';

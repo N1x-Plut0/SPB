@@ -136,8 +136,9 @@ function dressNevsky(T,scene,{W,H,g,BUILD,INS,shopCells,NEV,U,SETBACK},daylight)
        const z=Math.floor(zc+side*j),k=z*W+i;
        if(g[k]!==BUILD)continue;
        if(shopCells.has(k)||INS[4*k+(side>0?2:3)]===0)break;
-       const l=INS[4*k],r=INS[4*k+1],w=(1-l-r)*U;
-       const x=(i+.5+(l-r)*.5)*U,b=(z+.5-side*(.5-SETBACK))*U;
+       const l=INS[4*k],r=INS[4*k+1],w=(1-l-r)*U/6;
+       for(let bay=0;bay<6;bay++){
+       const x=(i+.5+(l-r)*.5)*U+(bay-2.5)*w,b=(z+.5-side*(.5-SETBACK))*U;
        const tone=colors[Math.floor(i/4+side+2)%colors.length];
        const trim=(col,dx,y,p,width,h,d,rz=0)=>B(col,x+dx,y,b-side*p,width,h,d,rz);
        trim(tone,0,2.005,.016,w,4.01,.058);
@@ -169,7 +170,8 @@ function dressNevsky(T,scene,{W,H,g,BUILD,INS,shopCells,NEV,U,SETBACK},daylight)
            trim(a%2?tone:cream,w*a/7,2.2,.667,w/7,.162,.046);
          }
        }
-       if(i%11===3&&w>1.4&&plaques++<10)sign(loc('НЕВСКИЙ ПРОСПЕКТ'),x,2.701,b-side*.238,w*.966,.229,side>0?Math.PI:0,'#243859',cream);
+       if(bay===3&&i%11===3&&w>1.4&&plaques++<10)sign(loc('НЕВСКИЙ ПРОСПЕКТ'),x,2.701,b-side*.238,w*.966,.229,side>0?Math.PI:0,'#243859',cream);
+       }
        break;
      }
    }
